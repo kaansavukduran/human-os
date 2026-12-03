@@ -514,7 +514,7 @@ class _RowTile extends StatelessWidget {
             importShownText('${row.value} ${row.unitText}'.trim()),
           ].where((p) => p.isNotEmpty).join(' · ');
     final status = row.willBeAdded
-        ? s.fileImportWillAdd(dateOnly: row.dateOnly)
+        ? s.fileImportWillAdd
         : s.fileImportSkipped(_reason(s, row));
     return MergeSemantics(
       child: Padding(
@@ -563,6 +563,5 @@ String _reason(S s, ImportRow row) {
     expected: kind?.units ?? const [],
     upper: kind == null ? null : importUpperLimit(kind),
     sameAs: row.sameAsLine,
-    dateOnly: row.dateOnly,
   );
 }

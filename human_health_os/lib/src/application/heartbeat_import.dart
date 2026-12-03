@@ -53,11 +53,16 @@ enum ImportSkip {
   /// comma-separated file.
   decimalCommaNeedsSemicolon,
 
-  /// The date is missing or not `YYYY-MM-DD` with an optional `HH:MM`.
+  /// The date is missing or not `YYYY-MM-DD HH:MM` (a date alone is
+  /// [timeMissing]).
   dateFormat,
 
   /// A day or time that is not on the calendar (2026-02-30, 25:00).
   dateImpossible,
+
+  /// A date without a time. A measurement is kept only with the time it was
+  /// taken; no time is made up for it (master FR-92, D-057 amendment).
+  timeMissing,
 
   /// Skipped by this device's clock change (the hour that moves forward).
   timeDoesNotExist,
@@ -131,9 +136,6 @@ class ImportRow {
 
   /// The moment it was measured (UTC).
   DateTime? at;
-
-  /// The date had no time: saved at 12:00 on that day, this device's time.
-  bool dateOnly = false;
 
   /// The unit in the spelling the app keeps.
   String? unit;
@@ -442,11 +444,12 @@ ImportSkip? _readRow(
   if (day.year != y || day.month != mo || day.day != d) {
     return ImportSkip.dateImpossible;
   }
-  row.dateOnly = m[4] == null;
-  final time = row.dateOnly ? '12:00' : '${m[4]}:${m[5]}';
+  // A date alone is read so the person is told the time is missing, not
+  // that the date is malformed; it is never given a time of its own.
+  if (m[4] == null) return ImportSkip.timeMissing;
   try {
     row.at = parseMeasuredAt(
-      '${m[1]}-${m[2]}-${m[3]} $time',
+      '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}',
       nowUtc: nowUtc,
       zone: zone,
     );

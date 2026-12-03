@@ -2766,11 +2766,12 @@ class S {
         'birim.',
   );
   String get fileImportDateRule => _t(
-    'Date: $_ymd, with the time if you know it: $_ymdHm (24-hour clock, '
-        'the time on this device). A date without a time is saved at 12:00 '
-        'that day.',
-    'Tarih: $_ymd; saati biliyorsan onunla: $_ymdHm (24 saat, bu cihazın '
-        'saati). Saatsiz bir tarih o günün 12:00\'si olarak kaydedilir.',
+    'Date and time: $_ymdHm (24-hour clock, the time on this device). The '
+        'time is needed: Human OS saves a measurement only with the time it '
+        'was taken, so a line with a date but no time is skipped.',
+    'Tarih ve saat: $_ymdHm (24 saat, bu cihazın saati). Saat gerekli: '
+        'Human OS bir ölçümü yalnız alındığı saatle kaydeder; tarihi olup '
+        'saati olmayan bir satır atlanır.',
   );
   String get fileImportKindRule => _t(
     'Kind: one of the kinds listed below, by its English or Turkish name '
@@ -2833,20 +2834,20 @@ class S {
       _t('Example: three lines', 'Örnek: üç satır');
   String get fileImportExample => _t(
     '2026-11-30 07:45,Body weight,72.4,kg\n'
-        '2026-11-30,Blood pressure,128/82,mmHg\n'
+        '2026-11-30 21:15,Blood pressure,128/82,mmHg\n'
         '2026-12-01 08:10,glucose.capillary,5.4,mmol/L',
     '2026-11-30 07:45;Vücut ağırlığı;72,4;kg\n'
-        '2026-11-30;Tansiyon;128/82;mmHg\n'
+        '2026-11-30 21:15;Tansiyon;128/82;mmHg\n'
         '2026-12-01 08:10;glucose.capillary;95;mg/dL',
   );
   String get fileImportExampleNote => _t(
-    'The first line is a weight at 07:45, the second a blood pressure on a '
-        'day without a time (saved at 12:00), the third a blood glucose '
-        'written by its code. With semicolons instead of commas, a decimal '
+    'The first line is a weight at 07:45, the second a blood pressure at '
+        '21:15 that evening, the third a blood glucose written by its code. '
+        'Every line has its time. With semicolons instead of commas, a decimal '
         'comma also works: 72,4.',
-    'İlk satır 07:45\'teki bir kilo, ikincisi saati yazılmamış bir günün '
-        'tansiyonu (12:00 olarak kaydedilir), üçüncüsü koduyla yazılmış bir '
-        'kan şekeri. Virgülle ayırırsan ondalık için nokta yaz: 72.4.',
+    'İlk satır 07:45\'teki bir kilo, ikincisi o akşam 21:15\'teki bir '
+        'tansiyon, üçüncüsü koduyla yazılmış bir kan şekeri. Her satırın '
+        'saati var. Virgülle ayırırsan ondalık için nokta yaz: 72.4.',
   );
   String get fileImportKindsTitle =>
       _t('Kinds and units it accepts', 'Kabul edilen türler ve birimler');
@@ -2920,12 +2921,7 @@ class S {
   String fileImportShowSkipped(int n) =>
       _t('Skipped (${_count(n)})', 'Atlanacak (${_count(n)})');
   String fileImportLine(int n) => _t('Line ${_count(n)}', 'Satır ${_count(n)}');
-  String fileImportWillAdd({bool dateOnly = false}) => dateOnly
-      ? _t(
-          'Will be added (no time in the file: saved at 12:00)',
-          'Eklenecek (dosyada saat yok: 12:00 olarak kaydedilir)',
-        )
-      : _t('Will be added', 'Eklenecek');
+  String get fileImportWillAdd => _t('Will be added', 'Eklenecek');
   String fileImportSkipped(String reason) =>
       _t('Skipped: $reason', 'Atlanacak: $reason');
   String fileImportSkipReason(
@@ -2936,7 +2932,6 @@ class S {
     List<String> expected = const [],
     double? upper,
     int? sameAs,
-    bool dateOnly = false,
   }) {
     final exp = expected.join(_t(' or ', ' ya da '));
     final unit = expected.isEmpty ? '' : expected.first;
@@ -2956,12 +2951,19 @@ class S {
             'ayrıldığında olur. 72.4 yaz ya da noktalı virgül kullan.',
       ),
       ImportSkip.dateFormat => _t(
-        'the date is missing or not written as $_ymd or $_ymdHm.',
-        'tarih yok ya da $_ymd veya $_ymdHm biçiminde değil.',
+        'the date is missing or not written as $_ymdHm.',
+        'tarih yok ya da $_ymdHm biçiminde değil.',
       ),
       ImportSkip.dateImpossible => _t(
         'this date or time is not on the calendar.',
         'bu tarih ya da saat takvimde yok.',
+      ),
+      ImportSkip.timeMissing => _t(
+        'the file gives no time for this measurement. Human OS saves a '
+            'measurement only with the time it was taken, so add the time '
+            '(HH:MM) to this line.',
+        'dosyada bu ölçümün saati yok. Human OS bir ölçümü yalnız alındığı '
+            'saatle kaydeder; bu satıra saati (SS:DD) ekle.',
       ),
       ImportSkip.timeDoesNotExist => _t(
         'this time did not happen here: the clock moved forward over it.',
@@ -2977,15 +2979,7 @@ class S {
         'the date is before 1900.',
         'tarih 1900\'den önce.',
       ),
-      ImportSkip.future =>
-        dateOnly
-            ? _t(
-                'a date without a time is saved at 12:00, which is still '
-                    'ahead today. Add the time.',
-                'saatsiz bir tarih 12:00 olarak kaydedilir; bugün bu saat '
-                    'henüz gelmedi. Saati ekle.',
-              )
-            : _t('the date is in the future.', 'tarih ileride.'),
+      ImportSkip.future => _t('the date is in the future.', 'tarih ileride.'),
       ImportSkip.unknownKind =>
         kindText.isEmpty
             ? _t('the kind is missing.', 'tür yok.')

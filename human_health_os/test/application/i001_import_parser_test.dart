@@ -51,7 +51,7 @@ void main() {
     final p = await read(
       'date,kind,value,unit\n'
       '2026-11-30 07:45,body.weight,72.4,kg\n'
-      '2026-11-30,Blood pressure,128/82,mmHg\n'
+      '2026-11-30 21:15,Blood pressure,128/82,mmHg\n'
       '2026-12-01 08:10,glucose.capillary,5.4,mmol/L\n',
     );
     expect(p.hasHeader, isTrue);
@@ -65,12 +65,10 @@ void main() {
     expect(w.number, 72.4);
     expect(w.unit, 'kg');
     expect(w.at, DateTime.utc(2026, 11, 30, 7, 45));
-    expect(w.dateOnly, isFalse);
     final bp = p.rows[1];
     expect(bp.systolic, 128);
     expect(bp.diastolic, 82);
-    expect(bp.dateOnly, isTrue);
-    expect(bp.at, DateTime.utc(2026, 11, 30, 12));
+    expect(bp.at, DateTime.utc(2026, 11, 30, 21, 15));
     expect(p.rows[2].unit, 'mmol/L');
   });
 
@@ -80,7 +78,7 @@ void main() {
       '﻿tarih;tür;değer;birim\r\n'
       '2026-11-30 07:45;Vücut ağırlığı;72,4;kg\r\n'
       '2026-11-30 07:50;VÜCUT SICAKLIĞI;36,6;°C\r\n'
-      '2026-12-01;Kan şekeri (parmaktan ölçüm);95;mg/dL\r\n',
+      '2026-12-01 08:10;Kan şekeri (parmaktan ölçüm);95;mg/dL\r\n',
     );
     expect(p.hasHeader, isTrue);
     expect(p.separator, ';');
@@ -94,8 +92,8 @@ void main() {
   test('no header: the first line is data; a dot decimal works with '
       'semicolons too; quotes and trailing separators are tolerated', () async {
     final p = await read(
-      '2026-11-30;body.weight;72.4;kg\n'
-      '"2026-11-29";"body.weight";"72.1";"kg";;\n'
+      '2026-11-30 07:45;body.weight;72.4;kg\n'
+      '"2026-11-29 07:45";"body.weight";"72.1";"kg";;\n'
       '\n'
       ';;;\n',
     );
@@ -153,9 +151,62 @@ void main() {
     expect(importFileName('a' * 300).length, maxImportFileNameLength);
   });
 
+  test('I001 follow-up (review F-1, F-2): a date without a time is skipped '
+      'with its own reason, and no time is made up for it', () async {
+    final p = await read(
+      '2026-11-30,body.weight,72.4,kg\n'
+      '2026-11-30,Blood pressure,128/82,mmHg\n'
+      // Today before noon: once skipped as "in the future".
+      '2026-12-03,glucose.capillary,5.4,mmol/L\n'
+      '2025-06-15,vital.resting_heart_rate,60,bpm\n'
+      '2026-11-30 12:00,body.weight,72.4,kg\n',
+    );
+    for (final r in p.rows.take(4)) {
+      expect(r.skip, ImportSkip.timeMissing, reason: 'line ${r.line}');
+      expect(r.at, isNull, reason: 'line ${r.line}');
+    }
+    // A time written in the file is used as written, noon included.
+    expect(skipOf(p, 4), isNull);
+    expect(p.rows[4].at, DateTime.utc(2026, 11, 30, 12));
+    expect(p.toAdd, 1);
+    expect(p.skipped, 4);
+  });
+
+  test('I001 follow-up: the missing-time reason asks for the time, in '
+      'English and Turkish, and names no made-up hour', () {
+    final en = S(AppLang.en).fileImportSkipReason(ImportSkip.timeMissing);
+    final tr = S(AppLang.tr).fileImportSkipReason(ImportSkip.timeMissing);
+    expect(en, contains('no time'));
+    expect(en, contains('only with the time it was taken'));
+    expect(en, contains('add the time (HH:MM)'));
+    expect(tr, contains('saati yok'));
+    expect(tr, contains('yalnız alındığı saatle'));
+    expect(tr, contains('saati (SS:DD) ekle'));
+    for (final lang in AppLang.values) {
+      final s = S(lang);
+      for (final text in [
+        s.fileImportSkipReason(ImportSkip.timeMissing),
+        s.fileImportSkipReason(ImportSkip.future),
+        s.fileImportDateRule,
+        s.fileImportExampleNote,
+        s.fileImportWillAdd,
+      ]) {
+        expect(text, isNot(contains('12:00')), reason: '$lang: $text');
+      }
+      // Every line of the guide's example gives its time.
+      for (final line in s.fileImportExample.split('\n')) {
+        expect(
+          line,
+          matches(RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}[,;]')),
+          reason: '$lang: $line',
+        );
+      }
+    }
+  });
+
   test('a unit is matched without regard to letter case and kept in the '
       "app's spelling", () async {
-    final p = await read('2026-11-30,glucose.capillary,95,MG/DL\n');
+    final p = await read('2026-11-30 07:45,glucose.capillary,95,MG/DL\n');
     expect(p.rows.single.unit, 'mg/dL');
   });
 
@@ -168,12 +219,12 @@ void main() {
 
     test(
       'columns',
-      () => skips('2026-11-30,body.weight,72\n', ImportSkip.columns),
+      () => skips('2026-11-30 07:45,body.weight,72\n', ImportSkip.columns),
     );
     test(
       'decimal comma with commas',
       () => skips(
-        '2026-11-30,body.weight,72,4,kg\n',
+        '2026-11-30 07:45,body.weight,72,4,kg\n',
         ImportSkip.decimalCommaNeedsSemicolon,
       ),
     );
@@ -198,92 +249,108 @@ void main() {
     );
     test(
       'too old',
-      () => skips('1899-12-31,body.weight,72,kg\n', ImportSkip.dateTooOld),
+      () =>
+          skips('1899-12-31 07:45,body.weight,72,kg\n', ImportSkip.dateTooOld),
     );
     test(
       'future',
-      () => skips('2026-12-04,body.weight,72,kg\n', ImportSkip.future),
+      () => skips('2026-12-04 07:45,body.weight,72,kg\n', ImportSkip.future),
     );
     test(
-      'today without a time, before noon, is ahead of now',
-      () => skips('2026-12-03,body.weight,72,kg\n', ImportSkip.future),
+      'today later than now is ahead of now',
+      () => skips('2026-12-03 11:00,body.weight,72,kg\n', ImportSkip.future),
     );
     test(
       'unknown kind',
-      () => skips('2026-11-30,body.mass,72,kg\n', ImportSkip.unknownKind),
+      () => skips('2026-11-30 07:45,body.mass,72,kg\n', ImportSkip.unknownKind),
     );
     test(
       'unit missing',
-      () => skips('2026-11-30,body.weight,72,\n', ImportSkip.unitMissing),
+      () => skips('2026-11-30 07:45,body.weight,72,\n', ImportSkip.unitMissing),
     );
     test(
       'not the canonical unit, never converted',
-      () =>
-          skips('2026-11-30,body.weight,159,lb\n', ImportSkip.unitNotCanonical),
+      () => skips(
+        '2026-11-30 07:45,body.weight,159,lb\n',
+        ImportSkip.unitNotCanonical,
+      ),
     );
     test(
       'Fahrenheit',
       () => skips(
-        '2026-11-30,vital.body_temperature,98.6,°F\n',
+        '2026-11-30 07:45,vital.body_temperature,98.6,°F\n',
         ImportSkip.unitNotCanonical,
       ),
     );
     test(
       'empty value is never zero',
-      () => skips('2026-11-30,body.weight,,kg\n', ImportSkip.emptyValue),
+      () => skips('2026-11-30 07:45,body.weight,,kg\n', ImportSkip.emptyValue),
     );
     test(
       'not a number',
-      () => skips('2026-11-30,body.weight,heavy,kg\n', ImportSkip.notANumber),
+      () => skips(
+        '2026-11-30 07:45,body.weight,heavy,kg\n',
+        ImportSkip.notANumber,
+      ),
     );
     test(
       'a space inside the number',
-      () => skips('2026-11-30;body.weight;7 2;kg\n', ImportSkip.notANumber),
+      () =>
+          skips('2026-11-30 07:45;body.weight;7 2;kg\n', ImportSkip.notANumber),
     );
     test(
       'thousands or decimal, unclear',
       () => skips(
-        '2026-11-30;body.weight;1.500;kg\n',
+        '2026-11-30 07:45;body.weight;1.500;kg\n',
         ImportSkip.ambiguousSeparator,
       ),
     );
     test(
       'zero',
-      () => skips('2026-11-30,body.weight,0,kg\n', ImportSkip.outsideLimits),
+      () => skips(
+        '2026-11-30 07:45,body.weight,0,kg\n',
+        ImportSkip.outsideLimits,
+      ),
     );
     test(
       'negative',
-      () => skips('2026-11-30,body.weight,-72,kg\n', ImportSkip.outsideLimits),
+      () => skips(
+        '2026-11-30 07:45,body.weight,-72,kg\n',
+        ImportSkip.outsideLimits,
+      ),
     );
     test(
       'weight above 700 kg',
-      () => skips('2026-11-30,body.weight,701,kg\n', ImportSkip.outsideLimits),
+      () => skips(
+        '2026-11-30 07:45,body.weight,701,kg\n',
+        ImportSkip.outsideLimits,
+      ),
     );
     test(
       'SpO2 above 100 %',
       () => skips(
-        '2026-11-30,vital.oxygen_saturation,101,%\n',
+        '2026-11-30 07:45,vital.oxygen_saturation,101,%\n',
         ImportSkip.outsideLimits,
       ),
     );
     test(
       'blood pressure as one number',
       () => skips(
-        '2026-11-30,vital.blood_pressure,128,mmHg\n',
+        '2026-11-30 07:45,vital.blood_pressure,128,mmHg\n',
         ImportSkip.bloodPressureFormat,
       ),
     );
     test(
       'blood pressure in the wrong order',
       () => skips(
-        '2026-11-30,vital.blood_pressure,80/120,mmHg\n',
+        '2026-11-30 07:45,vital.blood_pressure,80/120,mmHg\n',
         ImportSkip.bloodPressureOrder,
       ),
     );
     test(
       'blood pressure with a zero',
       () => skips(
-        '2026-11-30,vital.blood_pressure,120/0,mmHg\n',
+        '2026-11-30 07:45,vital.blood_pressure,120/0,mmHg\n',
         ImportSkip.outsideLimits,
       ),
     );

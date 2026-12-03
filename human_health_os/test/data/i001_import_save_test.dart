@@ -111,6 +111,50 @@ void main() {
     );
   });
 
+  test('I001 follow-up (review F-1, F-2): a date without a time is skipped '
+      'and never saved with a time made up for it', () async {
+    final sink = MemoryLogSink();
+    final repo = LogRepository(
+      sink: sink,
+      durability: StorageDurability.localFile,
+      location: 'dev',
+    );
+    final (svc, me) = await service(repo);
+    final p = await svc.previewMeasurementImport(
+      profileId: me,
+      text:
+          'date;kind;value;unit\n'
+          '2026-11-30;body.weight;72,4;kg\n'
+          '2026-11-30;vital.blood_pressure;128/82;mmHg\n'
+          // Today, before noon: once "in the future", now a missing time.
+          '2026-12-03;glucose.capillary;95;mg/dL\n'
+          '2026-11-30 12:00;body.weight;72,5;kg\n',
+      kindNames: names,
+      zone: utc,
+    );
+    expect(p.rows.take(3).map((r) => r.skip), [
+      ImportSkip.timeMissing,
+      ImportSkip.timeMissing,
+      ImportSkip.timeMissing,
+    ]);
+    expect(p.rows.take(3).map((r) => r.at), everyElement(isNull));
+    expect(p.toAdd, 1);
+    final out = await svc.saveMeasurementImport(
+      profileId: me,
+      preview: p,
+      fileName: 'dates.csv',
+    );
+    expect(out.added, 1);
+    expect(out.skipped, 3);
+    final all = await repo.records(me);
+    // Only the line that gave its own time (12:00 written in the file).
+    expect(all, hasLength(1));
+    expect(all.single.quantity, const Quantity(72.5, 'kg'));
+    expect(all.single.originalText, '72,5');
+    expect(all.where((r) => r.kind != RecordKind.bodyWeight), isEmpty);
+    expect(sink.text, isNot(contains('72,4')));
+  });
+
   test('review I001: the kept file name has no control characters or '
       'direction marks', () async {
     final (svc, me) = await service(inMemoryRepository());

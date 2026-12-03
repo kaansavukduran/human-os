@@ -24,7 +24,8 @@ import 'f005s2_web_restore_test.dart' show FakePicker;
 const file =
     'date,kind,value,unit\n'
     '2025-11-30 07:45,Body weight,72.4,kg\n'
-    '2025-11-30,Blood pressure,128/82,mmHg\n'
+    '2025-11-30 21:15,Blood pressure,128/82,mmHg\n'
+    '2025-11-30,Blood pressure,127/80,mmHg\n'
     '2025-12-01 08:10,body.weight,159,lb\n';
 
 Future<AppServices> boot(WidgetTester tester, FakePicker picker) async {
@@ -188,13 +189,16 @@ void main() {
 
         // The preview: counts at the top, each line with its outcome.
         await choose(tester);
-        expect(find.text(s.fileImportCounts(2, 1)), findsOneWidget);
+        expect(find.text(s.fileImportCounts(2, 2)), findsOneWidget);
         final preview = await sweep(tester);
-        expect(anyContains(preview, s.fileImportWillAdd()), isTrue);
-        expect(
-          anyContains(preview, s.fileImportWillAdd(dateOnly: true)),
-          isTrue,
+        expect(anyContains(preview, s.fileImportWillAdd), isTrue);
+        // I001 follow-up (review F-1): a date without a time is skipped
+        // with its reason in words; no time is made up for it.
+        final noTime = s.fileImportSkipped(
+          s.fileImportSkipReason(ImportSkip.timeMissing),
         );
+        expect(anyContains(preview, noTime), isTrue);
+        expect(anyContains(preview, '12:00'), isFalse);
         expect(
           anyContains(
             preview,
@@ -217,7 +221,7 @@ void main() {
 
         // The summary.
         await tap(tester, 'import-confirm');
-        expect(find.text(s.fileImportSummary(2, 1)), findsOneWidget);
+        expect(find.text(s.fileImportSummary(2, 2)), findsOneWidget);
         final done = await sweep(tester);
         expect(
           anyContains(done, s.fileImportSummaryWhere('olcumler.csv')),
@@ -230,6 +234,14 @@ void main() {
         expect(
           saved!.every((r) => r.provenance.kind == ProvenanceKind.imported),
           isTrue,
+        );
+        // The date-only blood pressure (127/80) was not saved.
+        expect(
+          saved
+              .map((r) => r.details)
+              .whereType<BloodPressureDetails>()
+              .map((d) => d.systolic),
+          [128],
         );
       });
     }

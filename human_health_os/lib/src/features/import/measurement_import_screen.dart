@@ -122,7 +122,8 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
     }
     if (!mounted) return;
     if (preview.rows.isEmpty) return _back(s.fileImportNoRows);
-    _fileName = picked.name;
+    // As it is kept in each record's provenance (no hidden marks).
+    _fileName = importFileName(picked.name);
     _preview = preview;
     _stage = _Stage.preview;
     _show(_Filter.all);
@@ -501,12 +502,16 @@ class _RowTile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final quiet = Theme.of(context).colorScheme.onSurfaceVariant;
     final kind = row.kind;
+    // The file's text is shortened and its hidden marks made visible: a
+    // hostile line cannot stall the list or reorder what is around it.
     final what = row.kindText.isEmpty && row.value.isEmpty
-        ? '"${row.date}"'
+        ? '"${importShownText(row.date)}"'
         : [
-            row.date,
-            kind == null ? '"${row.kindText}"' : s.recordKind(kind),
-            '${row.value} ${row.unitText}'.trim(),
+            importShownText(row.date),
+            kind == null
+                ? '"${importShownText(row.kindText)}"'
+                : s.recordKind(kind),
+            importShownText('${row.value} ${row.unitText}'.trim()),
           ].where((p) => p.isNotEmpty).join(' · ');
     final status = row.willBeAdded
         ? s.fileImportWillAdd(dateOnly: row.dateOnly)
@@ -552,9 +557,9 @@ String _reason(S s, ImportRow row) {
   final kind = row.kind;
   return s.fileImportSkipReason(
     row.skip!,
-    kindText: row.kindText,
-    unitText: row.unitText,
-    value: row.value,
+    kindText: importShownText(row.kindText),
+    unitText: importShownText(row.unitText),
+    value: importShownText(row.value),
     expected: kind?.units ?? const [],
     upper: kind == null ? null : importUpperLimit(kind),
     sameAs: row.sameAsLine,

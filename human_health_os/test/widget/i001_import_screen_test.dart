@@ -310,6 +310,42 @@ void main() {
     expect(built.evaluate().length, lessThan(60));
   });
 
+  testWidgets('review I001: a 2 MB line and hidden marks are shown short and '
+      'visible, the file name without its marks', (tester) async {
+    small(tester);
+    final huge = 'x' * (2 * 1024 * 1024 - 64);
+    final picker = FakePicker(
+      '$huge\n2025-11-30 07:45,kg\u202Eweight,72,kg\n',
+      '\u202Evsc.a\n.csv',
+    );
+    final services = await boot(tester, picker);
+    await tester.pumpWidget(host(services));
+    await tap(tester, 'open-import');
+    await choose(tester);
+    final s = S(AppLang.en);
+    expect(find.text(s.fileImportCounts(0, 2)), findsOneWidget);
+    expect(find.text(s.fileImportFileLine('vsc.a.csv')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('import-status-2')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('screen-import')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    final texts = {
+      for (final e in find.byType(RichText).evaluate())
+        (e.renderObject! as RenderParagraph).text.toPlainText(),
+    };
+    expect(texts.every((t) => t.length < 2000), isTrue);
+    expect(texts.any((t) => t.contains('\u202E')), isFalse);
+    expect(anyContains(texts, 'kg\ufffdweight'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Your data offers the import and opens it', (tester) async {
     tester.view.physicalSize = const Size(1280, 2400);
     tester.view.devicePixelRatio = 1.0;

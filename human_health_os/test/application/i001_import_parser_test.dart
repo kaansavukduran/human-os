@@ -105,6 +105,54 @@ void main() {
     expect(p.rows[1].line, 2);
   });
 
+  test('review I001: a quoted part may hold the separator, as spreadsheet '
+      'programs write it', () async {
+    final p = await read(
+      '2026-11-30 07:45,"Body fat, as the device showed",22.5,%\n'
+      '2026-11-30 07:46, "Vücut yağı, cihazın gösterdiği" ,22.6,%\n'
+      '2026-11-30 07:47,body.weight,"72,4",kg\n'
+      '2026-11-30 07:48,body.weight,"1,500",kg\n'
+      '2026-11-30 07:49,"body.""weight",72,kg\n'
+      '2026-11-30 07:50,"body.weight,72,kg\n'
+      '2026-11-30 07:51,"body.weight"x,72,kg\n',
+    );
+    expect(p.rows, hasLength(7));
+    expect(p.rows[0].kind, RecordKind.bodyFatPercentage);
+    expect(p.rows[0].number, 22.5);
+    expect(p.rows[1].kind, RecordKind.bodyFatPercentage);
+    // A quoted decimal comma is not ambiguous; a possible thousands mark is.
+    expect(p.rows[2].number, 72.4);
+    expect(p.rows[2].value, '72,4');
+    expect(skipOf(p, 3), ImportSkip.ambiguousSeparator);
+    // "" is one quote inside a quoted part.
+    expect(p.rows[4].kindText, 'body."weight');
+    expect(skipOf(p, 4), ImportSkip.unknownKind);
+    // An unclosed quote, or text after the closing quote: as written.
+    expect(skipOf(p, 5), ImportSkip.unknownKind);
+    expect(p.rows[5].kindText, '"body.weight');
+    expect(skipOf(p, 6), ImportSkip.unknownKind);
+    expect(p.toAdd, 3);
+  });
+
+  test('review I001: hostile text is shown short, with its hidden marks '
+      'visible, and kept out of the file name', () async {
+    final huge = 'x' * (2 * 1024 * 1024 - 1);
+    final p = await read('$huge\n');
+    expect(skipOf(p), ImportSkip.columns);
+    final shown = importShownText(p.rows.single.date);
+    expect(shown.runes.length, 121);
+    expect(shown, endsWith('…'));
+    // Right-to-left override, a line break, a NUL and an isolate mark.
+    expect(
+      importShownText('kg\u202E\n\u0000\u2066'),
+      'kg\ufffd\ufffd\ufffd\ufffd',
+    );
+    expect(importShownText('=cmd|calc'), '=cmd|calc');
+    expect(importFileName(' \u202Evsc.weights\n.csv '), 'vsc.weights.csv');
+    expect(importFileName('\u202E\u0007'), 'file');
+    expect(importFileName('a' * 300).length, maxImportFileNameLength);
+  });
+
   test('a unit is matched without regard to letter case and kept in the '
       "app's spelling", () async {
     final p = await read('2026-11-30,glucose.capillary,95,MG/DL\n');

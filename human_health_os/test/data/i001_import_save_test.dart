@@ -111,6 +111,20 @@ void main() {
     );
   });
 
+  test('review I001: the kept file name has no control characters or '
+      'direction marks', () async {
+    final (svc, me) = await service(inMemoryRepository());
+    final p = await preview(svc, me);
+    await svc.saveMeasurementImport(
+      profileId: me,
+      preview: p,
+      fileName: '\u202Evsc.olcumler\r\n.csv',
+    );
+    for (final r in await svc.repository.records(me)) {
+      expect(r.provenance.sourceId, 'vsc.olcumler.csv');
+    }
+  });
+
   test('a preview, and a cancel after it, write nothing', () async {
     final sink = MemoryLogSink();
     final repo = LogRepository(

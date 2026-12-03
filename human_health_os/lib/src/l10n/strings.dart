@@ -2799,9 +2799,13 @@ class S {
   );
   String get fileImportSeparatorRule => _t(
     'Separate the four parts with commas or with semicolons, the same way '
-        'on every line.',
+        'on every line. A part that holds the separator goes in double '
+        'quotes, for example "Body fat, as the device showed" (spreadsheet '
+        'programs do this for you).',
     'Dört parçayı virgülle ya da noktalı virgülle ayır; her satırda aynı '
-        'şekilde.',
+        'şekilde. Ayırma işaretini içeren bir parça çift tırnak içine '
+        'yazılır, örneğin "Vücut yağı, cihazın gösterdiği" (tablo '
+        'programları bunu kendisi yapar).',
   );
   String get fileImportHeaderRule => _t(
     'The first line may name the columns: date,kind,value,unit (or '

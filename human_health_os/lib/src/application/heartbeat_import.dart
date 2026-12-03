@@ -282,15 +282,53 @@ final RegExp _dateGrammar = RegExp(
 );
 final RegExp _bpGrammar = RegExp(r'^([^/\s]+)\s*/\s*([^/\s]+)$');
 
+/// The parts of [line], each trimmed. A part in double quotes may hold the
+/// separator, and `""` inside it is one quote, as spreadsheet programs
+/// write them ("Body fat, as the device showed" in a comma file; review
+/// I001). A quote that is not closed, or text after the closing quote,
+/// leaves the part as written up to the next separator.
 List<String> _cells(String line, String sep) {
-  final cells = [
-    for (final c in line.split(sep))
-      switch (c.trim()) {
-        final t when t.length >= 2 && t.startsWith('"') && t.endsWith('"') =>
-          t.substring(1, t.length - 1).trim(),
-        final t => t,
-      },
-  ];
+  final cells = <String>[];
+  var i = 0;
+  while (true) {
+    var j = i;
+    while (j < line.length && (line[j] == ' ' || line[j] == '\t')) {
+      j++;
+    }
+    if (j < line.length && line[j] == '"') {
+      final quoted = StringBuffer();
+      var k = j + 1;
+      var closed = false;
+      while (k < line.length) {
+        if (line[k] == '"') {
+          if (k + 1 < line.length && line[k + 1] == '"') {
+            quoted.write('"');
+            k += 2;
+            continue;
+          }
+          closed = true;
+          k++;
+          break;
+        }
+        quoted.write(line[k]);
+        k++;
+      }
+      var m = k;
+      while (m < line.length && (line[m] == ' ' || line[m] == '\t')) {
+        m++;
+      }
+      if (closed && (m == line.length || line[m] == sep)) {
+        cells.add(quoted.toString().trim());
+        if (m == line.length) break;
+        i = m + 1;
+        continue;
+      }
+    }
+    final next = line.indexOf(sep, i);
+    cells.add((next < 0 ? line.substring(i) : line.substring(i, next)).trim());
+    if (next < 0) break;
+    i = next + 1;
+  }
   // Empty parts after the fourth (a spreadsheet's trailing separators).
   while (cells.length > 4 && cells.last.isEmpty) {
     cells.removeLast();
@@ -312,7 +350,7 @@ Future<ImportPreview> previewMeasurementCsv(
   int chunk = 500,
   Future<void> Function()? pause,
 }) async {
-  final body = text.startsWith('﻿') ? text.substring(1) : text;
+  final body = text.startsWith('\uFEFF') ? text.substring(1) : text;
   final lines = body.split(_lineBreak);
   String? sep;
   var header = false;
@@ -543,7 +581,7 @@ mixin _ImportUseCases on _HeartbeatCore {
   }) async {
     final now = clock.nowUtc();
     final existing = importKeysOf(await repository.records(profileId));
-    final name = _keptFileName(fileName);
+    final name = importFileName(fileName);
     final records = <HealthRecord>[];
     for (final row in preview.rows) {
       if (!row.willBeAdded || existing.contains(row._key)) continue;
@@ -609,10 +647,30 @@ mixin _ImportUseCases on _HeartbeatCore {
   }
 }
 
-/// The file's name as kept in provenance: trimmed, at most
+/// Control characters (line breaks, tabs, C0 and C1) and the invisible
+/// marks that reorder text right-to-left (U+200E/F, U+202A–E, U+2066–9).
+final RegExp _hiddenMarks = RegExp(
+  r'[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]',
+);
+
+/// Text from the file as shown on screen: control characters and
+/// direction marks become "�" (they could hide or reorder what is shown
+/// around them), and at most [max] characters, then "…" (one 2 MB line
+/// must not stall the preview; review I001). The file and the parse keep
+/// the text as written.
+String importShownText(String text, {int max = 120}) {
+  final clean = text.replaceAll(_hiddenMarks, '\uFFFD');
+  final runes = clean.runes;
+  return runes.length <= max
+      ? clean
+      : '${String.fromCharCodes(runes.take(max))}…';
+}
+
+/// The file's name as kept in provenance and shown: control characters
+/// and direction marks removed (review I001), trimmed, at most
 /// [maxImportFileNameLength] characters; "file" when there is none.
-String _keptFileName(String name) {
-  final t = name.trim();
+String importFileName(String name) {
+  final t = name.replaceAll(_hiddenMarks, '').trim();
   if (t.isEmpty) return 'file';
   final runes = t.runes.toList();
   return runes.length <= maxImportFileNameLength

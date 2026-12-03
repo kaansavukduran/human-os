@@ -51,11 +51,20 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
   int _page = 0;
   final _search = TextEditingController();
 
+  /// The page's list and the line that names the loaded file (Q010): once
+  /// a file is read, the notice above the buttons goes away while the list
+  /// keeps its offset, which left a small window in the middle of the
+  /// variants. The line naming the file is brought into view instead.
+  final _scroll = ScrollController();
+  final _buttonsKey = GlobalKey();
+  final _loadedKey = GlobalKey();
+
   GenomeFilePicker get _picker =>
       widget.services.genomePicker ?? const SystemGenomeFilePicker();
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -73,6 +82,39 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       _query = '';
       _search.clear();
       _page = 0;
+    });
+    _showLoaded();
+  }
+
+  /// After the frame that shows a newly read file: the line naming it is
+  /// scrolled just into view (no move when it already is). The list builds
+  /// it lazily, so when it is not built yet the buttons it follows are
+  /// brought to the top first (from the list's top if they are not built
+  /// either; they follow the intro there).
+  void _showLoaded() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (_loadedKey.currentContext == null && _scroll.hasClients) {
+        if (_buttonsKey.currentContext == null) {
+          _scroll.jumpTo(0);
+          await WidgetsBinding.instance.endOfFrame;
+        }
+        final b = _buttonsKey.currentContext;
+        if (!mounted || b == null || !b.mounted) return;
+        await Scrollable.ensureVisible(b);
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      final c = _loadedKey.currentContext;
+      if (!mounted || c == null || !c.mounted) return;
+      await Scrollable.ensureVisible(
+        c,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+      if (!c.mounted) return;
+      await Scrollable.ensureVisible(
+        c,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
     });
   }
 
@@ -328,6 +370,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       body: ReadingWidth.builder(
         builder: (context) => ListView(
           key: const ValueKey('screen-genetics'),
+          controller: _scroll,
           padding: readingPadding(context, const EdgeInsets.all(16)),
           children: [
             Text(s.geneticsIntro, style: text.bodyLarge),
@@ -335,6 +378,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
             if (file == null) _notice(s, text, scheme),
             if (file == null) const SizedBox(height: 16),
             Wrap(
+              key: _buttonsKey,
               spacing: 12,
               runSpacing: 8,
               children: [
@@ -435,10 +479,15 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     String kv(String k, String v) => '$k: $v';
     return [
       const SizedBox(height: 20),
-      Text(
-        _isSample ? s.geneticsSampleLoaded : s.geneticsLoadedFrom(_name ?? ''),
-        key: const ValueKey('genetics-loaded-from'),
-        style: text.titleMedium,
+      KeyedSubtree(
+        key: _loadedKey,
+        child: Text(
+          _isSample
+              ? s.geneticsSampleLoaded
+              : s.geneticsLoadedFrom(_name ?? ''),
+          key: const ValueKey('genetics-loaded-from'),
+          style: text.titleMedium,
+        ),
       ),
       const SizedBox(height: 4),
       Text(

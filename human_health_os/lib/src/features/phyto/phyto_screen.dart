@@ -36,6 +36,11 @@ class _PhytoScreenState extends State<PhytoScreen> {
   String _q = '';
   final _search = TextEditingController();
 
+  /// The line that names the loaded table (Q010): it follows the buttons,
+  /// so at a large text size it can land below the window's bottom with
+  /// every row under it. Brought just into view once a table is read.
+  final _loadedKey = GlobalKey();
+
   @override
   void dispose() {
     _search.dispose();
@@ -73,6 +78,14 @@ class _PhytoScreenState extends State<PhytoScreen> {
           // A new table starts unfiltered, and the box shows that.
           _q = '';
           _search.clear();
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final c = _loadedKey.currentContext;
+          if (!mounted || c == null || !c.mounted) return;
+          Scrollable.ensureVisible(
+            c,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          );
         });
       }
     } on PhytoFormatError catch (e) {
@@ -144,10 +157,13 @@ class _PhytoScreenState extends State<PhytoScreen> {
             ],
             if (t != null) ...[
               const SizedBox(height: 16),
-              Text(
-                s.phytoLoaded(_name ?? '', t.rows.length),
-                key: const ValueKey('phyto-loaded'),
-                style: text.titleSmall,
+              KeyedSubtree(
+                key: _loadedKey,
+                child: Text(
+                  s.phytoLoaded(_name ?? '', t.rows.length),
+                  key: const ValueKey('phyto-loaded'),
+                  style: text.titleSmall,
+                ),
               ),
               if (t.skipped > 0)
                 Text(

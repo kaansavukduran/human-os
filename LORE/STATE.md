@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-03 · S002@v0.32 closed (single-instance vault lock, directory sync after vault renames; G-40 PARTIAL); 14 gates PASS (EV-*-F007-1748…1761). S001 (passphrase change) closed before it.
+- CONFIRMED · 2026-12-03 · I001@v0.32 closed (measurement import from a file with a whole-row preview; date-only rows skipped, never given a made-up time; G-31 PARTIAL); 14 gates PASS (EV-*-F007-1762…1775). S001 and S002 (passphrase change, single-instance lock) closed before it.
 
 ## Next step
-- PLANNED · I001@v0.32: first import, a small CSV of the person's own measurements with a whole-row preview (G-31 slice).
+- PLANNED · Q011@v0.32: Chromium screen matrix for the import screens and the TR Genetics cells after the outside-label glosses.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

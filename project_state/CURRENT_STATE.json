@@ -3,49 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "I001",
-    "contract": "v0.32",
-    "run_id": "I001@v0.32",
-    "slice": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
-    "goal": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "05b8125",
-    "app_revision": null,
-    "started_at": "2026-12-03T17:32:01Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os/lib/src/application",
-      "human_health_os/lib/src/features/import",
-      "human_health_os/lib/src/data/local",
-      "human_health_os/lib/src/l10n"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 1798276 5918df4 989e999 a4e42ff 6bfcd78 7ab5b66 01b3c74"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "S002"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -56,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "S002@v0.32 (2026-12-03, source revision defaa063061e)",
+  "last_completed_forge": "I001@v0.32 (2026-12-03, source revision 2303c6ded27e)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -69,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-1748",
+      "evidence_id": "EV-TEST-F007-1762",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-1749",
+      "evidence_id": "EV-TEST-F007-1763",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-1750",
+      "evidence_id": "EV-TEST-F007-1764",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (1706 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-1751",
+      "gate": "flutter test, TZ=UTC (1766 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-1765",
       "criterion": "AC-1..AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-1752",
+      "evidence_id": "EV-TEST-F007-1766",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1753",
+      "evidence_id": "EV-BUILD-F007-1767",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-1754",
+      "evidence_id": "EV-RUNTIME-F007-1768",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-1761",
+      "evidence_id": "EV-RUNTIME-F007-1775",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-1755",
+      "evidence_id": "EV-TEST-F007-1769",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1756",
+      "evidence_id": "EV-BUILD-F007-1770",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (1707 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-1757",
+      "gate": "flutter test with TZ=America/New_York (1767 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-1771",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-1758",
+      "evidence_id": "EV-TEST-F007-1772",
       "criterion": "AC-1..AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-1759",
+      "evidence_id": "EV-TEST-F007-1773",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-1760",
+      "evidence_id": "EV-TEST-F007-1774",
       "criterion": "AC-4",
-      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
       "result": "PASS"
     }
   ],
@@ -195,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "I001",
+    "forge_id": "Q011",
     "contract": "v0.32",
-    "run_id": "I001@v0.32",
-    "slice": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
-    "why": "G-31: people cannot bring existing measurements in; export exists but import does not.",
+    "run_id": "Q011@v0.32",
+    "slice": "Chromium screen matrix for the new screens: measurement import (guide, preview with a synthetic file of added and skipped rows incl. date-only, summary, Timeline provenance line) at 320 1x/2x, tablet and desktop, EN/TR, three palettes; the TR Genetics with-file cells re-run after the outside-label glosses (expect no_english_on_tr PASS); by-eye sample; fix what it finds with EN/TR tests",
+    "why": "I001 has widget tests only; Q010 left the TR Genetics gloss fix unverified in the browser.",
     "depends_on": [
-      "S002"
+      "I001"
     ]
   },
-  "updated_at": "2026-12-03T15:56:08Z",
+  "updated_at": "2026-12-03T17:58:49Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -22445,6 +22405,162 @@
         "S001"
       ],
       "review": "Independent Opus security review: APPROVE WITH FOLLOW-UPS. FFI signatures and errno handling checked per platform, web never compiles the FFI file, a failed directory sync never fails a write; the exclusive lock is atomic and never deleted, released on lock, close, dispose and failed unlock, fail-closed only on contention; no stale lock survives the process. Fixed before the gates: set-aside takes the lock (R-1, medium), exact per-platform lock errno lists (R-2), the in-use step says a restart closes the other window (R-3). The first gate run failed the Linux integration gate (EV-TEST-F007-1755, 10/13): relaunch tests skipped the vault close a real exit does; fixed in the tests only (e6ff32d, no assertion loosened, new lock checks), receipts of that run discarded, all 14 re-run. Open: in-use shown for a moment right after the app lock (R-4), closeVaultOf without try/finally (R-5), a hanging directory sync blocks its write (R-6).",
+      "out_of_scope": []
+    },
+    "I001@v0.32": {
+      "forge_id": "I001",
+      "contract": "v0.32",
+      "run_id": "I001@v0.32",
+      "slice": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
+      "goal": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
+      "status": "DONE",
+      "baseline_commit": "05b8125",
+      "app_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+      "started_at": "2026-12-03T17:32:01Z",
+      "finished_at": "2026-12-03T17:58:49Z",
+      "scope": [
+        "human_health_os/lib/src/application",
+        "human_health_os/lib/src/features/import",
+        "human_health_os/lib/src/data/local",
+        "human_health_os/lib/src/l10n"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 1798276 5918df4 989e999 a4e42ff 6bfcd78 7ab5b66 01b3c74",
+        "GATES: 14 receipts on clean tree 2303c6d, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-1774",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-1762",
+        "EV-TEST-F007-1763",
+        "EV-TEST-F007-1764",
+        "EV-TEST-F007-1765",
+        "EV-TEST-F007-1766",
+        "EV-BUILD-F007-1767",
+        "EV-RUNTIME-F007-1768",
+        "EV-RUNTIME-F007-1775",
+        "EV-TEST-F007-1769",
+        "EV-BUILD-F007-1770",
+        "EV-RUNTIME-F007-1771",
+        "EV-TEST-F007-1772",
+        "EV-TEST-F007-1773",
+        "EV-TEST-F007-1774"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-1762",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-1763",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-1764",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (1766 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-1765",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-1766",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1767",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-1768",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-1775",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-1769",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1770",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1767 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-1771",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-1772",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-1773",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-1774",
+          "criterion": "AC-4",
+          "source_revision": "2303c6ded27ec0696488f9be8b62ef310e2594ae",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "I001_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "S002"
+      ],
+      "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. Invariants hold (empty never zero, no unit conversion, nothing derived at import, provenance imported with file name and format), every line previewed with a reason before any write, one validated batch through the save queue, cancel writes nothing. Fixed before the gates: a single huge line froze the preview (high; file text clipped at 120 characters), control and bidi characters in the kept file name (medium), quoted parts with the separator; then the 12:00 fill for date-only rows (medium, conflicts with FR-92) removed: date-only rows are skipped with a plain EN/TR reason (7ab5b66, D-057 amended), which also removes the before-noon \"future\" skip. 18 of 19 mutations caught. Open: partial-failure import is not atomic, development web rewrites storage per line, seconds and ISO T times not read, a calendar-day record kind.",
       "out_of_scope": []
     }
   },

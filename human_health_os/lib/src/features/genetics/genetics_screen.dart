@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../app/app_services.dart';
 import '../../data/local/gzip_stream.dart';
@@ -89,45 +88,46 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
   }
 
   /// After the frame that shows a newly read file: the line naming it is
-  /// scrolled just into view (no move when it already is). The list builds
-  /// it lazily, so when it is not built yet the list first lays out its
-  /// whole length for one frame, still at its old offset (U047, Q010 review
-  /// 1a: no frame of the page's top before the jump); then the buttons it
-  /// follows go to the top and the line into view, in one jump.
+  /// scrolled just into view (no move when it already is). The page's head
+  /// (the buttons and that line) is one box that is always built and laid
+  /// out, however far down the list is (U047 review: laying out the whole
+  /// list for one frame cost every card of a long page and could exceed
+  /// the viewport's layout cycles). So when the line is out of the window,
+  /// the buttons go to the top and the line into view in one step: no
+  /// frame of the page's top or of any place between is painted (U047,
+  /// Q010 review 1a).
   void _showLoaded() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      if (_loadedKey.currentContext == null && _scroll.hasClients) {
-        final p = _scroll.position;
-        // Covers the list from its top to well below the window.
-        setState(() => _layOutAll = p.pixels + 2 * p.viewportDimension);
-        await WidgetsBinding.instance.endOfFrame;
-        if (!mounted) return;
-        // Every child is laid out now, so these jumps need no frame
-        // between them: only the final offset is painted.
+      final c = _loadedKey.currentContext;
+      if (!mounted || c == null || !c.mounted) return;
+      if (_outOfWindow(c)) {
         final b = _buttonsKey.currentContext;
         if (b != null && b.mounted) await Scrollable.ensureVisible(b);
       }
-      final c = _loadedKey.currentContext;
-      if (mounted && c != null && c.mounted) {
-        await Scrollable.ensureVisible(
-          c,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-        );
-        if (c.mounted) {
-          await Scrollable.ensureVisible(
-            c,
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-          );
-        }
-      }
-      if (mounted && _layOutAll != null) setState(() => _layOutAll = null);
+      if (!c.mounted) return;
+      await Scrollable.ensureVisible(
+        c,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+      if (!c.mounted) return;
+      await Scrollable.ensureVisible(
+        c,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
     });
   }
 
-  /// The list's cache extent while [_showLoaded] brings a line that is not
-  /// built yet into view; null (the default) otherwise.
-  double? _layOutAll;
+  /// True when no part of [c] is inside the list's window.
+  bool _outOfWindow(BuildContext c) {
+    final box = c.findRenderObject();
+    final list = _scroll.hasClients
+        ? _scroll.position.context.notificationContext?.findRenderObject()
+        : null;
+    if (box is! RenderBox || list is! RenderBox) return false;
+    if (!box.attached || !list.attached) return false;
+    final top = box.localToGlobal(Offset.zero, ancestor: list).dy;
+    return top + box.size.height <= 0 || top >= list.size.height;
+  }
 
   Future<void> _choose() async {
     setState(() {
@@ -379,85 +379,122 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       // One centred reading column on a wide window, the list itself
       // the full width so it scrolls anywhere (U039, U046).
       body: ReadingWidth.builder(
-        builder: (context) => ListView(
-          key: const ValueKey('screen-genetics'),
-          controller: _scroll,
-          scrollCacheExtent: _layOutAll == null
-              ? null
-              : ScrollCacheExtent.pixels(_layOutAll!),
-          padding: readingPadding(context, const EdgeInsets.all(16)),
-          children: [
-            Text(s.geneticsIntro, style: text.bodyLarge),
-            const SizedBox(height: 16),
-            if (file == null) _notice(s, text, scheme),
-            if (file == null) const SizedBox(height: 16),
-            Wrap(
-              key: _buttonsKey,
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  key: const ValueKey('genetics-choose'),
-                  onPressed: _busy ? null : _choose,
-                  icon: const Icon(Icons.folder_open_outlined),
-                  label: Text(s.geneticsChoose),
-                ),
-                OutlinedButton(
-                  key: const ValueKey('genetics-sample'),
-                  onPressed: _busy
-                      ? null
-                      : () => _use(
-                          parseRawGenome(sampleGenomeText),
-                          'sample',
-                          sample: true,
-                        ),
-                  child: Text(s.geneticsSample),
-                ),
-                if (file != null)
-                  TextButton(
-                    key: const ValueKey('genetics-clear'),
-                    onPressed: _busy ? null : _clear,
-                    child: Text(s.geneticsClear),
-                  ),
-              ],
-            ),
-            if (_busy) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 12),
-                  // Wraps at 2× text on a phone (U047: it overflowed).
-                  Expanded(
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(s.geneticsReading),
+        builder: (context) {
+          final pad = readingPadding(context, const EdgeInsets.all(16));
+          final loaded = file == null
+              ? const <Widget>[]
+              : _loaded(s, text, scheme, file);
+          return CustomScrollView(
+            key: const ValueKey('screen-genetics'),
+            controller: _scroll,
+            slivers: [
+              // The head, up to the line naming the file: one box, always
+              // built and laid out, so [_showLoaded] can bring that line
+              // into view from anywhere in one step (U047 review).
+              SliverPadding(
+                padding: pad.copyWith(bottom: 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _head(
+                      s,
+                      text,
+                      scheme,
+                      file,
+                      loaded.take(_loadedHead).toList(),
                     ),
                   ),
-                ],
+                ),
               ),
-            ],
-            if (_refusal != null) ...[
-              const SizedBox(height: 12),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  s.geneticsRefusal(_refusal!),
-                  key: const ValueKey('genetics-refusal'),
-                  style: text.bodyMedium?.copyWith(color: scheme.error),
+              // The rest (variants, comparison cards) stays lazy.
+              SliverPadding(
+                padding: pad.copyWith(top: 0),
+                sliver: SliverList.list(
+                  children: loaded.skip(_loadedHead).toList(),
                 ),
               ),
             ],
-            if (file != null) ..._loaded(s, text, scheme, file),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
+
+  /// How many of [_loaded]'s first widgets belong to the head: the space
+  /// above the line naming the file, and that line.
+  static const int _loadedHead = 2;
+
+  List<Widget> _head(
+    S s,
+    TextTheme text,
+    ColorScheme scheme,
+    GenomeFile? file,
+    List<Widget> loadedHead,
+  ) => [
+    Text(s.geneticsIntro, style: text.bodyLarge),
+    const SizedBox(height: 16),
+    if (file == null) _notice(s, text, scheme),
+    if (file == null) const SizedBox(height: 16),
+    Wrap(
+      key: _buttonsKey,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        FilledButton.icon(
+          key: const ValueKey('genetics-choose'),
+          onPressed: _busy ? null : _choose,
+          icon: const Icon(Icons.folder_open_outlined),
+          label: Text(s.geneticsChoose),
+        ),
+        OutlinedButton(
+          key: const ValueKey('genetics-sample'),
+          onPressed: _busy
+              ? null
+              : () => _use(
+                  parseRawGenome(sampleGenomeText),
+                  'sample',
+                  sample: true,
+                ),
+          child: Text(s.geneticsSample),
+        ),
+        if (file != null)
+          TextButton(
+            key: const ValueKey('genetics-clear'),
+            onPressed: _busy ? null : _clear,
+            child: Text(s.geneticsClear),
+          ),
+      ],
+    ),
+    if (_busy) ...[
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 12),
+          // Wraps at 2× text on a phone (U047: it overflowed).
+          Expanded(
+            child: Semantics(liveRegion: true, child: Text(s.geneticsReading)),
+          ),
+        ],
+      ),
+    ],
+    if (_refusal != null) ...[
+      const SizedBox(height: 12),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          s.geneticsRefusal(_refusal!),
+          key: const ValueKey('genetics-refusal'),
+          style: text.bodyMedium?.copyWith(color: scheme.error),
+        ),
+      ),
+    ],
+    ...loadedHead,
+  ];
 
   Widget _notice(S s, TextTheme text, ColorScheme scheme) => Container(
     key: const ValueKey('genetics-notice'),

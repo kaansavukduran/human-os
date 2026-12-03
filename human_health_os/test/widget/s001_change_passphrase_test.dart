@@ -3,6 +3,7 @@
 // (never for a development build's plaintext log or a memory-only session).
 // Every error and the closing note in EN and TR, at 320x640 with 1× and 2×
 // text: shown whole, no overflow. Synthetic data only; cheap Argon2id.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -40,17 +41,27 @@ const _langs = [
 const _scales = [1.0, 2.0];
 
 /// An open encrypted vault on a memory sink and the app's services for it.
-Future<(MemoryLogSink, EncryptedVault, AppServices)> encrypted() async {
+/// [gate], when given, holds the change until it completes (a key being
+/// derived).
+Future<(MemoryLogSink, EncryptedVault, AppServices)> encrypted({
+  Future<void>? gate,
+}) async {
   final raw = MemoryLogSink();
   final vault = EncryptedVault(raw: raw, location: 'test vault', newKdf: cheap);
   final o = await vault.create(passphrase: pass, recoveryKey: recoveryKey);
+  final change = o.changePassphrase!;
   final services = await servicesFor(
     prod,
     HostPlatform.linux,
     o.repository,
     reason: StorageReason.saving,
     report: o.report,
-    changePassphrase: o.changePassphrase,
+    changePassphrase: gate == null
+        ? change
+        : ({required current, required next}) async {
+            await gate;
+            await change(current: current, next: next);
+          },
   );
   return (raw, vault, services);
 }
@@ -382,4 +393,68 @@ void main() {
     }
     semantics.dispose();
   });
+
+  // S001 independent review (regression guard): the page can be closed
+  // while the key is derived. The outcome still stands and is logged as it
+  // is (never a success logged as a failure), and nothing is thrown.
+  for (final right in [true, false]) {
+    testWidgets('closing the page while the key is derived '
+        '(${right ? 'right' : 'wrong'} current passphrase): no error, the '
+        'outcome is logged as it is', (tester) async {
+      final gate = Completer<void>();
+      final (_, vault, services) = (await tester.runAsync(
+        () => encrypted(gate: gate.future),
+      ))!;
+      final lines = <String>[];
+      final saved = debugPrint;
+      debugPrint = (String? m, {int? wrapWidth}) => lines.add(m ?? '');
+      try {
+        await openSettings(tester, services);
+        await openChange(tester);
+        await fill(
+          tester,
+          'cp-current',
+          right ? pass : 'Bu doğru parola değil',
+        );
+        await fill(tester, 'cp-new', next);
+        await fill(tester, 'cp-repeat', next);
+        await tester.tap(
+          await reveal(tester, 'screen-change-passphrase', 'cp-submit'),
+        );
+        await tester.pump();
+        // Busy: the button waits for the key.
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const ValueKey('cp-submit')))
+              .onPressed,
+          isNull,
+        );
+        await tester.pageBack();
+        await settle(tester);
+        expect(
+          find.byKey(const ValueKey('screen-change-passphrase')),
+          findsNothing,
+        );
+        gate.complete();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await settle(tester);
+      } finally {
+        // Restored inside the test: the binding checks it at the end.
+        debugPrint = saved;
+      }
+      expect(tester.takeException(), isNull);
+      expect(lines.where((l) => l.contains('passphrase_change')), [
+        right
+            ? '[hhos] vault_passphrase_changed'
+            : '[hhos] vault_passphrase_change_failed '
+                  'error=CryptoFailure(NOT_AUTHENTIC)',
+      ]);
+      await tester.runAsync(() async {
+        final opened = await vault.unlock(right ? next : pass);
+        expect(opened.report.warnings, isEmpty);
+      });
+    });
+  }
 }

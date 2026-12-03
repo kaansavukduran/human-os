@@ -6,10 +6,12 @@
 // the new passphrase. Synthetic data only; cheap Argon2id parameters.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/application/heartbeat_service.dart';
 import 'package:human_health_os/src/core/ids.dart';
+import 'package:human_health_os/src/data/crypto/vault_crypto.dart';
 import 'package:human_health_os/src/data/local/encrypted_vault.dart';
 import 'package:human_health_os/src/data/local/log_repository.dart';
 import 'package:human_health_os/src/data/local/storage_io.dart';
@@ -245,6 +247,62 @@ void main() {
       final last = await vault.unlock(next);
       expect(await last.repository.records(me), hasLength(2));
       expect(last.report.warnings, isEmpty);
+    });
+
+    test('the new slot has a fresh salt and nonce and the key-derivation '
+        'cost of first setup (S001 independent review)', () async {
+      final raw = MemoryLogSink();
+      final (o, _) = await vaultWithRecord(vaultOn(raw));
+      final before = raw.text!;
+      await o.changePassphrase!(current: pass, next: next);
+      final after = raw.text!;
+      Map<String, Object?> kdf(String text, String kind) =>
+          (slotJson(text, kind)['kdf']! as Map).cast<String, Object?>();
+      Map<String, Object?> cost(Map<String, Object?> k) =>
+          Map.of(k)..remove('salt');
+      final old = slotJson(before, 'passphrase');
+      final now = slotJson(after, 'passphrase');
+      expect(
+        kdf(after, 'passphrase')['salt'],
+        isNot(kdf(before, 'passphrase')['salt']),
+      );
+      expect(now['nonce'], isNot(old['nonce']));
+      expect(now['wrapped'], isNot(old['wrapped']));
+      // The same parameters as at first setup (both slots came from it).
+      expect(cost(kdf(after, 'passphrase')), cost(kdf(before, 'passphrase')));
+      expect(cost(kdf(after, 'passphrase')), cost(kdf(before, 'recovery')));
+      expect(cost(kdf(after, 'passphrase')), cost(cheap().toJson()));
+    });
+
+    test('every wrapping key derived for the change is overwritten with '
+        'zeros once used (S001 independent review)', () async {
+      final derived = <Uint8List>[];
+      Future<Uint8List> recording(String secret, KdfParams p) async {
+        final k = deriveKey(secret, p);
+        derived.add(k);
+        return k;
+      }
+
+      final raw = MemoryLogSink();
+      final vault = EncryptedVault(
+        raw: raw,
+        location: 'test',
+        newKdf: cheap,
+        derive: recording,
+      );
+      final (o, me) = await vaultWithRecord(vault);
+      derived.clear();
+      await expectLater(
+        o.changePassphrase!(current: 'not the passphrase', next: next),
+        cryptoFailure('NOT_AUTHENTIC'),
+      );
+      await o.changePassphrase!(current: pass, next: next);
+      expect(derived, hasLength(3), reason: 'wrong, current, new');
+      for (final k in derived) {
+        expect(k, everyElement(0));
+      }
+      final again = await vault.unlock(next);
+      expect(await again.repository.records(me), hasLength(1));
     });
 
     test('the new slot is bound to the vault id, as before', () async {

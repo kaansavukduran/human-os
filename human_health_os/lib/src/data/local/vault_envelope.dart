@@ -127,8 +127,13 @@ class KeySlot {
     required KdfParams kdf,
   }) async {
     final kek = await derive(canonicalSecret(kind, secret), kdf);
-    final s = seal(kek, dataKey, _keyAad(vaultId, kind));
-    return KeySlot(kind: kind, kdf: kdf, nonce: s.nonce, wrapped: s.sealed);
+    try {
+      final s = seal(kek, dataKey, _keyAad(vaultId, kind));
+      return KeySlot(kind: kind, kdf: kdf, nonce: s.nonce, wrapped: s.sealed);
+    } finally {
+      // The wrapping key is needed only for this one seal.
+      kek.fillRange(0, kek.length, 0);
+    }
   }
 
   /// The data key, or [CryptoFailure] `NOT_AUTHENTIC` when [secret] does
@@ -139,8 +144,17 @@ class KeySlot {
     KeyDeriver derive,
   ) async {
     final kek = await derive(canonicalSecret(kind, secret), kdf);
-    final key = openSealed(kek, nonce, wrapped, _keyAad(vaultId, kind));
-    if (key.length != 32) throw const CryptoFailure('NOT_AUTHENTIC');
+    final Uint8List key;
+    try {
+      key = openSealed(kek, nonce, wrapped, _keyAad(vaultId, kind));
+    } finally {
+      // The wrapping key is needed only to open this slot.
+      kek.fillRange(0, kek.length, 0);
+    }
+    if (key.length != 32) {
+      key.fillRange(0, key.length, 0);
+      throw const CryptoFailure('NOT_AUTHENTIC');
+    }
     return key;
   }
 }

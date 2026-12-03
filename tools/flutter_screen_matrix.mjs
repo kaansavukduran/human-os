@@ -364,6 +364,162 @@ const V_TEXT = {
     themeNote: /^Açık ya da koyu görünümü şu an aşağıdaki Matrix paleti belirliyor\./,
   },
 };
+// Q011 (after I001): the measurement import page (Your data > Import
+// measurements from a file) with a SYNTHETIC measurements file the tool
+// writes here at run time (never in the repository): the guide, the
+// preview of every line, Cancel, the confirmed import with its summary,
+// and the imported record on the Timeline with its "From the file …"
+// line. One page per group, in that order: Cancel comes before the
+// confirmed import, so it is checked against an empty store. At 320x640
+// (1× and 2× text, and with each palette other than Standard), the tablet
+// (820x1180) and the desktop, in both languages.
+const Q011_IDS = ['Import: guide', 'Import: preview', 'Import: cancel', 'Import: summary', 'Timeline: imported record'];
+for (const locale of LOCALES) {
+  GROUPS.push({ variant: 'q011', vp: 'small-phone', locale, screens: Q011_IDS });
+  GROUPS.push({ variant: 'q011', vp: 'tablet-portrait', locale, screens: Q011_IDS });
+  GROUPS.push({ variant: 'q011', vp: 'desktop', locale, screens: Q011_IDS });
+  GROUPS.push({ variant: 'q011-text-2x', fontSize: '32px', ref: 'q011', vp: 'small-phone', locale, screens: Q011_IDS });
+  for (const palette of Q010_PALETTES) GROUPS.push({ variant: `q011-palette-${palette.toLowerCase()}`, palette, vp: 'small-phone', locale, screens: Q011_IDS });
+}
+// The SYNTHETIC file: invented values on invented dates, one line for each
+// outcome. Line 1 names the columns; lines 2–5 are added (line 5 quotes a
+// kind name that holds the separator); lines 6–14 are skipped, one reason
+// each: unknown kind, another unit, a date without a time, a future date,
+// an empty value, not a number, outside the entry limits, the same as an
+// earlier line, and one very long line (not four parts) whose text the
+// preview shortens to 120 characters.
+const SYNTHETIC_IMPORT_NAME = 'q011-synthetic-measurements.csv';
+const SYNTHETIC_IMPORT_LONG = `SYNTHETIC line (Q011 screen matrix) ${'0123456789'.repeat(40)}`;
+const SYNTHETIC_IMPORT_SHOWN_LONG = `${SYNTHETIC_IMPORT_LONG.slice(0, 120)}…`;
+// [line text, outcome]: 'add' or the reason's key in I_TEXT.reasons.
+const SYNTHETIC_IMPORT_ROWS = [
+  ['2026-11-20 07:45,Body weight,72.4,kg', 'add'],
+  ['2026-11-20 21:15,Blood pressure,128/82,mmHg', 'add'],
+  ['2026-11-21 08:10,glucose.capillary,5.4,mmol/L', 'add'],
+  ['2026-11-21 08:30,"Body fat, as the device showed",24.5,%', 'add'],
+  ['2026-11-22 07:50,Synthetic kind,10,kg', 'unknownKind'],
+  ['2026-11-22 07:55,Body weight,160,lb', 'unit'],
+  ['2026-11-23,Body weight,72.1,kg', 'timeMissing'],
+  ['2099-01-01 08:00,Body weight,72.0,kg', 'future'],
+  ['2026-11-23 08:00,Body weight,,kg', 'emptyValue'],
+  ['2026-11-23 08:05,Body weight,abc,kg', 'notANumber'],
+  ['2026-11-23 08:10,Body weight,800,kg', 'outsideLimits'],
+  ['2026-11-20 07:45,Body weight,72.4,kg', 'sameAsLine2'],
+  [SYNTHETIC_IMPORT_LONG, 'columns'],
+];
+const SYNTHETIC_IMPORT = `${['date,kind,value,unit', ...SYNTHETIC_IMPORT_ROWS.map((r) => r[0])].join('\n')}\n`;
+const SYNTHETIC_IMPORT_COUNTS = { add: SYNTHETIC_IMPORT_ROWS.filter((r) => r[1] === 'add').length, skip: SYNTHETIC_IMPORT_ROWS.filter((r) => r[1] !== 'add').length };
+// The kinds the guide lists (importableKinds, heartbeat_import.dart): code,
+// English and Turkish names. On a TR page the English name is shown as the other name
+// a file may use ("Bu ad da olur: Body weight") and the code as the code.
+const IMPORT_KINDS = [
+  ['body.weight', 'Body weight', 'Vücut ağırlığı'], ['body.height', 'Height', 'Boy'],
+  ['body.waist_circumference', 'Waist circumference', 'Bel çevresi'],
+  ['body.fat_percentage', 'Body fat, as the device showed', 'Vücut yağı, cihazın gösterdiği'],
+  ['vital.blood_pressure', 'Blood pressure', 'Tansiyon'], ['vital.resting_heart_rate', 'Resting heart rate', 'Dinlenme nabzı'],
+  ['vital.body_temperature', 'Body temperature', 'Vücut sıcaklığı'],
+  ['vital.oxygen_saturation', 'Oxygen saturation (SpO2)', 'Oksijen satürasyonu (SpO2)'],
+  ['vital.respiratory_rate', 'Respiratory rate', 'Solunum hızı'],
+  ['glucose.capillary', 'Blood glucose (finger-prick meter)', 'Kan şekeri (parmaktan ölçüm)'],
+];
+// The words the Q011 cells look for (lib/src/l10n/strings.dart). Guide
+// pieces are [start, end] of each paragraph, so a paragraph cut short
+// fails.
+const I_TEXT = {
+  'en-US': {
+    title: 'Import measurements from a file', choose: 'Choose a file',
+    intro: 'Bring in measurements you kept elsewhere',
+    guide: [
+      ['Bring in measurements you kept elsewhere', 'nothing is saved until you say so.'],
+      ['Added measurements are saved in this development build', 'which is not encrypted.'],
+      ['What the file looks like', 'What the file looks like'],
+      ['Each line is one measurement with four parts', 'date, kind, value, unit.'],
+      ['Date and time: ', 'a line with a date but no time is skipped.'],
+      ['Kind: one of the kinds listed below', 'Capital letters do not matter.'],
+      ['Value: the number as the device showed it.', 'never read as 0.'],
+      ['Unit: exactly the unit listed for the kind', 'which unit is expected.'],
+      ['Separate the four parts with commas or with semicolons', '(spreadsheet programs do this for you).'],
+      ['The first line may name the columns', 'It is not read as a measurement.'],
+      ['Save the file as text in UTF-8', 'Empty lines are ignored.'],
+      ['Up to ', 'never adds a measurement twice.'],
+      ['Example: three lines', 'Example: three lines'],
+      ['2026-11-30 07:45,Body weight,72.4,kg', '2026-12-01 08:10,glucose.capillary,5.4,mmol/L'],
+      ['The first line is a weight at 07:45', 'a decimal comma also works: 72,4.'],
+      ['Kinds and units it accepts', 'Kinds and units it accepts'],
+      // A kind's line: its name here, its code and unit(s), its other name.
+      ...IMPORT_KINDS.map(([code, en, tr]) => [en, `Also accepted: ${tr}`, `Code: ${code} · Unit: `]),
+    ],
+    lastKind: 'Code: glucose.capillary · Unit: ',
+    fileLine: `File: ${SYNTHETIC_IMPORT_NAME}`,
+    counts: `${SYNTHETIC_IMPORT_COUNTS.add} will be added · ${SYNTHETIC_IMPORT_COUNTS.skip} skipped`,
+    chips: [`All (${SYNTHETIC_IMPORT_ROWS.length})`, `Will be added (${SYNTHETIC_IMPORT_COUNTS.add})`, `Skipped (${SYNTHETIC_IMPORT_COUNTS.skip})`],
+    confirm: `Add ${SYNTHETIC_IMPORT_COUNTS.add} measurements`, cancel: 'Cancel',
+    line: 'Line', willAdd: 'Will be added', skipped: 'Skipped: ',
+    reasons: {
+      unknownKind: '“Synthetic kind” is not a kind Human OS knows. The kinds are listed in the guide.',
+      unit: '“lb” is not the unit Human OS keeps for this. Expected: kg. Units are never converted.',
+      timeMissing: 'the file gives no time for this measurement. Human OS saves a measurement only with the time it was taken, so add the time (HH:MM) to this line.',
+      future: 'the date is in the future.',
+      emptyValue: 'the value is empty. An empty value is skipped, never read as 0.',
+      notANumber: '“abc” is not a number.',
+      outsideLimits: 'the value must be greater than 0 and at most 700 kg.',
+      sameAsLine2: 'the same as line 2 of this file.',
+      columns: 'the line does not have four parts (date, kind, value, unit).',
+    },
+    nothingSaved: 'Nothing was saved.',
+    summary: `${SYNTHETIC_IMPORT_COUNTS.add} added, ${SYNTHETIC_IMPORT_COUNTS.skip} skipped`,
+    summaryWhere: `They are on your Timeline as measurements, marked “Imported” and from the file “${SYNTHETIC_IMPORT_NAME}”.`,
+    openTimeline: 'See them on the Timeline',
+    weightRow: /^Body weight/, weightDetails: /^(Details|Hide details): Body weight$/,
+    imported: 'Imported', fromFile: `From the file “${SYNTHETIC_IMPORT_NAME}”`,
+  },
+  'tr-TR': {
+    title: 'Ölçümleri dosyadan içe aktar', choose: 'Dosya seç',
+    intro: 'Başka bir yerde, örneğin bir tabloda tuttuğun ölçümleri içeri al',
+    guide: [
+      ['Başka bir yerde, örneğin bir tabloda tuttuğun ölçümleri içeri al', 'sen onay vermeden hiçbir şey kaydedilmez.'],
+      ['Eklenen ölçümler bu geliştirme sürümünün kaydına yazılır', 'bu kayıt şifreli değildir.'],
+      ['Dosya nasıl görünür', 'Dosya nasıl görünür'],
+      ['Her satır dört parçalı bir ölçümdür', 'tarih, tür, değer, birim.'],
+      ['Tarih ve saat: ', 'saati olmayan bir satır atlanır.'],
+      ['Tür: aşağıda listelenen türlerden biri', 'Büyük küçük harf fark etmez.'],
+      ['Değer: cihazın gösterdiği sayı.', 'asla 0 sayılmaz.'],
+      ['Birim: türün yanında yazan birimin aynısı', 'hangi birimin beklendiğini söyler.'],
+      ['Dört parçayı virgülle ya da noktalı virgülle ayır', '(tablo programları bunu kendisi yapar).'],
+      ['İlk satır sütunların adlarını verebilir', 'Bu satır ölçüm olarak okunmaz.'],
+      ['Dosyayı UTF-8 metin olarak kaydet', 'Boş satırlar yok sayılır.'],
+      ['Bir dosyada en çok ', 'hiçbir ölçümü iki kez eklemez.'],
+      ['Örnek: üç satır', 'Örnek: üç satır'],
+      ['2026-11-30 07:45;Vücut ağırlığı;72,4;kg', '2026-12-01 08:10;glucose.capillary;95;mg/dL'],
+      ['İlk satır 07:45\'teki bir kilo', 'Virgülle ayırırsan ondalık için nokta yaz: 72.4.'],
+      ['Kabul edilen türler ve birimler', 'Kabul edilen türler ve birimler'],
+      ...IMPORT_KINDS.map(([code, en, tr]) => [tr, `Bu ad da olur: ${en}`, `Kod: ${code} · Birim: `]),
+    ],
+    lastKind: 'Kod: glucose.capillary · Birim: ',
+    fileLine: `Dosya: ${SYNTHETIC_IMPORT_NAME}`,
+    counts: `${SYNTHETIC_IMPORT_COUNTS.add} eklenecek · ${SYNTHETIC_IMPORT_COUNTS.skip} atlanacak`,
+    chips: [`Tümü (${SYNTHETIC_IMPORT_ROWS.length})`, `Eklenecek (${SYNTHETIC_IMPORT_COUNTS.add})`, `Atlanacak (${SYNTHETIC_IMPORT_COUNTS.skip})`],
+    confirm: `${SYNTHETIC_IMPORT_COUNTS.add} ölçümü ekle`, cancel: 'Vazgeç',
+    line: 'Satır', willAdd: 'Eklenecek', skipped: 'Atlanacak: ',
+    reasons: {
+      unknownKind: '“Synthetic kind” Human OS\'un bildiği bir tür değil. Türler rehberde listeli.',
+      unit: '“lb” Human OS\'un bunun için tuttuğu birim değil. Beklenen: kg. Birimler asla dönüştürülmez.',
+      timeMissing: 'dosyada bu ölçümün saati yok. Human OS bir ölçümü yalnız alındığı saatle kaydeder; bu satıra saati (SS:DD) ekle.',
+      future: 'tarih ileride.',
+      emptyValue: 'değer boş. Boş bir değer atlanır, asla 0 sayılmaz.',
+      notANumber: '“abc” bir sayı değil.',
+      outsideLimits: 'değer 0\'dan büyük ve en çok 700 kg olmalı.',
+      sameAsLine2: 'bu dosyanın 2. satırıyla aynı.',
+      columns: 'satırda dört parça yok (tarih, tür, değer, birim).',
+    },
+    nothingSaved: 'Hiçbir şey kaydedilmedi.',
+    summary: `${SYNTHETIC_IMPORT_COUNTS.add} eklendi, ${SYNTHETIC_IMPORT_COUNTS.skip} atlandı`,
+    summaryWhere: `Zaman çizelgende ölçüm olarak duruyorlar; “İçe aktarıldı” ve “${SYNTHETIC_IMPORT_NAME}” dosyasından geldikleri yazılı.`,
+    openTimeline: 'Zaman çizelgesinde gör',
+    weightRow: /^Vücut ağırlığı/, weightDetails: /^(Ayrıntılar|Ayrıntıları gizle): Vücut ağırlığı$/,
+    imported: 'İçe aktarıldı', fromFile: `“${SYNTHETIC_IMPORT_NAME}” dosyasından`,
+  },
+};
 // U044: every 2× group (one with a browser font size) is checked by
 // `text_scaled_2x` against the 1× group it names in `ref`, whatever its
 // variant is called (Q007: `u043-light-2x` was skipped because only
@@ -523,6 +679,25 @@ const EN_ON_TR_EXCEPTIONS = [
     ['"Protein names"', 'foreign site UI label, glossed'],
     ['"Function [CC]"', 'foreign site UI label, glossed'],
   ].map(([text, reason]) => ({ screen: 'Genetics: synthetic file', locale: 'tr-TR', text, reason })),
+  // Q011: the TR import guide lists, for each kind, the names a file may
+  // use (D-057: the code, the Turkish and the English name). The code and
+  // the English name are the file's own words, not the app's: exact
+  // strings, on this screen and locale only (the code after "Kod: ", the
+  // English name after "Bu ad da olur: ").
+  ...IMPORT_KINDS.flatMap(([code, en]) => [
+    { text: `Kod: ${code}`, reason: 'kind code a file may use' },
+    { text: `Bu ad da olur: ${en}`, reason: 'English kind name a file may use' },
+  ]).flatMap((e) => ['Import: guide', 'Import: cancel'].map((screen) => ({ screen, locale: 'tr-TR', ...e }))),
+  // The example's glucose line writes the kind by its code. Cancel goes
+  // back to the same guide, so its cell has the same entries.
+  ...['Import: guide', 'Import: cancel'].map((screen) => ({ screen, locale: 'tr-TR', text: 'glucose.capillary;', reason: 'kind code a file may use (the example line)' })),
+  // Q011: the synthetic file's own words, shown as the file wrote them
+  // (the Q010 pattern; exact substrings, not whole tokens, because a
+  // parent node's text runs straight on into the next line: "…csv4
+  // eklenecek"): its name, and the kind of a line skipped before its kind
+  // is read, which the preview quotes as written.
+  ...['Import: preview', 'Import: summary', 'Timeline: imported record'].map((screen) => ({ screen, locale: 'tr-TR', text: SYNTHETIC_IMPORT_NAME, reason: 'the synthetic file\'s own name, as chosen' })),
+  { screen: 'Import: preview', locale: 'tr-TR', text: '"Body weight"', reason: 'the synthetic file\'s own text, quoted as written (a line skipped before its kind is read)' },
 ];
 const englishIn = (label, screen = null, locale = null) => {
   for (const e of EN_ON_TR_EXCEPTIONS) if (e.screen === screen && e.locale === locale) label = label.split(e.text).join(' ');
@@ -657,6 +832,78 @@ async function perLine(page, loc, vp) {
   const lines = bands.filter((h) => h >= 0.4 * tall).length;
   if (!lines) return null;
   return { height: b.height, lines, lineHeight: Math.round((b.height / lines) * 10) / 10 };
+}
+
+// Q011: the colours of an import preview row, cut from a screenshot. Its
+// most common colour is the background; ink is every pixel at least 60
+// away from it in some channel. The row's outcome line starts with its
+// icon at the row's left edge (20 dp), its words 28 dp further right, and
+// the lines above it (the line number and the file's text) start at the
+// left edge too: so the lowest run of ink in the left 22 px is the icon,
+// and the ink right of it from the icon's top down is the outcome's
+// words. Each colour is the ink colour farthest from the background (a
+// text's or icon's own colour; anti-aliasing only blends it towards the
+// background) among the pixels that hold it at least 5 times. Also the
+// share of vivid ink in the whole row (a channel spread of 90 or more: red,
+// amber, green and the like, as a status colour would be; grey text and
+// its anti-aliasing stay well under it).
+async function inkStats(page, b, vp) {
+  const x = Math.max(0, Math.floor(b.x));
+  const y = Math.max(0, Math.floor(b.y));
+  const clip = { x, y, width: Math.max(1, Math.min(vp.width, Math.ceil(b.x + b.width)) - x), height: Math.max(1, Math.min(vp.height, Math.ceil(b.y + b.height)) - y) };
+  const png = await page.screenshot({ clip }).catch(() => null);
+  if (!png) return null;
+  colourPage ??= await browser.newPage();
+  return colourPage.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    const W = c.width;
+    const H = c.height;
+    const counts = new Map();
+    for (let i = 0; i < d.length; i += 4) { const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; counts.set(k, (counts.get(k) ?? 0) + 1); }
+    const bg = [...counts.entries()].sort((p, q) => q[1] - p[1])[0][0];
+    const bgc = [(bg >> 16) & 255, (bg >> 8) & 255, bg & 255];
+    const at = (px, py) => (py * W + px) * 4;
+    const isInk = (i) => Math.abs(d[i] - bgc[0]) >= 60 || Math.abs(d[i + 1] - bgc[1]) >= 60 || Math.abs(d[i + 2] - bgc[2]) >= 60;
+    const hex = (k) => k.toString(16).padStart(6, '0');
+    // The colour farthest from the background among those seen 5 times.
+    const own = (x0, x1, y0, y1) => {
+      const m = new Map();
+      for (let py = y0; py < y1; py++) for (let px = x0; px < x1; px++) {
+        const i = at(px, py);
+        if (!isInk(i)) continue;
+        const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+        m.set(k, (m.get(k) ?? 0) + 1);
+      }
+      const dist = (k) => Math.abs(((k >> 16) & 255) - bgc[0]) + Math.abs(((k >> 8) & 255) - bgc[1]) + Math.abs((k & 255) - bgc[2]);
+      const best = [...m.entries()].filter(([, n]) => n >= 5).sort((p, q) => dist(q[0]) - dist(p[0]))[0];
+      return best ? hex(best[0]) : null;
+    };
+    let n = 0;
+    let vivid = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!isInk(i)) continue;
+      n++;
+      if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) >= 90) vivid++;
+    }
+    // The icon: the lowest run of rows with ink in the left 22 px.
+    const band = Math.min(22, W);
+    const rowInk = (py) => { for (let px = 0; px < band; px++) if (isInk(at(px, py))) return true; return false; };
+    let bottom = -1;
+    for (let py = H - 1; py >= 0 && bottom < 0; py--) if (rowInk(py)) bottom = py;
+    let top = bottom;
+    while (top > 0 && rowInk(top - 1)) top--;
+    const icon = bottom < 0 ? null : own(0, band, top, bottom + 1);
+    const words = bottom < 0 || W <= 28 ? null : own(28, W, top, H);
+    return { bg: hex(bg), inkPixels: n, icon, iconBox: bottom < 0 ? null : [top, bottom + 1], words, vivid: n ? Math.round((vivid / n) * 1000) / 1000 : 0 };
+  }, png.toString('base64'));
 }
 
 async function runPass(root, mode) {
@@ -1823,6 +2070,155 @@ async function runPass(root, mode) {
       },
     });
 
+    // Q011 cells: the import page, one step after another on one page.
+    const I = I_TEXT[g.locale];
+    // Word joiners and zero-width spaces removed, a no-break space read
+    // as a space (the app keeps dates, codes and units whole with them).
+    const noJoin = (t) => (t ?? '').replace(/[\u2060\u200B]/g, '').replace(/\u00A0/g, ' ');
+    // A node by its accessible name or text (a merged row is one node).
+    const nameLoc = (re) => page.getByLabel(re).or(page.getByText(re)).first();
+    // A paragraph by its first words (anchored, so a parent node whose
+    // text holds it is not matched).
+    const startLoc = (t) => page.getByText(new RegExp(`^${esc(t)}`)).or(page.getByLabel(new RegExp(`^${esc(t)}`))).first();
+    const nameIn = (loc) => loc.evaluate((e) => (e.getAttribute('aria-label') || e.textContent || '').trim()).catch(() => null);
+    // The development web log (storage_web.dart: localStorage
+    // "hhos.vault.v1"): read as is, to see what a step wrote.
+    const store = () => page.evaluate(() => localStorage.getItem('hhos.vault.v1') ?? '').catch(() => null);
+    // 2× text on the guide is measured per line on its short "columns"
+    // paragraph (the intro is taller than the window at 2×), brought into
+    // view first; then back to the top.
+    const measureColumns = async () => {
+      const loc = startLoc(I.guide[3][0]);
+      await reveal(loc, await pageX());
+      imp.columnsLines = await perLine(page, loc, vp);
+      await toTop(await pageX());
+    };
+    const imp = { stage: 'none', storeBeforeChoose: null, storeAfterCancel: null, storeBeforeSave: null, storeAfterSave: null, noticeView: null, chooseCount: 0 };
+    const onImportPage = async () => (await xh(I.title).count()) > 0;
+    const openImport = async () => {
+      if (imp.stage !== 'none' && imp.stage !== 'timeline' && (await onImportPage())) return;
+      await pushTool('Today', I.title, I.title);
+      imp.stage = 'guide';
+    };
+    // Gives the synthetic file to the page's chooser, as a person picks it.
+    const choose = async () => {
+      await openImport();
+      if (imp.stage === 'preview') return;
+      await toTop(await pageX());
+      const b = page.getByRole('button', { name: I.choose, exact: true }).first();
+      await reveal(b, await pageX());
+      imp.storeBeforeChoose = await store();
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15_000 }), tap(b)]);
+      await chooser.setFiles({ name: SYNTHETIC_IMPORT_NAME, mimeType: 'text/csv', buffer: Buffer.from(SYNTHETIC_IMPORT, 'utf8') });
+      imp.chooseCount++;
+      await textLoc(I.counts).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {});
+      await page.waitForTimeout(800);
+      imp.stage = 'preview';
+    };
+    Object.assign(EXTRA, {
+      'Import: guide': {
+        label: I.lastKind,
+        // The last kind's line (its name, then its code and units).
+        target: () => nameLoc(new RegExp(`^${esc(I.guide[I.guide.length - 1][0])}\\s+${esc(I.lastKind)}`)),
+        title: () => xh(I.title),
+        // The title bar caps its text near 1.34×: 2× text is measured per
+        // line on the "columns" paragraph.
+        probeLines: () => imp.columnsLines,
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => { await openImport(); await toTop(await pageX()); await measureColumns(); },
+      },
+      'Import: preview': {
+        label: I.counts,
+        target: () => textLoc(I.counts),
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => { await choose(); await toTop(await pageX()); },
+      },
+      'Import: cancel': {
+        label: I.nothingSaved,
+        target: () => textLoc(I.nothingSaved),
+        // The notice's node holds its 16 dp padding, which does not scale
+        // with the text: 2× text is measured per line on the guide's
+        // "columns" paragraph, on the page Cancel goes back to.
+        probeLines: () => imp.columnsLines,
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => {
+          await choose();
+          await toTop(await pageX());
+          const c = page.getByRole('button', { name: I.cancel, exact: true }).first();
+          await reveal(c, await pageX());
+          await tap(c);
+          await textLoc(I.nothingSaved).waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {});
+          await page.waitForTimeout(800);
+          const nb = await textLoc(I.nothingSaved).boundingBox({ timeout: 1_000 }).catch(() => null);
+          imp.noticeView = { box: nb, inView: !!nb && nb.y >= 56 && nb.y + nb.height <= vp.height };
+          imp.chooseBack = (await page.getByRole('button', { name: I.choose, exact: true }).count()) > 0;
+          imp.storeAfterCancel = await store();
+          imp.stage = 'cancelled';
+          await measureColumns();
+        },
+      },
+      'Import: summary': {
+        label: I.summary,
+        target: () => textLoc(I.summary),
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => {
+          await choose();
+          await toTop(await pageX());
+          const add = page.getByRole('button', { name: I.confirm, exact: true }).first();
+          await reveal(add, await pageX());
+          imp.storeBeforeSave = await store();
+          await tap(add);
+          await textLoc(I.summary).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {});
+          await page.waitForTimeout(800);
+          imp.storeAfterSave = await store();
+          imp.stage = 'done';
+        },
+      },
+      'Timeline: imported record': {
+        label: I.fromFile,
+        target: () => textLoc(I.fromFile),
+        perLine: true,
+        sheet: true,
+        x: () => sheetX,
+        go: async () => {
+          if (imp.stage === 'done' && (await onImportPage())) {
+            const o = page.getByRole('button', { name: I.openTimeline, exact: true }).first();
+            await reveal(o, await pageX());
+            await tap(o);
+            pushed = 0;
+            await page.waitForTimeout(1_000);
+          } else {
+            await open('Timeline');
+          }
+          imp.stage = 'timeline';
+          await H(names.Timeline.heading).waitFor({ timeout: 15_000 });
+          const tx = await wheelX('Timeline');
+          await toTop(tx);
+          const row = page.getByRole('button', { name: I.weightRow }).first();
+          await reveal(row, tx);
+          await tap(row);
+          sheetOpen = true;
+          await xh(T.versions).waitFor({ timeout: 15_000 });
+          await page.waitForTimeout(500);
+          const b = await xh(T.versions).boundingBox({ timeout: 2_000 }).catch(() => null);
+          sheetX = b ? Math.max(2, b.x - 8) : 6;
+          const t = page.getByRole('button', { name: I.weightDetails }).first();
+          await reveal(t, sheetX, true);
+          await disclose(t);
+          await page.waitForTimeout(700);
+        },
+        disclosure: true,
+      },
+    });
+
     // The light-theme group chooses Light in Settings first (dark is the
     // default).
     let themeApplied = null;
@@ -1846,7 +2242,10 @@ async function runPass(root, mode) {
     if (g.palette) {
       try {
         await open('Settings');
-        const swatch = page.getByRole('button', { name: g.palette, exact: true }).first();
+        // Q011: TR palette groups; the swatch and its note in the page's
+        // language (the Axolotl swatch is "Aksolotl" in Turkish).
+        const pName = PALETTE_NAME[g.locale][g.palette];
+        const swatch = page.getByRole('button', { name: pName, exact: true }).first();
         for (let i = 0; i < 30; i++) {
           const b = await swatch.boundingBox().catch(() => null);
           if (b && b.y > 60 && b.y + b.height < vp.height - 10) break;
@@ -1858,7 +2257,7 @@ async function runPass(root, mode) {
         await page.waitForTimeout(600);
         // The note under the swatches appears only once a palette other than
         // Standard is chosen.
-        const note = page.getByText(new RegExp(`${g.palette} has its own light or dark look`)).or(page.getByLabel(new RegExp(`${g.palette} has its own light or dark look`)));
+        const note = page.getByText(paletteNoteRe(g.locale, pName)).or(page.getByLabel(paletteNoteRe(g.locale, pName)));
         await note.first().waitFor({ state: 'attached', timeout: 5_000 }).catch(() => {});
         paletteApplied = (await note.count()) > 0;
         await toTop(await pageX());
@@ -1897,6 +2296,11 @@ async function runPass(root, mode) {
             const pl = await perLine(page, ex.probe(), vp);
             cell.probeLines = pl;
             probeHeight = pl?.lineHeight ?? null;
+          } else if (ex.probeLines) {
+            // Q011: measured by the cell itself, where the paragraph is
+            // wholly in the window.
+            cell.probeLines = ex.probeLines();
+            probeHeight = cell.probeLines?.lineHeight ?? null;
           } else if (ex.probe) { await toTop(x); probeHeight = (await ex.probe().boundingBox({ timeout: 2_000 }).catch(() => null))?.height ?? null; }
           else if (ex.probeHeight) probeHeight = ex.probeHeight();
           // A title sits in the top bar (from y 0), like a sheet's content.
@@ -2003,7 +2407,7 @@ async function runPass(root, mode) {
         // is in the top bar, whose text Flutter caps at about 1.34×, so the
         // first heading of its content is measured there.
         const probe = id === 'Settings' ? H(SETTINGS_FIRST_HEADING[g.locale]) : null;
-        cell.headingHeight = ex?.probe || ex?.probeHeight || ex?.perLine ? probeHeight : probe ? (await probe.boundingBox().catch(() => null))?.height ?? null : hb?.height ?? null;
+        cell.headingHeight = ex?.probe || ex?.probeHeight || ex?.probeLines || ex?.perLine ? probeHeight : probe ? (await probe.boundingBox().catch(() => null))?.height ?? null : hb?.height ?? null;
         const shot = `${g.variant}_${g.vp}_${g.locale}_${id.replace(/[^A-Za-z]+/g, '-')}.png`;
         await page.screenshot({ path: join(out, shot) }).catch(() => {});
         cell.screenshot = shot;
@@ -2272,6 +2676,93 @@ async function runPass(root, mode) {
         set('derived_numbers_shown', reached && spoken.length === Q.derivedSpoken.length && used.length === Q.derivedUsed.length && judging.length === 0 ? 'PASS' : 'FAIL',
           `synthetic ${SYNTHETIC_BODY.weight} kg, ${SYNTHETIC_BODY.height} cm, waist ${SYNTHETIC_BODY.waist} cm typed in; numbers read: ${spoken.length} of ${Q.derivedSpoken.length}${spoken.length < Q.derivedSpoken.length ? ` (missing: ${Q.derivedSpoken.filter((w) => !spoken.includes(w)).map((w) => `"${w}"`).join(', ')})` : ` (${spoken.map((w) => `"${w}"`).join(', ')})`}; records used named: ${used.length} of ${Q.derivedUsed.length}; judging words: ${judging.length ? judging.slice(0, 3).map((l) => `"${l.slice(0, 60)}"`).join(', ') : 'none'}`);
       }
+      // Q011: the import guide is read whole: every paragraph, rule, the
+      // example and each kind's line, from its first words to its last.
+      if (mode === 'release' && id === 'Import: guide') {
+        const all = [...labelsSeen, ...headingsSeen].map(noJoin);
+        const missing = I.guide.filter(([a, z, mid]) => !all.some((l) => l.startsWith(a) && l.endsWith(z) && (!mid || l.includes(mid))));
+        set('guide_whole', reached && missing.length === 0 ? 'PASS' : 'FAIL',
+          `${I.guide.length - missing.length} of ${I.guide.length} pieces read from start to end (intro, where it is kept, 3 headings, the columns, 8 rules, the example and its note, ${IMPORT_KINDS.length} kinds)${missing.length ? `; missing or cut: ${missing.slice(0, 5).map(([a, z]) => `"${a.slice(0, 30)}…${z.slice(-25)}"`).join(', ')}` : ''}`);
+      }
+      // Q011: the preview of the synthetic file: the counts, the filter
+      // chips and the confirm button; each line's outcome read back from
+      // its row (the reason in the page's language); the long line
+      // shortened; and the rows drawn in one quiet colour whatever their
+      // outcome (read from the screenshot of each row).
+      if (mode === 'release' && reached && id === 'Import: preview') {
+        const all = [...labelsSeen].map(noJoin);
+        const want = [I.fileLine, I.counts, ...I.chips, I.confirm];
+        const missing = want.filter((w) => !all.some((l) => l.includes(w)));
+        set('preview_counts', missing.length === 0 ? 'PASS' : 'FAIL',
+          `${SYNTHETIC_IMPORT_NAME}: ${SYNTHETIC_IMPORT_ROWS.length} lines after the header; ${missing.length ? `missing: ${missing.map((m) => `"${m}"`).join(', ')}` : `read: ${want.map((w) => `"${w}"`).join(', ')}`}`);
+        const rows = [];
+        for (const [i, [text, outcome]] of SYNTHETIC_IMPORT_ROWS.entries()) {
+          const n = i + 2;
+          const loc = nameLoc(new RegExp(`^${esc(I.line)} ${n}(?!\\d)`));
+          const inView = await reveal(loc, x);
+          const name = noJoin(await nameIn(loc));
+          const b = await loc.boundingBox({ timeout: 1_000 }).catch(() => null);
+          const status = outcome === 'add' ? I.willAdd : `${I.skipped}${I.reasons[outcome]}`;
+          const ok = !!name && name.includes(status) && (outcome !== 'add' || !name.includes(I.skipped));
+          const ink = inView && b ? await inkStats(page, b, vp) : null;
+          rows.push({ n, outcome, ok, name: name?.slice(0, 400) ?? null, box: b && { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }, ink, long: text === SYNTHETIC_IMPORT_LONG });
+        }
+        cell.importRows = rows;
+        const bad = rows.filter((r) => !r.ok);
+        set('skip_reasons_read', bad.length === 0 ? 'PASS' : 'FAIL',
+          `${rows.length - bad.length} of ${rows.length} lines read back with their outcome (${SYNTHETIC_IMPORT_COUNTS.add} "${I.willAdd}", ${SYNTHETIC_IMPORT_COUNTS.skip} "${I.skipped}…", one per reason)${bad.length ? `; wrong or missing: ${bad.slice(0, 4).map((r) => `line ${r.n} (${r.outcome}): ${r.name ? `"${r.name.slice(0, 90)}"` : 'not found'}`).join('; ')}` : ''}`);
+        const lr = rows.find((r) => r.long);
+        const clipped = !!lr?.name && lr.name.includes(`"${SYNTHETIC_IMPORT_SHOWN_LONG}"`) && !lr.name.includes(SYNTHETIC_IMPORT_LONG.slice(0, 121));
+        set('long_line_clipped', clipped && lr.box && lr.box.x >= 0 && lr.box.x + lr.box.w <= vp.width + 0.5 ? 'PASS' : 'FAIL',
+          lr ? `line ${lr.n} (${SYNTHETIC_IMPORT_LONG.length} characters) shown as its first 120 and "…": ${clipped}; row box ${lr.box ? `${lr.box.x},${lr.box.y} ${lr.box.w}x${lr.box.h}` : 'not found'} in ${vp.width} px` : 'long line not found');
+        // One quiet colour whatever the outcome (D-057): every row's icon
+        // and outcome words have the same colour, added or skipped (within
+        // 3 per channel); on the Standard palette no row has more than 2 %
+        // vivid ink.
+        const measured = rows.filter((r) => r.ink?.icon && r.ink?.words);
+        const near = (p, q) => [0, 2, 4].every((k) => Math.abs(parseInt(p.slice(k, k + 2), 16) - parseInt(q.slice(k, k + 2), 16)) <= 3);
+        const ref = measured[0]?.ink;
+        const odd = measured.filter((r) => !near(r.ink.icon, ref.icon) || !near(r.ink.words, ref.words));
+        const colours = (out) => [...new Set(measured.filter((r) => (r.outcome === 'add') === out).map((r) => `icon #${r.ink.icon}, words #${r.ink.words}`))].join('; ');
+        const vivid = g.palette ? [] : rows.filter((r) => r.ink && r.ink.vivid > 0.02);
+        set('no_judging_colour', measured.length === rows.length && odd.length === 0 && vivid.length === 0 ? 'PASS' : 'FAIL',
+          `${measured.length} of ${rows.length} rows measured on screen; added: ${colours(true) || 'none'}; skipped: ${colours(false) || 'none'}${odd.length ? `; different from line ${measured[0].n}: ${odd.map((r) => `line ${r.n}`).join(', ')}` : ''}${g.palette ? ` (${g.palette} palette: vivid ink not judged)` : `; rows with vivid ink over 2 %: ${vivid.length ? vivid.map((r) => `line ${r.n} ${Math.round(r.ink.vivid * 100)} %`).join(', ') : 'none'}`}`);
+      }
+      // Q011: Cancel writes nothing (the development log is the same
+      // string before the file was chosen and after Cancel) and says so in
+      // view, back on the guide.
+      if (mode === 'release' && id === 'Import: cancel') {
+        const before = imp.storeBeforeChoose;
+        const after = imp.storeAfterCancel;
+        const same = before != null && after != null && before === after;
+        const chooseBack = !!imp.chooseBack;
+        set('cancel_writes_nothing', reached && same && imp.noticeView?.inView && chooseBack ? 'PASS' : 'FAIL',
+          `log before the file was chosen ${before?.length ?? 'unread'} characters, after Cancel ${after?.length ?? 'unread'} (${same ? 'identical' : 'CHANGED'}); "${I.nothingSaved}" ${imp.noticeView?.box ? `at ${Math.round(imp.noticeView.box.y)}..${Math.round(imp.noticeView.box.y + imp.noticeView.box.height)}${imp.noticeView.inView ? ' (in view)' : ' (NOT in view)'}` : 'not found'}; "${I.choose}" offered again: ${chooseBack}`);
+      }
+      // Q011: after the confirm, the summary and where the records went;
+      // the log gained one line per added measurement, each imported with
+      // the file's name and the format.
+      if (mode === 'release' && id === 'Import: summary') {
+        const all = [...labelsSeen].map(noJoin);
+        const want = [I.summary, I.summaryWhere, I.openTimeline];
+        const missing = want.filter((w) => !all.some((l) => l.includes(w)));
+        const before = imp.storeBeforeSave ?? '';
+        const after = imp.storeAfterSave ?? '';
+        const grew = after.startsWith(before);
+        const lines = grew ? after.slice(before.length).split('\n').filter(Boolean) : [];
+        const imported = lines.filter((l) => l.includes('"imported"') && l.includes(SYNTHETIC_IMPORT_NAME) && l.includes('hhos-measurements-csv-1'));
+        set('summary_shown', reached && missing.length === 0 && grew && imported.length === SYNTHETIC_IMPORT_COUNTS.add ? 'PASS' : 'FAIL',
+          `${missing.length ? `missing: ${missing.map((m) => `"${m.slice(0, 60)}"`).join(', ')}` : `read: ${want.map((w) => `"${w.slice(0, 60)}"`).join(', ')}`}; log ${grew ? `grew by ${lines.length} lines, ${imported.length} of them imported records naming ${SYNTHETIC_IMPORT_NAME} and hhos-measurements-csv-1 (want ${SYNTHETIC_IMPORT_COUNTS.add})` : 'did NOT grow by appending'}`);
+      }
+      // Q011: the imported weight on the Timeline: its details name the
+      // file it came from, under "Imported".
+      if (mode === 'release' && id === 'Timeline: imported record') {
+        const all = [...labelsSeen].map(noJoin);
+        const from = all.find((l) => l.includes(I.fromFile));
+        const imported = all.find((l) => l.endsWith(` · ${I.imported}`));
+        set('provenance_line_shown', reached && !!from && !!imported ? 'PASS' : 'FAIL',
+          `"${I.fromFile}": ${from ? 'shown' : 'missing'}; "${I.imported}": ${imported ? `shown ("${imported.slice(0, 60)}")` : 'missing'}`);
+      }
       // Labs -> Same test over time (F004-S4/Q003): the section heading on
       // Labs is its own heading and the chart carries its spoken summary.
       if (mode === 'release' && reached && id === 'Labs: same test over time') {
@@ -2447,13 +2938,21 @@ const meta = {
     synthetic_file_loaded: 'Q010: Genetics and Plant chemicals: a small SYNTHETIC file generated by the tool (invented ids and names, labelled synthetic in the file) is given to the page\'s own file chooser; the page then names the file and its counts (Genetics: "Read from …", variants in the file, no call; Plant chemicals: "…: 3 rows", each chemical, and the dose abbreviations explained in the page\'s language)',
     loaded_line_in_view: 'Q010: Genetics and Plant chemicals: 1.5 s after the synthetic file is read, before the tool scrolls, the line naming the file ("Read from …", "…: 3 rows") lies inside the window below the top bar (its semantics box may end up to 4 px below the window, as a whole line drawn at the bottom does); else a screenshot of that moment is kept (…_after-load.png)',
     derived_numbers_shown: 'Q010: Derived after synthetic 70 kg, 175 cm and waist 80 cm are typed into the app: both numbers are read with "worked out, not measured" (BMI 22.9 kg/m², waist-to-height 0.46; TR 22,9 and 0,46), the three records used are named with their values, and no label holds a sorting or judging word (normal, overweight, obese, healthy, ideal, risk …; TR normal, fazla kilolu, obez, sağlıklı, ideal, risk …)',
+    guide_whole: `Q011: the import guide (Your data > Import measurements from a file) is read whole while sweeping the page: the intro, where added measurements are kept, the 3 headings, the columns, the 8 rules, the example and its note, and each of the ${IMPORT_KINDS.length} kinds with its code, unit(s) and other name, each from its first words to its last (word joiners ignored)`,
+    preview_counts: `Q011: after the SYNTHETIC file ${SYNTHETIC_IMPORT_NAME} (written by the tool at run time, never committed: ${SYNTHETIC_IMPORT_ROWS.length} lines after a header, ${SYNTHETIC_IMPORT_COUNTS.add} to add, ${SYNTHETIC_IMPORT_COUNTS.skip} to skip) is given to the page's file chooser, the page names the file, the counts ("${SYNTHETIC_IMPORT_COUNTS.add} will be added · ${SYNTHETIC_IMPORT_COUNTS.skip} skipped"), the three filter chips with their counts and the confirm button with its number, in the page's language`,
+    skip_reasons_read: 'Q011: each line of the preview is read back from its row: "Will be added" on lines 2–5 (line 5 a quoted kind name holding the separator), and "Skipped: " with the exact reason in the page\'s language on lines 6–14, one each: unknown kind, another unit, a date without a time, a future date, an empty value, not a number, outside the entry limits, the same as an earlier line, not four parts (the long line)',
+    long_line_clipped: `Q011: the ${SYNTHETIC_IMPORT_LONG.length}-character line (no separator) is shown in its row as its first 120 characters and "…" in quotes, never whole, and its row lies within the window's width`,
+    no_judging_colour: 'Q011: every preview row is cut from a screenshot once in view; the colour of its outcome icon (the lowest ink in its left 22 px) and of its outcome words (the ink right of the icon, from its top down), each the ink colour farthest from the background seen at least 5 times, are the same in every row, added or skipped, within 3 per channel (one quiet colour for both outcomes, D-057); on the Standard palette no row has more than 2 % vivid ink (a channel spread of 90 or more, as a red, amber or green status colour would have)',
+    cancel_writes_nothing: 'Q011: Cancel on the preview: the development log (localStorage "hhos.vault.v1") is the same string after Cancel as before the file was chosen, "Nothing was saved." is in the window right after, and the guide with "Choose a file" is back',
+    summary_shown: 'Q011: after the confirm, the summary ("4 added, 9 skipped"), where they went (on the Timeline, marked Imported, from the file) and "See them on the Timeline" are read; the development log grew by appending, with exactly 4 new imported records naming the file and hhos-measurements-csv-1',
+    provenance_line_shown: 'Q011: the imported weight opened from the Timeline ("See them on the Timeline"), its Details opened by the cell: the details read "Imported" and "From the file “…”" with the synthetic file\'s name (TR "İçe aktarıldı", "“…” dosyasından")',
     title_whole: 'Q005: first run, Summary, Derived and how-to titles: the title box lies wholly inside the window at the top of the page',
     howto_no_numbers: 'Q005 (U041): the how-to has at least six task headings and no heading or label starts with a number',
     switch_help_read_with_switch: 'Q005 (U041): the Timeline "show deleted and withdrawn" switch is one control whose accessible name includes its help line',
     rail_in_window: 'Q008 compact-rail groups only (840 and 1000 wide): at least 11 rail items (4 primary, 6 areas, Settings), each ending within 81 px from the left and above the window bottom (U044: the rail stays 80 dp wide); U045: only buttons and tabs inside the rail\'s own semantics node count (the outermost node within 81 px of the left edge, at least 200 px tall, above a control near the left edge)',
     date_helper_one_line: 'Q009: Labs add sheet: the sample-date helper is the whole date pattern of the language (EN YYYY-MM-DD, TR YYYY-AA-GG; word joiners ignored) on one line (its box at most 24 px tall per 1× of text) inside the window',
     error_shown_whole: 'Q009: Timeline correction: after typing an invalid time (25:99) and Save correction, the error under the time field reads the whole TIME_FORMAT message and its box lies inside the window (whether its lines are drawn uncut is judged by eye)',
-    text_scaled_2x: '2× text cells only (every group with a browser font size, against the 1× group it names, U044): the heading (on Settings the first content heading; Flutter caps top-bar titles near 1.34×) is at least 1.6× as tall as at 1×, so the setting reached the app; where a paragraph is measured (Genetics and Plant chemicals intro, the palette note; Q010: the note of each palette, the line naming a synthetic file, the first number on Derived) its height per line, its lines counted from the screenshot, so text that only wraps onto more lines cannot pass',
+    text_scaled_2x: '2× text cells only (every group with a browser font size, against the 1× group it names, U044): the heading (on Settings the first content heading; Flutter caps top-bar titles near 1.34×) is at least 1.6× as tall as at 1×, so the setting reached the app; where a paragraph is measured (Genetics and Plant chemicals intro, the palette note; Q010: the note of each palette, the line naming a synthetic file, the first number on Derived; Q011: the import guide\'s columns paragraph (guide and Cancel cells), the preview counts, the summary and the Timeline\'s "From the file" line) its height per line, its lines counted from the screenshot, so text that only wraps onto more lines cannot pass',
   },
   counts,
   not_tested: NOT_TESTED_PLATFORMS,

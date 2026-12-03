@@ -75,4 +75,63 @@ void main() {
       });
     }
   }
+
+  // Q010 review: the rsID shares the row with the call; a long (12
+  // character) invented rsID is one word too and is never broken inside.
+  for (final locale in const [Locale('en'), Locale('tr')]) {
+    testWidgets('${locale.languageCode}, 320x640, 2.0x text: a long rsID '
+        'beside a no call stays on one line', (tester) async {
+      const id = 'rs9100000001';
+      await open(
+        tester,
+        FakePicker([
+          (
+            'q010-synthetic.txt',
+            utf8.encode(
+              '# SYNTHETIC: invented ids, not a person\'s data\n'
+              '# rsid\tchromosome\tposition\tgenotype\n'
+              '$id\t1\t110001\t--\n',
+            ),
+          ),
+        ]),
+        size: const Size(320, 640),
+        textScale: 2.0,
+        locale: locale,
+        stayOnToday: true,
+      );
+      final tool = find.byKey(const ValueKey('tool-genetics'));
+      await tester.runAsync(
+        () => Scrollable.ensureVisible(tester.element(tool), alignment: 0.5),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(tool);
+      await settle(tester);
+      await tap(tester, 'genetics-choose');
+      final row = find.byKey(const ValueKey('variant-$id-110001'));
+      await tester.scrollUntilVisible(
+        row,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('screen-genetics')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      final p = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: row,
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == id,
+          ),
+        ),
+      );
+      final boxes = p.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: id.length),
+      );
+      expect({for (final b in boxes) b.top.round()}.length, 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

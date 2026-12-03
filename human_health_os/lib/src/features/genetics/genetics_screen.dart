@@ -638,7 +638,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(v.rsid)),
+                // An rsID is one word of up to a dozen characters: kept
+                // whole as the call beside it (Q010 review).
+                Expanded(child: WholeWordText(v.rsid)),
                 const SizedBox(width: 12),
                 Flexible(child: genotype),
               ],

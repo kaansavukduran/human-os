@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-03 · I001@v0.32 closed (measurement import from a file with a whole-row preview; date-only rows skipped, never given a made-up time; G-31 PARTIAL); 14 gates PASS (EV-*-F007-1762…1775). S001 and S002 (passphrase change, single-instance lock) closed before it.
+- CONFIRMED · 2026-12-03 · Q011@v0.32 closed (import screen matrix 82 cells PASS, whole words on the import page, TR kind names on skipped lines, TR Genetics glosses verified in Chromium); 14 gates PASS (EV-*-F007-1776…1789). I001, S002 and S001 closed before it.
 
 ## Next step
-- PLANNED · Q011@v0.32: Chromium screen matrix for the import screens and the TR Genetics cells after the outside-label glosses.
+- PLANNED · U047@v0.32: small open points (vault gate waits for a pending close, close in try/finally, whole import file name, Genetics one-frame jump).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

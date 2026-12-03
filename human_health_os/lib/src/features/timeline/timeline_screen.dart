@@ -826,7 +826,9 @@ class _EntryDetailState extends State<_EntryDetail> {
                             if (v.provenance.kind == ProvenanceKind.imported &&
                                 v.provenance.sourceId != null)
                               DetailLine(
-                                s.importedFromFile(v.provenance.sourceId!),
+                                s.importedFromFile(
+                                  unbrokenFileName(v.provenance.sourceId!),
+                                ),
                               ),
                             if (v.lab case final lab?)
                               for (final line in labReportLines(

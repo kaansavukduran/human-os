@@ -336,7 +336,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
     final p = _preview!;
     final saving = _stage == _Stage.saving;
     return [
-      _para(s.fileImportFileLine(_fileName)),
+      _para(s.fileImportFileLine(unbrokenFileName(_fileName))),
       Semantics(
         liveRegion: true,
         child: Text(
@@ -415,7 +415,8 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
           ),
         ),
         const SizedBox(height: Space.m),
-        if (added > 0) _para(s.fileImportSummaryWhere(_fileName)),
+        if (added > 0)
+          _para(s.fileImportSummaryWhere(unbrokenFileName(_fileName))),
         _para(s.fileImportKeptWhere(_s.storage)),
       ],
       if (_notice case final n?) ...[_noticeBox(n), const SizedBox(height: 8)],

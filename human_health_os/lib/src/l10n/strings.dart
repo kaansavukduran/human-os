@@ -29,6 +29,13 @@ const String ymdEn = 'YYYY-\u2060MM-\u2060DD';
 /// A machine ID ("MP-CORE-DERIVED-1") with a word joiner after each hyphen,
 /// so a line never breaks inside it (U046, as the date patterns above).
 String unbrokenId(String id) => id.replaceAll('-', '-\u2060');
+
+/// A file name kept whole on its line (U047, Q011 FU-2): [unbrokenId] for
+/// its hyphens, and a no-break space for each space. For display only: the
+/// name kept in a record's provenance stays the plain name as chosen. A
+/// name wider than the whole line still breaks, where it must.
+String unbrokenFileName(String name) =>
+    unbrokenId(name).replaceAll(' ', '\u00A0');
 const String ymdTr = 'YYYY-\u2060AA-\u2060GG';
 const String ymdHmEn = '$ymdEn HH:MM';
 const String ymdHmTr = '$ymdTr SS:DD';

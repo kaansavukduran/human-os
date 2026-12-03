@@ -698,8 +698,18 @@ const EN_ON_TR_EXCEPTIONS = [
   // Turkish, so the preview's quoted "Body weight" is no longer excepted.
   ...['Import: preview', 'Import: summary', 'Timeline: imported record'].map((screen) => ({ screen, locale: 'tr-TR', text: SYNTHETIC_IMPORT_NAME, reason: 'the synthetic file\'s own name, as chosen' })),
 ];
+// U047 (Q011 FU-2): the app keeps a file name whole on its line with a
+// word joiner (U+2060) after each hyphen and a no-break space for each
+// space (unbrokenFileName, strings.dart); dates and ids use U+2060 too. A
+// non-breaking hyphen (U+2011) is accepted for a hyphen as well. This
+// matches [t] as shown, with or without those marks; [flags] as RegExp's.
+function joinTolerant(t, flags = '') {
+  const one = (c) => (c === ' ' ? '[ \\u00A0]' : c === '-' ? '[-\\u2011]' : esc(c));
+  return new RegExp([...t].map(one).join('[\\u2060\\u200B]*'), flags);
+}
 const englishIn = (label, screen = null, locale = null) => {
-  for (const e of EN_ON_TR_EXCEPTIONS) if (e.screen === screen && e.locale === locale) label = label.split(e.text).join(' ');
+  // An exact exception, also where the app joined it (U047).
+  for (const e of EN_ON_TR_EXCEPTIONS) if (e.screen === screen && e.locale === locale) label = label.replace(joinTolerant(e.text, 'g'), ' ');
   // Q010: in a synthetic-file cell, the file's own name, header and cells
   // (shown as the file wrote them) are not the app's words; the app's own
   // text around them (labels, glosses, notes) is still checked.
@@ -2073,7 +2083,7 @@ async function runPass(root, mode) {
     const I = I_TEXT[g.locale];
     // Word joiners and zero-width spaces removed, a no-break space read
     // as a space (the app keeps dates, codes and units whole with them).
-    const noJoin = (t) => (t ?? '').replace(/[\u2060\u200B]/g, '').replace(/\u00A0/g, ' ');
+    const noJoin = (t) => (t ?? '').replace(/[\u2060\u200B]/g, '').replace(/\u00A0/g, ' ').replace(/\u2011/g, '-');
     // A node by its accessible name or text (a merged row is one node).
     const nameLoc = (re) => page.getByLabel(re).or(page.getByText(re)).first();
     // A paragraph by its first words (anchored, so a parent node whose
@@ -2187,7 +2197,9 @@ async function runPass(root, mode) {
       },
       'Timeline: imported record': {
         label: I.fromFile,
-        target: () => textLoc(I.fromFile),
+        // U047: the file name is shown joined (word joiner after each
+        // hyphen, no-break spaces), so the line is found join-tolerant.
+        target: () => page.getByText(joinTolerant(I.fromFile)).or(page.getByLabel(joinTolerant(I.fromFile))).first(),
         perLine: true,
         sheet: true,
         x: () => sheetX,

@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "P001",
+    "contract": "v0.32",
+    "run_id": "P001@v0.32",
+    "slice": "Performance and robustness after U047: Genetics builds its variant lookup maps once per loaded file, not on every rebuild (U047 review R-2: 370-650 ms per frame at 600,000 variants), measured before/after with a synthetic large genome; the app lock runs close() in try/finally even when a UI step throws (R-3); Try again shows the busy line during its wait (R-4); the Genetics list keeps announcing its size to screen readers after the CustomScrollView change; tests for each",
+    "goal": "Performance and robustness after U047: Genetics builds its variant lookup maps once per loaded file, not on every rebuild (U047 review R-2: 370-650 ms per frame at 600,000 variants), measured before/after with a synthetic large genome; the app lock runs close() in try/finally even when a UI step throws (R-3); Try again shows the busy line during its wait (R-4); the Genetics list keeps announcing its size to screen readers after the CustomScrollView change; tests for each",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "3e7ced8",
+    "app_revision": null,
+    "started_at": "2026-12-03T23:06:48Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os/lib/src/features/genetics",
+      "human_health_os/lib/src/app",
+      "human_health_os/lib/src/features/vault"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation b552b95 6088028 3baf118 037fde2 3c7870f"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U047"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

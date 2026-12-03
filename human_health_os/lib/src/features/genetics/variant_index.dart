@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../domain/genetics/raw_genome.dart';
+import '../guide/glossary_screen.dart' show foldForSearch;
 
 /// The Genetics page's lookups over one loaded file, built once per file
 /// (P001, U047 review R-2): the rsID map that the dbSNP and ClinVar
@@ -46,8 +47,12 @@ class VariantIndex {
   /// The variants that [query] matches: part of an rsID, or a chromosome
   /// ("chr7", "chromosome 7" and "7" all mean chromosome 7). The rows of
   /// the last query are kept, so only a changed query walks the file.
+  /// The query is folded as every search in the app is: on a Turkish
+  /// keyboard "İ5000123" and "ı5000123" find the vendor id `i5000123`
+  /// (ids are ASCII, so folding them is lower-casing them), and the kept
+  /// rows are keyed by that folded text (P001 review).
   List<Variant> rows(String query) {
-    final q = query.trim().toLowerCase();
+    final q = foldForSearch(query.trim());
     if (q.isEmpty) return file.variants;
     if (q == _query) return _rows;
     searches++;

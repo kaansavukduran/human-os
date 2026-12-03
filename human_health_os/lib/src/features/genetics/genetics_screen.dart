@@ -18,6 +18,7 @@ import '../../presentation/theme/spacing.dart';
 import 'genome_file_picker.dart';
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 GenomeFile _parseBytes(Uint8List bytes) => parseRawGenomeBytes(bytes);
 
@@ -609,7 +610,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
 
   Widget _variantRow(S s, TextTheme text, ColorScheme scheme, Variant v) {
     final call = v.call;
-    final genotype = Text(
+    // A word is never broken inside (U042): "belirlenemedi" broke in half
+    // at 2× text on a small phone (Q010); drawn just small enough instead.
+    final genotype = WholeWordText(
       call ?? s.geneticsNotReadShort,
       textAlign: TextAlign.end,
       style: call == null

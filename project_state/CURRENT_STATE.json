@@ -26,7 +26,8 @@
       "AC-2 full suites, web smoke, Linux build and runtime pass"
     ],
     "completed_steps": [
-      "implementation b552b95 6088028 3baf118 037fde2 3c7870f"
+      "implementation b552b95 6088028 3baf118 037fde2 3c7870f",
+      "gate follow-up fe7d8ee: sealed-file leak checks no longer match random text (first gate run: EV-TEST-F007-1807 FAIL 1 of 1827, a 3-character search string found by chance in random vault id/base64, about 1 in 40; receipts of that run discarded)"
     ],
     "last_verified_gate": null,
     "next_action": "gates",

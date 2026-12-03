@@ -53,12 +53,17 @@ class HeldFake implements HeldVaultLock {
   }
 }
 
-Future<VaultGate> gateWith(MemoryLogSink raw, FakeLock lock) async {
+Future<VaultGate> gateWith(
+  MemoryLogSink raw,
+  FakeLock lock, {
+  Future<String> Function(DateTime now)? setAsideStore,
+}) async {
   final vault = EncryptedVault(
     raw: raw,
     location: 'test vault',
     newKdf: cheap,
     lock: lock,
+    setAsideStore: setAsideStore,
   );
   return VaultGate(
     vault: vault,
@@ -85,6 +90,7 @@ Future<AppearanceController> start(
   LanguageChoice language = LanguageChoice.en,
   Size size = const Size(1280, 2600),
   double textScale = 1.0,
+  Future<String> Function(DateTime now)? setAsideStore,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -95,7 +101,9 @@ Future<AppearanceController> start(
     MemoryAppearanceStore(),
     AppearanceSettings(language: language),
   );
-  final g = await tester.runAsync(() => gateWith(raw, lock));
+  final g = await tester.runAsync(
+    () => gateWith(raw, lock, setAsideStore: setAsideStore),
+  );
   await tester.pumpWidget(HumanOsApp(gate: g, appearance: c));
   await settle(tester);
   return c;
@@ -269,6 +277,50 @@ void main() {
       );
       expect(lock.heldHere, isFalse, reason: 'released when the app closes');
     });
+  });
+
+  testWidgets('review: "start a new vault" never moves a vault another '
+      'window opened after this gate was shown; it leads to the in-use '
+      'step', (tester) async {
+    final raw = (await tester.runAsync(existingVault))!;
+    final before = raw.text;
+    final lock = FakeLock();
+    var movedAside = 0;
+    await start(
+      tester,
+      raw,
+      lock,
+      setAsideStore: (now) async {
+        movedAside++;
+        return 'test vault.locked';
+      },
+    );
+    await tapKey(tester, 'gate-use-recovery');
+    await tapKey(tester, 'gate-lost-both');
+    expect(byKey('vault-gate-keyLost'), findsOneWidget);
+    // Another window unlocks the vault now.
+    lock.other = true;
+    await tapKey(tester, 'gate-start-new');
+    await tapKey(tester, 'confirm-start-new');
+    await settle(tester);
+    expect(byKey('vault-gate-inUse'), findsOneWidget);
+    expect(movedAside, 0);
+    expect(raw.text, before);
+    expect(lock.heldHere, isFalse);
+    // Once it is closed, setting aside works and gives the lock up again.
+    lock.other = false;
+    await tapKey(tester, 'gate-try-again');
+    expect(byKey('vault-gate-unlock'), findsOneWidget);
+    await tapKey(tester, 'gate-use-recovery');
+    await tapKey(tester, 'gate-lost-both');
+    await tapKey(tester, 'gate-start-new');
+    await tapKey(tester, 'confirm-start-new');
+    await settle(tester);
+    expect(movedAside, 1);
+    expect(byKey('vault-gate-create'), findsOneWidget);
+    expect(lock.acquired, 1);
+    expect(lock.heldHere, isFalse);
+    await tester.pumpWidget(const SizedBox());
   });
 
   group('S002 the lock follows the open vault', () {

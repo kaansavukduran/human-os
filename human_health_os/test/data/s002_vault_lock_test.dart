@@ -219,6 +219,27 @@ void main() {
     });
   });
 
+  test('review: only a refusal by a holder counts as "in use", with the '
+      'error numbers of each platform', () {
+    bool linux(int? c) => lockRefusedByHolder(c, windows: false, apple: false);
+    bool apple(int? c) => lockRefusedByHolder(c, windows: false, apple: true);
+    bool win(int? c) => lockRefusedByHolder(c, windows: true, apple: false);
+    // EACCES and EAGAIN.
+    expect([linux(13), linux(11), apple(13), apple(35)], everyElement(isTrue));
+    // EDEADLK (35 on Linux, 11 on Apple), ENOLCK (37 / 77), EOPNOTSUPP
+    // (95 / 45), EBADF (9), no number: the medium, not a holder.
+    for (final c in [35, 37, 95, 9, null]) {
+      expect(linux(c), isFalse, reason: 'linux $c');
+    }
+    for (final c in [11, 77, 45, 9, null]) {
+      expect(apple(c), isFalse, reason: 'apple $c');
+    }
+    expect([win(33), win(32)], everyElement(isTrue));
+    for (final c in [5, 1, 11, 13, 35, null]) {
+      expect(win(c), isFalse, reason: 'windows $c');
+    }
+  });
+
   group('S002 FileVaultLock across processes', () {
     test('another process holding the lock: this one is refused and sees it '
         'held; after its release this one gets it', () async {
@@ -346,6 +367,38 @@ void main() {
         expect(await OtherProcess.answer(lockFile.path, 'try'), 'LOCKED');
       }
       expect(lockFile.lengthSync(), 0);
+    });
+
+    test('review: a set-aside is refused while another holder has the '
+        'vault open, moves nothing, and gives the lock up after', () async {
+      final o = await vault().create(
+        passphrase: pass,
+        recoveryKey: recoveryKey,
+      );
+      final bytes = vaultFile.readAsBytesSync();
+      var moved = 0;
+      EncryptedVault withSetAside() => EncryptedVault(
+        raw: FileLogSink(vaultFile),
+        location: vaultFile.path,
+        newKdf: cheap,
+        lock: FileVaultLock(lockFile),
+        setAsideStore: (now) async {
+          moved++;
+          final kept = '${vaultFile.path}.locked-test';
+          await vaultFile.rename(kept);
+          return kept;
+        },
+      );
+      await expectLater(withSetAside().setAside(), throwsA(isA<VaultInUse>()));
+      expect(moved, 0);
+      expect(vaultFile.readAsBytesSync(), bytes);
+      expect(FileVaultLock.heldHere(lockFile), isTrue, reason: 'still open');
+      o.sink.close();
+      await o.sink.lockReleased;
+      final kept = await withSetAside().setAside();
+      expect(moved, 1);
+      expect(File(kept).readAsBytesSync(), bytes);
+      expect(FileVaultLock.heldHere(lockFile), isFalse);
     });
 
     test(

@@ -405,6 +405,12 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       logEvent('vault_set_aside');
       _keptAt = kept;
       _go(_Mode.create);
+    } on VaultInUse catch (e) {
+      // Another window opened the vault after this gate was shown: it is
+      // not moved (S002 review).
+      logEvent('vault_set_aside_failed', error: e);
+      _access = VaultAccess.inUse;
+      _go(_Mode.inUse);
     } catch (e) {
       logEvent('vault_set_aside_failed', error: e);
       _error = s.gateFailed(errorCode(e) ?? e.runtimeType.toString());

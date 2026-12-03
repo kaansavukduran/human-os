@@ -28,19 +28,29 @@ export 'vault_lock.dart';
 /// The lock file of [vault].
 File openLockFileOf(File vault) => File('${vault.path}.open-lock');
 
-/// Error numbers a refused lock reports when another process holds it:
-/// EACCES and EAGAIN (Linux and Android 11, Apple 35) from `fcntl`;
-/// ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION on Windows.
-const Set<int> _heldCodesPosix = {11, 13, 35};
-const Set<int> _heldCodesWindows = {32, 33};
-
-bool _heldByOther(FileSystemException e) {
-  final code = e.osError?.errorCode;
+/// Whether a refused lock means another process holds it (fail closed:
+/// "in use") rather than that the medium cannot lock (fail open). Exact
+/// per platform, since the same number means different things (S002
+/// review): `fcntl(F_SETLK)` reports EACCES (13) or EAGAIN, which is 11 on
+/// Linux and Android but 35 on macOS and iOS (where 11 is EDEADLK, and 35
+/// is EDEADLK on Linux); Windows `LockFileEx` reports ERROR_LOCK_VIOLATION
+/// (33), and ERROR_SHARING_VIOLATION (32) is kept for a handle that
+/// refuses sharing. Public for tests.
+bool lockRefusedByHolder(
+  int? code, {
+  required bool windows,
+  required bool apple,
+}) {
   if (code == null) return false;
-  return (Platform.isWindows ? _heldCodesWindows : _heldCodesPosix).contains(
-    code,
-  );
+  if (windows) return code == 32 || code == 33;
+  return code == 13 || code == (apple ? 35 : 11);
 }
+
+bool _heldByOther(FileSystemException e) => lockRefusedByHolder(
+  e.osError?.errorCode,
+  windows: Platform.isWindows,
+  apple: Platform.isMacOS || Platform.isIOS,
+);
 
 class FileVaultLock implements VaultLock {
   FileVaultLock(this.file);

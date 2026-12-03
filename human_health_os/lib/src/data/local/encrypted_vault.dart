@@ -272,8 +272,19 @@ class EncryptedVault {
   bool get canSetAside => setAsideStore != null;
 
   /// Keeps the stored vault under a new name (key lost, or a damaged file)
-  /// so a new one can be created. Returns where it was kept.
-  Future<String> setAside() => setAsideStore!(clock.nowUtc());
+  /// so a new one can be created. Returns where it was kept. Holds the
+  /// single-instance lock while it moves the file (S002 review): throws
+  /// [VaultInUse], and moves nothing, while another window has the vault
+  /// open, so a gate shown before that window unlocked cannot move its
+  /// live vault away from under it.
+  Future<String> setAside() async {
+    final held = await lock?.acquire();
+    try {
+      return await setAsideStore!(clock.nowUtc());
+    } finally {
+      await held?.release();
+    }
+  }
 
   Future<OpenedVault> _open(EncryptedLogSink sink, HeldVaultLock? held) async {
     // Given up when the sink closes (the app lock, or the app closing).

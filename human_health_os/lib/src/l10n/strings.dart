@@ -3404,8 +3404,8 @@ class S {
     'Verilerin başka bir Human OS penceresinde zaten açık. Aynı anda yalnızca bir pencere açabilir. O pencereyi kapat, sonra tekrar dene.',
   );
   String get inUseStill => _t(
-    'It is still open in another window. Close that window first.',
-    'Hâlâ başka bir pencerede açık. Önce o pencereyi kapat.',
+    'It is still open in another window. Close that window first. If you cannot find it, restart this computer or phone: that closes it, and your data stays as it is.',
+    'Hâlâ başka bir pencerede açık. Önce o pencereyi kapat. Bulamıyorsan bu bilgisayarı ya da telefonu yeniden başlat: bu onu kapatır, verilerin olduğu gibi kalır.',
   );
   String get unreadableTitle =>
       _t('The saved vault cannot be opened', 'Kayıtlı kasa açılamıyor');

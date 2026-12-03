@@ -3,9 +3,49 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q010",
+    "contract": "v0.32",
+    "run_id": "Q010@v0.32",
+    "slice": "Full screen matrix after U046 in Chromium: every group with the per-line text_scaled_2x and the exact English exception; the palette note under every non-Standard palette; aria-expanded read back for disclosure buttons (Derived Technical details, field details); Derived with real numbers and Genetics/Plant chemicals with a synthetic file where reachable; by-eye sample of each group",
+    "goal": "Full screen matrix after U046 in Chromium: every group with the per-line text_scaled_2x and the exact English exception; the palette note under every non-Standard palette; aria-expanded read back for disclosure buttons (Derived Technical details, field details); Derived with real numbers and Genetics/Plant chemicals with a synthetic file where reachable; by-eye sample of each group",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "477d3e0",
+    "app_revision": null,
+    "started_at": "2026-12-03T11:57:55Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os/lib/src/features/genetics",
+      "human_health_os/lib/src/features/phyto",
+      "human_health_os/lib/src/l10n",
+      "tools/flutter_screen_matrix.mjs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation bfac5d2 418603c d26c279 3ca44f9 a93b51d 4dda826 a6d1766 653a704 bc50c96"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U046"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

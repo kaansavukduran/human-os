@@ -263,6 +263,44 @@ class LogRepository implements HealthRepository {
     afterRecordAppended?.call();
   }
 
+  @override
+  Future<void> appendRecords(List<HealthRecord> records) =>
+      _serial(() => _appendRecords(records));
+
+  Future<void> _appendRecords(List<HealthRecord> records) async {
+    _checkWritable();
+    if (records.isEmpty) return;
+    final ids = <String>{};
+    HealthRecord? newest;
+    for (final r in records) {
+      if (!ids.add(r.id) || _s.records.containsKey(r.id)) {
+        throw const RecordValidationError(
+          'BATCH_ID_REUSED',
+          'A batch holds new records only, each id once',
+        );
+      }
+      // Each record stands alone (no record of a batch amends another), so
+      // checking them against the stored state checks the whole batch.
+      _s.check(r);
+      if (newest == null || r.schemaVersion > newest.schemaVersion) newest = r;
+    }
+    // One checkpoint for the batch, before its first line, decided by its
+    // newest record schema (D-018).
+    await _checkpointBefore(newest!);
+    var written = 0;
+    try {
+      for (final r in records) {
+        final json = r.toJson();
+        await _append(encodeOp('record.append', json));
+        _s.apply('record.append', json);
+        written++;
+      }
+    } finally {
+      // Once per batch, and only when a line landed.
+      if (written > 0) afterRecordAppended?.call();
+    }
+  }
+
   Future<void> _checkpointBefore(HealthRecord record) async {
     final checkpoint = beforeSchemaUpgrade;
     if (checkpoint == null || _s.records.isEmpty) return;

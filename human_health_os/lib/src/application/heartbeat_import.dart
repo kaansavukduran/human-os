@@ -1,0 +1,621 @@
+part of 'heartbeat_service.dart';
+
+// I001 (first slice of G-31): measurements from a small text file the
+// person made, one per line: date, kind, value, unit. Every line is
+// previewed as "will be added" or "skipped" with its reason before
+// anything is written; what is added becomes ordinary measurement records
+// with provenance `imported`, the file's name and the import time.
+// Nothing is converted, derived or judged (D-057).
+
+/// The most data lines one file may hold. Lines after it are not read; the
+/// preview says how many were left out.
+const int maxImportRows = 10000;
+
+/// The largest file read for an import, checked before it is read.
+const int maxImportFileBytes = 2 * 1024 * 1024;
+
+/// Names this import format in each record's provenance.
+const String measurementsCsvFormat = 'hhos-measurements-csv-1';
+
+/// The longest file name kept in a record's provenance, in characters.
+const int maxImportFileNameLength = 200;
+
+/// The kinds a measurements file may hold: body weight and the F007
+/// measurement kinds, each with the unit(s) the app keeps
+/// ([RecordKind.units]).
+const List<RecordKind> importableKinds = [
+  RecordKind.bodyWeight,
+  RecordKind.height,
+  RecordKind.waistCircumference,
+  RecordKind.bodyFatPercentage,
+  RecordKind.bloodPressure,
+  RecordKind.restingHeartRate,
+  RecordKind.bodyTemperature,
+  RecordKind.oxygenSaturation,
+  RecordKind.respiratoryRate,
+  RecordKind.capillaryGlucose,
+];
+
+/// The highest value accepted for [kind], or null when only "above 0"
+/// applies: the limits of typed entry, nothing clinical (D-018, D-048).
+double? importUpperLimit(RecordKind kind) => switch (kind) {
+  RecordKind.bodyWeight => 700,
+  RecordKind.oxygenSaturation || RecordKind.bodyFatPercentage => 100,
+  _ => null,
+};
+
+/// Why a line of the file is not added. Information, never a judgement.
+enum ImportSkip {
+  /// Not four parts (date, kind, value, unit).
+  columns,
+
+  /// Five parts with digits on both sides of a comma: a decimal comma in a
+  /// comma-separated file.
+  decimalCommaNeedsSemicolon,
+
+  /// The date is missing or not `YYYY-MM-DD` with an optional `HH:MM`.
+  dateFormat,
+
+  /// A day or time that is not on the calendar (2026-02-30, 25:00).
+  dateImpossible,
+
+  /// Skipped by this device's clock change (the hour that moves forward).
+  timeDoesNotExist,
+
+  /// Repeated by this device's clock change (the hour that moves back).
+  timeAmbiguous,
+
+  /// Before 1900.
+  dateTooOld,
+
+  /// After now (with a few minutes' allowance for a clock that runs fast).
+  future,
+
+  /// Not one of [importableKinds] by code or name.
+  unknownKind,
+
+  /// The unit part is empty.
+  unitMissing,
+
+  /// Another unit than the one(s) the kind keeps; never converted.
+  unitNotCanonical,
+
+  /// The value part is empty: missing is never zero.
+  emptyValue,
+
+  /// The value is not a number.
+  notANumber,
+
+  /// "1.500": the mark may separate thousands, so the number is unclear.
+  ambiguousSeparator,
+
+  /// Blood pressure not written as two numbers with a slash.
+  bloodPressureFormat,
+
+  /// 0 or less, or above the kind's upper limit ([importUpperLimit]).
+  outsideLimits,
+
+  /// The upper blood pressure number is not larger than the lower one.
+  bloodPressureOrder,
+
+  /// The same kind, time, value and unit is already saved.
+  duplicateOfRecord,
+
+  /// The same kind, time, value and unit is on an earlier line.
+  duplicateOfRow,
+}
+
+/// One data line of the file and what the preview decided for it.
+class ImportRow {
+  ImportRow._({
+    required this.line,
+    required this.date,
+    required this.kindText,
+    required this.value,
+    required this.unitText,
+  });
+
+  /// The line's number in the file (1 = the first line), so the person can
+  /// find it.
+  final int line;
+
+  /// The four parts as they are in the file (trimmed). For a line without
+  /// four parts, [date] holds the whole line and the others are empty.
+  final String date;
+  final String kindText;
+  final String value;
+  final String unitText;
+
+  /// What the line is, once read; null when it could not be told.
+  RecordKind? kind;
+
+  /// The moment it was measured (UTC).
+  DateTime? at;
+
+  /// The date had no time: saved at 12:00 on that day, this device's time.
+  bool dateOnly = false;
+
+  /// The unit in the spelling the app keeps.
+  String? unit;
+
+  /// The number of a single-value kind.
+  double? number;
+
+  /// The two numbers of a blood pressure, and their text as in the file.
+  double? systolic;
+  double? diastolic;
+  String? systolicText;
+  String? diastolicText;
+
+  /// Why it is not added; null when it will be.
+  ImportSkip? skip;
+
+  /// For [ImportSkip.duplicateOfRow]: the earlier line it repeats.
+  int? sameAsLine;
+
+  bool get willBeAdded => skip == null;
+
+  String? get _key => switch (kind) {
+    final k? when at != null && unit != null => _importKey(
+      k,
+      at!,
+      unit!,
+      number,
+      systolic,
+      diastolic,
+    ),
+    _ => null,
+  };
+}
+
+/// What a file would bring in, line by line. Nothing is written.
+class ImportPreview {
+  ImportPreview._({
+    required this.rows,
+    required this.separator,
+    required this.hasHeader,
+    required this.notRead,
+  }) : toAdd = rows.where((r) => r.willBeAdded).length;
+
+  /// Every data line read, in file order (at most [maxImportRows]).
+  final List<ImportRow> rows;
+
+  /// `,` or `;`, from the first line.
+  final String separator;
+
+  /// The first line named the columns and was not read as data.
+  final bool hasHeader;
+
+  /// Data lines after [maxImportRows]: not read, not added.
+  final int notRead;
+
+  final int toAdd;
+  int get skipped => rows.length - toAdd;
+}
+
+/// Lower case with Turkish dotted and dotless i folded together, spaces
+/// collapsed: "VÜCUT AĞIRLIĞI" and "vücut ağırlığı" read alike.
+String foldImportName(String text) => text
+    .trim()
+    .replaceAll(RegExp(r'[İIı]'), 'i')
+    .toLowerCase()
+    .replaceAll(RegExp(r'\s+'), ' ');
+
+/// The names a file may use for each kind: its code plus [names] (the
+/// display names in English and Turkish). A name that would fit two kinds
+/// is left out, so a kind is never guessed.
+Map<String, RecordKind> importKindNames(Iterable<(RecordKind, String)> names) {
+  final out = <String, RecordKind>{};
+  final clash = <String>{};
+  void add(String name, RecordKind kind) {
+    final key = foldImportName(name);
+    if (key.isEmpty) return;
+    final had = out[key];
+    if (had != null && had != kind) clash.add(key);
+    out[key] = kind;
+  }
+
+  for (final k in importableKinds) {
+    add(k.code, k);
+  }
+  for (final (k, name) in names) {
+    if (importableKinds.contains(k)) add(name, k);
+  }
+  for (final c in clash) {
+    out.remove(c);
+  }
+  return out;
+}
+
+String _importKey(
+  RecordKind kind,
+  DateTime at,
+  String unit,
+  double? number,
+  double? systolic,
+  double? diastolic,
+) => [
+  kind.code,
+  at.toUtc().millisecondsSinceEpoch,
+  unit,
+  if (number != null) number else '$systolic/$diastolic',
+].join('|');
+
+/// The kind, time, unit and value of every live measurement among
+/// [records] that a file could repeat: withdrawn and deleted entries do not
+/// count, and a "not measured" entry has no value to repeat.
+Set<String> importKeysOf(Iterable<HealthRecord> records) => {
+  for (final e in buildTimeline(records))
+    for (final h in e.heads)
+      if (h.valueStatus == ValueStatus.present &&
+          importableKinds.contains(h.kind))
+        ?switch ((h.quantity, h.details)) {
+          (final Quantity q?, _) when q.unit != null => _importKey(
+            h.kind,
+            h.observedAt,
+            q.unit!,
+            q.value,
+            null,
+            null,
+          ),
+          (_, final BloodPressureDetails bp) => _importKey(
+            h.kind,
+            h.observedAt,
+            bp.unit,
+            null,
+            bp.systolic,
+            bp.diastolic,
+          ),
+          _ => null,
+        },
+};
+
+const Set<String> _headerNames = {
+  'date', 'kind', 'value', 'unit', //
+  'tarih', 'tür', 'tur', 'değer', 'deger', 'birim',
+};
+
+final RegExp _lineBreak = RegExp(r'\r\n|\r|\n');
+final RegExp _digits = RegExp(r'^\d+$');
+final RegExp _dateGrammar = RegExp(
+  r'^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$',
+);
+final RegExp _bpGrammar = RegExp(r'^([^/\s]+)\s*/\s*([^/\s]+)$');
+
+List<String> _cells(String line, String sep) {
+  final cells = [
+    for (final c in line.split(sep))
+      switch (c.trim()) {
+        final t when t.length >= 2 && t.startsWith('"') && t.endsWith('"') =>
+          t.substring(1, t.length - 1).trim(),
+        final t => t,
+      },
+  ];
+  // Empty parts after the fourth (a spreadsheet's trailing separators).
+  while (cells.length > 4 && cells.last.isEmpty) {
+    cells.removeLast();
+  }
+  return cells;
+}
+
+/// Reads [text] (the whole file) into a preview. Pure: nothing is written
+/// and the clock is [nowUtc]. [kindNames] comes from [importKindNames];
+/// [existing] from [importKeysOf]. Every [chunk] lines it awaits [pause]
+/// (a timer by default), so a screen keeps drawing while 10,000 lines are
+/// read.
+Future<ImportPreview> previewMeasurementCsv(
+  String text, {
+  required DateTime nowUtc,
+  required Map<String, RecordKind> kindNames,
+  Set<String> existing = const {},
+  LocalZone zone = const SystemLocalZone(),
+  int chunk = 500,
+  Future<void> Function()? pause,
+}) async {
+  final body = text.startsWith('﻿') ? text.substring(1) : text;
+  final lines = body.split(_lineBreak);
+  String? sep;
+  var header = false;
+  var notRead = 0;
+  final rows = <ImportRow>[];
+  final seen = <String, int>{};
+  final wait = pause ?? () => Future<void>.delayed(Duration.zero);
+  var sinceBreak = 0;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    if (line.trim().isEmpty) continue;
+    if (sep == null) {
+      sep = line.contains(';') ? ';' : ',';
+      final first = _cells(line, sep);
+      if (first.length == 4 &&
+          first.every((c) => _headerNames.contains(foldImportName(c)))) {
+        header = true;
+        continue;
+      }
+    }
+    final cells = _cells(line, sep);
+    if (cells.every((c) => c.isEmpty)) continue;
+    if (rows.length >= maxImportRows) {
+      notRead++;
+      continue;
+    }
+    if (++sinceBreak >= chunk) {
+      sinceBreak = 0;
+      await wait();
+    }
+    final row = cells.length == 4
+        ? ImportRow._(
+            line: i + 1,
+            date: cells[0],
+            kindText: cells[1],
+            value: cells[2],
+            unitText: cells[3],
+          )
+        : ImportRow._(
+            line: i + 1,
+            date: line.trim(),
+            kindText: '',
+            value: '',
+            unitText: '',
+          );
+    rows.add(row);
+    if (cells.length != 4) {
+      row.skip =
+          sep == ',' &&
+              cells.length == 5 &&
+              _digits.hasMatch(cells[2]) &&
+              _digits.hasMatch(cells[3])
+          ? ImportSkip.decimalCommaNeedsSemicolon
+          : ImportSkip.columns;
+      continue;
+    }
+    row.skip = _readRow(row, nowUtc, kindNames, zone);
+    if (row.skip != null) continue;
+    final key = row._key!;
+    if (existing.contains(key)) {
+      row.skip = ImportSkip.duplicateOfRecord;
+    } else if (seen[key] case final earlier?) {
+      row.skip = ImportSkip.duplicateOfRow;
+      row.sameAsLine = earlier;
+    } else {
+      seen[key] = row.line;
+    }
+  }
+  return ImportPreview._(
+    rows: rows,
+    separator: sep ?? ',',
+    hasHeader: header,
+    notRead: notRead,
+  );
+}
+
+/// Fills [row] from its four parts, or says why it is skipped: the date
+/// first, then the kind, the unit and the value.
+ImportSkip? _readRow(
+  ImportRow row,
+  DateTime nowUtc,
+  Map<String, RecordKind> kindNames,
+  LocalZone zone,
+) {
+  final m = _dateGrammar.firstMatch(row.date);
+  if (m == null) return ImportSkip.dateFormat;
+  final y = int.parse(m[1]!), mo = int.parse(m[2]!), d = int.parse(m[3]!);
+  final day = DateTime.utc(y, mo, d);
+  if (day.year != y || day.month != mo || day.day != d) {
+    return ImportSkip.dateImpossible;
+  }
+  row.dateOnly = m[4] == null;
+  final time = row.dateOnly ? '12:00' : '${m[4]}:${m[5]}';
+  try {
+    row.at = parseMeasuredAt(
+      '${m[1]}-${m[2]}-${m[3]} $time',
+      nowUtc: nowUtc,
+      zone: zone,
+    );
+  } on InputError catch (e) {
+    return switch (e.code) {
+      'TIME_DOES_NOT_EXIST' => ImportSkip.timeDoesNotExist,
+      'TIME_AMBIGUOUS' => ImportSkip.timeAmbiguous,
+      'TIME_TOO_OLD' => ImportSkip.dateTooOld,
+      'FUTURE_TIME' => ImportSkip.future,
+      _ => ImportSkip.dateImpossible,
+    };
+  }
+  final kind = kindNames[foldImportName(row.kindText)];
+  if (kind == null) return ImportSkip.unknownKind;
+  row.kind = kind;
+  if (row.unitText.isEmpty) return ImportSkip.unitMissing;
+  final unit = kind.units
+      .where((u) => u.toLowerCase() == row.unitText.toLowerCase())
+      .firstOrNull;
+  if (unit == null) return ImportSkip.unitNotCanonical;
+  row.unit = unit;
+  if (row.value.isEmpty) return ImportSkip.emptyValue;
+  if (kind == RecordKind.bloodPressure) {
+    final bp = _bpGrammar.firstMatch(row.value);
+    if (bp == null) return ImportSkip.bloodPressureFormat;
+    final sys = _importNumber(bp[1]!);
+    final dia = _importNumber(bp[2]!);
+    if (sys.$2 != null) return sys.$2;
+    if (dia.$2 != null) return dia.$2;
+    if (sys.$1! <= 0 || dia.$1! <= 0) return ImportSkip.outsideLimits;
+    // The upper number is larger by definition (an entry rule, D-018).
+    if (sys.$1! <= dia.$1!) return ImportSkip.bloodPressureOrder;
+    row.systolic = sys.$1;
+    row.diastolic = dia.$1;
+    row.systolicText = bp[1];
+    row.diastolicText = bp[2];
+    return null;
+  }
+  final (v, problem) = _importNumber(row.value);
+  if (problem != null) return problem;
+  final upper = importUpperLimit(kind);
+  if (v! <= 0 || (upper != null && v > upper)) return ImportSkip.outsideLimits;
+  row.number = v;
+  return null;
+}
+
+/// A value as in the file: digits with one decimal mark, no spaces inside.
+/// A sign makes it 0 or less, which no measurement is.
+(double?, ImportSkip?) _importNumber(String raw) {
+  final t = raw.trim();
+  if (t.isEmpty) return (null, ImportSkip.emptyValue);
+  if (RegExp(r'^[-−]\s*\d').hasMatch(t)) {
+    return (null, ImportSkip.outsideLimits);
+  }
+  if (t.contains(RegExp(r'\s'))) return (null, ImportSkip.notANumber);
+  try {
+    final v = parseLabDecimal(t);
+    if (!v.isFinite) return (null, ImportSkip.notANumber);
+    return (v, null);
+  } on InputError catch (e) {
+    return (
+      null,
+      e.code == 'AMBIGUOUS_SEPARATOR'
+          ? ImportSkip.ambiguousSeparator
+          : ImportSkip.notANumber,
+    );
+  }
+}
+
+/// What a confirmed import wrote.
+class ImportOutcome {
+  const ImportOutcome({
+    required this.added,
+    required this.skipped,
+    required this.importedAt,
+  });
+
+  /// Records written.
+  final int added;
+
+  /// Lines not added: the preview's skipped lines, plus lines saved
+  /// meanwhile by another entry (then already saved).
+  final int skipped;
+
+  /// The records' `recorded_at`.
+  final DateTime importedAt;
+}
+
+/// The save of a confirmed import stopped part way (a disk error): [saved]
+/// records landed before it, the rest did not.
+class ImportSaveFailed implements Exception, CodedError {
+  const ImportSaveFailed(this.code, this.saved, this.total);
+
+  @override
+  final String code;
+  final int saved;
+  final int total;
+
+  @override
+  String toString() => 'ImportSaveFailed($code, $saved of $total)';
+}
+
+/// Measurements from a file (I001).
+mixin _ImportUseCases on _HeartbeatCore {
+  /// Reads [text] against the profile's saved measurements. Writes
+  /// nothing.
+  Future<ImportPreview> previewMeasurementImport({
+    required String profileId,
+    required String text,
+    required Map<String, RecordKind> kindNames,
+    LocalZone zone = const SystemLocalZone(),
+    Future<void> Function()? pause,
+  }) async => previewMeasurementCsv(
+    text,
+    nowUtc: clock.nowUtc(),
+    kindNames: kindNames,
+    existing: importKeysOf(await repository.records(profileId)),
+    zone: zone,
+    pause: pause,
+  );
+
+  /// Writes the lines [preview] marked "will be added" as measurement
+  /// records, through the save queue in one batch. Each is an observed fact
+  /// the person supplied (body fat stays the device's estimate, reported,
+  /// D-048), with provenance `imported`, [fileName] and the import time.
+  /// A line saved meanwhile by another entry is now a duplicate and is not
+  /// written. Throws [ImportSaveFailed] when the write stops part way.
+  Future<ImportOutcome> saveMeasurementImport({
+    required String profileId,
+    required ImportPreview preview,
+    required String fileName,
+  }) async {
+    final now = clock.nowUtc();
+    final existing = importKeysOf(await repository.records(profileId));
+    final name = _keptFileName(fileName);
+    final records = <HealthRecord>[];
+    for (final row in preview.rows) {
+      if (!row.willBeAdded || existing.contains(row._key)) continue;
+      records.add(_importedRecord(profileId, row, name, now));
+    }
+    try {
+      await repository.appendRecords(records);
+    } on Object catch (e) {
+      final ids = {for (final r in records) r.id};
+      final landed = (await repository.records(profileId))
+          .where((r) => ids.contains(r.id))
+          .length;
+      if (landed == 0) rethrow;
+      throw ImportSaveFailed(
+        e is CodedError ? e.code : 'IMPORT_SAVE_FAILED',
+        landed,
+        records.length,
+      );
+    }
+    return ImportOutcome(
+      added: records.length,
+      skipped: preview.rows.length - records.length,
+      importedAt: now,
+    );
+  }
+
+  HealthRecord _importedRecord(
+    String profileId,
+    ImportRow row,
+    String fileName,
+    DateTime now,
+  ) {
+    final kind = row.kind!;
+    final bp = kind == RecordKind.bloodPressure;
+    return HealthRecord(
+      id: _ids.newId(),
+      profileId: profileId,
+      kind: kind,
+      state: kind.isDeviceEstimate
+          ? RecordState.reported
+          : RecordState.observed,
+      valueStatus: ValueStatus.present,
+      quantity: bp ? null : Quantity(row.number!, row.unit),
+      originalText: bp ? null : row.value,
+      provenance: Provenance(
+        kind: ProvenanceKind.imported,
+        sourceId: fileName,
+        sourceVersion: measurementsCsvFormat,
+      ),
+      observedAt: row.at!,
+      recordedAt: now,
+      details: bp
+          ? BloodPressureDetails(
+              systolic: row.systolic!,
+              diastolic: row.diastolic!,
+              unit: row.unit!,
+              systolicText: row.systolicText!,
+              diastolicText: row.diastolicText!,
+            )
+          : null,
+      schemaVersion: HealthRecord.writeSchemaFor(kind),
+    );
+  }
+}
+
+/// The file's name as kept in provenance: trimmed, at most
+/// [maxImportFileNameLength] characters; "file" when there is none.
+String _keptFileName(String name) {
+  final t = name.trim();
+  if (t.isEmpty) return 'file';
+  final runes = t.runes.toList();
+  return runes.length <= maxImportFileNameLength
+      ? t
+      : String.fromCharCodes(runes.take(maxImportFileNameLength));
+}

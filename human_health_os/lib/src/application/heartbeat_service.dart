@@ -9,6 +9,7 @@
 library;
 
 import '../core/ids.dart';
+import '../domain/errors.dart';
 import 'input_error.dart';
 import 'measured_at.dart';
 import '../domain/ports/health_repository.dart';
@@ -19,6 +20,7 @@ export 'input_error.dart';
 
 part 'heartbeat_daily.dart';
 part 'heartbeat_entries.dart';
+part 'heartbeat_import.dart';
 part 'heartbeat_labs.dart';
 part 'heartbeat_measurements.dart';
 part 'heartbeat_medications.dart';
@@ -149,14 +151,16 @@ enum _NewestBy { recorded, observed }
 
 /// The record use cases of Human OS, one facade over focused groups:
 /// measurements and weight, labs, medications, daily domains, and
-/// conditions, preventive items and documents (each in its own part).
+/// conditions, preventive items and documents, and measurements from a
+/// file (each in its own part).
 class HeartbeatService extends _HeartbeatCore
     with
         _MeasurementUseCases,
         _LabUseCases,
         _MedicationUseCases,
         _DailyUseCases,
-        _EntryUseCases {
+        _EntryUseCases,
+        _ImportUseCases {
   HeartbeatService(
     this.repository, {
     this.clock = const SystemClock(),

@@ -67,6 +67,9 @@ class GatedRepository implements HealthRepository {
   @override
   Future<void> appendRecord(HealthRecord record) => inner.appendRecord(record);
   @override
+  Future<void> appendRecords(List<HealthRecord> records) =>
+      inner.appendRecords(records);
+  @override
   Future<List<HealthRecord>> records(
     String profileId, {
     RecordKind? kind,

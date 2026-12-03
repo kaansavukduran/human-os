@@ -146,6 +146,14 @@ abstract interface class HealthRepository {
   /// Append-only: records are never edited in place (corrections supersede).
   Future<void> appendRecord(HealthRecord record);
 
+  /// Appends [records] in order as one entry of the save queue (I001: an
+  /// import). Every record is checked before the first line is written, so
+  /// a rule broken by any of them writes nothing. New records only: an id
+  /// already stored, or twice in [records], is refused (`BATCH_ID_REUSED`).
+  /// A write that fails part way leaves the lines before it stored; the
+  /// caller counts what landed through [records].
+  Future<void> appendRecords(List<HealthRecord> records);
+
   /// All records for a profile, including superseded history.
   Future<List<HealthRecord>> records(String profileId, {RecordKind? kind});
 }

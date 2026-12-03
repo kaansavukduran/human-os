@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../app/app_services.dart';
 import '../../data/local/gzip_stream.dart';
@@ -89,35 +90,44 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
 
   /// After the frame that shows a newly read file: the line naming it is
   /// scrolled just into view (no move when it already is). The list builds
-  /// it lazily, so when it is not built yet the buttons it follows are
-  /// brought to the top first (from the list's top if they are not built
-  /// either; they follow the intro there).
+  /// it lazily, so when it is not built yet the list first lays out its
+  /// whole length for one frame, still at its old offset (U047, Q010 review
+  /// 1a: no frame of the page's top before the jump); then the buttons it
+  /// follows go to the top and the line into view, in one jump.
   void _showLoaded() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       if (_loadedKey.currentContext == null && _scroll.hasClients) {
-        if (_buttonsKey.currentContext == null) {
-          _scroll.jumpTo(0);
-          await WidgetsBinding.instance.endOfFrame;
-        }
-        final b = _buttonsKey.currentContext;
-        if (!mounted || b == null || !b.mounted) return;
-        await Scrollable.ensureVisible(b);
+        final p = _scroll.position;
+        // Covers the list from its top to well below the window.
+        setState(() => _layOutAll = p.pixels + 2 * p.viewportDimension);
         await WidgetsBinding.instance.endOfFrame;
+        if (!mounted) return;
+        // Every child is laid out now, so these jumps need no frame
+        // between them: only the final offset is painted.
+        final b = _buttonsKey.currentContext;
+        if (b != null && b.mounted) await Scrollable.ensureVisible(b);
       }
       final c = _loadedKey.currentContext;
-      if (!mounted || c == null || !c.mounted) return;
-      await Scrollable.ensureVisible(
-        c,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-      if (!c.mounted) return;
-      await Scrollable.ensureVisible(
-        c,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      if (mounted && c != null && c.mounted) {
+        await Scrollable.ensureVisible(
+          c,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        );
+        if (c.mounted) {
+          await Scrollable.ensureVisible(
+            c,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          );
+        }
+      }
+      if (mounted && _layOutAll != null) setState(() => _layOutAll = null);
     });
   }
+
+  /// The list's cache extent while [_showLoaded] brings a line that is not
+  /// built yet into view; null (the default) otherwise.
+  double? _layOutAll;
 
   Future<void> _choose() async {
     setState(() {
@@ -372,6 +382,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         builder: (context) => ListView(
           key: const ValueKey('screen-genetics'),
           controller: _scroll,
+          scrollCacheExtent: _layOutAll == null
+              ? null
+              : ScrollCacheExtent.pixels(_layOutAll!),
           padding: readingPadding(context, const EdgeInsets.all(16)),
           children: [
             Text(s.geneticsIntro, style: text.bodyLarge),
@@ -418,7 +431,13 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   const SizedBox(width: 12),
-                  Semantics(liveRegion: true, child: Text(s.geneticsReading)),
+                  // Wraps at 2× text on a phone (U047: it overflowed).
+                  Expanded(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(s.geneticsReading),
+                    ),
+                  ),
                 ],
               ),
             ],

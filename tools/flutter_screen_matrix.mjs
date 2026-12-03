@@ -449,7 +449,7 @@ const I_TEXT = {
       // A kind's line: its name here, its code and unit(s), its other name.
       ...IMPORT_KINDS.map(([code, en, tr]) => [en, `Also accepted: ${tr}`, `Code: ${code} · Unit: `]),
     ],
-    lastKind: 'Code: glucose.capillary · Unit: ',
+    lastKind: 'Code: glucose.capillary',
     fileLine: `File: ${SYNTHETIC_IMPORT_NAME}`,
     counts: `${SYNTHETIC_IMPORT_COUNTS.add} will be added · ${SYNTHETIC_IMPORT_COUNTS.skip} skipped`,
     chips: [`All (${SYNTHETIC_IMPORT_ROWS.length})`, `Will be added (${SYNTHETIC_IMPORT_COUNTS.add})`, `Skipped (${SYNTHETIC_IMPORT_COUNTS.skip})`],
@@ -495,7 +495,7 @@ const I_TEXT = {
       ['Kabul edilen türler ve birimler', 'Kabul edilen türler ve birimler'],
       ...IMPORT_KINDS.map(([code, en, tr]) => [tr, `Bu ad da olur: ${en}`, `Kod: ${code} · Birim: `]),
     ],
-    lastKind: 'Kod: glucose.capillary · Birim: ',
+    lastKind: 'Kod: glucose.capillary',
     fileLine: `Dosya: ${SYNTHETIC_IMPORT_NAME}`,
     counts: `${SYNTHETIC_IMPORT_COUNTS.add} eklenecek · ${SYNTHETIC_IMPORT_COUNTS.skip} atlanacak`,
     chips: [`Tümü (${SYNTHETIC_IMPORT_ROWS.length})`, `Eklenecek (${SYNTHETIC_IMPORT_COUNTS.add})`, `Atlanacak (${SYNTHETIC_IMPORT_COUNTS.skip})`],
@@ -2326,7 +2326,7 @@ async function runPass(root, mode) {
       if (!ex && reached && id !== 'Settings') await toTop(x);
       if (mode === 'release') {
         const hb = reached ? await targetLoc.boundingBox({ timeout: 2_000 }).catch(() => null) : null;
-        if (reached && ex?.perLine && !ex.probe) {
+        if (reached && ex?.perLine && !ex.probe && !ex.probeLines) {
           cell.probeLines = await perLine(page, targetLoc, vp);
           probeHeight = cell.probeLines?.lineHeight ?? null;
         }

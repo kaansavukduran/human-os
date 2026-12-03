@@ -11,6 +11,9 @@ import '../../data/local/vault_envelope.dart' show KeyKind;
 import '../../l10n/strings.dart';
 import '../../presentation/widgets/status_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
+import '../../navigation/destination_switch.dart';
+import '../../navigation/destinations.dart' show DestinationId;
+import '../import/measurement_import_screen.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import 'backup_file_picker.dart';
 import 'save_copy.dart';
@@ -894,6 +897,39 @@ class _YourDataCardState extends State<YourDataCard> {
     ],
   ];
 
+  /// Import measurements from a file (I001): offered wherever this
+  /// session can write records; they go to the same store as typed ones.
+  List<Widget> _importMeasurements(S s, TextTheme text) => [
+    const SizedBox(height: 12),
+    Text(
+      s.fileImportMeasurementsExplain,
+      key: const ValueKey('import-measurements-explain'),
+      style: text.bodyMedium,
+    ),
+    const SizedBox(height: 8),
+    OutlinedButton.icon(
+      key: const ValueKey('import-measurements'),
+      onPressed: _busy || _restored || !_s.heartbeat.repository.writable
+          ? null
+          : _openImport,
+      icon: const Icon(Icons.upload_file_outlined),
+      label: Text(s.fileImportTitle),
+    ),
+    const SizedBox(height: 12),
+  ];
+
+  void _openImport() {
+    final go = DestinationSwitch.maybeOf(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MeasurementImportScreen(
+          services: _s,
+          onOpenTimeline: go == null ? null : () => go(DestinationId.timeline),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -914,13 +950,14 @@ class _YourDataCardState extends State<YourDataCard> {
               child: Text(s.yourData, style: text.titleMedium),
             ),
             const SizedBox(height: 8),
-            if (files == null)
+            if (files == null) ...[
               Text(
                 s.dataNotAvailable,
                 key: const ValueKey('data-not-available'),
                 style: text.bodyMedium,
-              )
-            else if (files.sessionOnly) ...[
+              ),
+              ..._importMeasurements(s, text),
+            ] else if (files.sessionOnly) ...[
               // Web builds that save nothing (G-32): no backups or exports,
               // but a chosen backup can be restored into this tab (G-29).
               Text(
@@ -937,6 +974,7 @@ class _YourDataCardState extends State<YourDataCard> {
               const SizedBox(height: 8),
               _chosenFileButton(s),
               ..._status(s, text),
+              ..._importMeasurements(s, text),
             ] else ...[
               encrypted
                   ? StatusChip(label: s.dataEncrypted, tone: StatusTone.ok)
@@ -1037,6 +1075,8 @@ class _YourDataCardState extends State<YourDataCard> {
                     ),
                   ),
               ],
+              // After backups and restore, which keep their place (I001).
+              ..._importMeasurements(s, text),
             ],
           ],
         ),

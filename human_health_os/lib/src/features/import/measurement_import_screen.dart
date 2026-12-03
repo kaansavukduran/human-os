@@ -1,0 +1,563 @@
+/// Import measurements from a file (I001, first slice of G-31): a plain
+/// guide to the file, a preview of every line ("will be added" or
+/// "skipped", with the reason in words) before anything is written, one
+/// confirmed batch through the save queue, and a summary with a way to the
+/// Timeline. Nothing is converted, derived or judged; a skip reason is
+/// information, so rows carry no judging colour (D-057).
+library;
+
+import 'package:flutter/material.dart';
+
+import '../../app/app_services.dart';
+import '../../application/heartbeat_service.dart';
+import '../../core/redact.dart' show errorCode;
+import '../../data/backup/backup_bundle.dart' show BackupError;
+import '../../domain/records/health_record.dart';
+import '../../l10n/strings.dart';
+import '../../presentation/theme/spacing.dart';
+import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/wrapping_title_bar.dart';
+import '../today/backup_file_picker.dart';
+
+/// The names a file may use for a kind: its code and its English and
+/// Turkish display names (no name fits two kinds; tested).
+final Map<String, RecordKind> appImportKindNames = importKindNames([
+  for (final lang in AppLang.values)
+    for (final k in importableKinds) (k, S(lang).recordKind(k)),
+]);
+
+class MeasurementImportScreen extends StatefulWidget {
+  const MeasurementImportScreen({
+    super.key,
+    required this.services,
+    this.onOpenTimeline,
+  });
+
+  final AppServices services;
+
+  /// Shows the Timeline once this page has closed; null where no shell
+  /// can switch to it (the button is then not offered).
+  final VoidCallback? onOpenTimeline;
+
+  @override
+  State<MeasurementImportScreen> createState() =>
+      _MeasurementImportScreenState();
+}
+
+enum _Stage { guide, reading, preview, saving, done }
+
+enum _Filter { all, added, skipped }
+
+class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
+  _Stage _stage = _Stage.guide;
+  String _fileName = '';
+  ImportPreview? _preview;
+  ImportOutcome? _outcome;
+
+  /// A notice in words (no file chosen, a refused file, nothing saved).
+  String? _notice;
+  _Filter _filter = _Filter.all;
+  List<ImportRow> _shown = const [];
+
+  AppServices get _s => widget.services;
+
+  /// Each step starts at its top, where its counts or summary are.
+  final _scroll = ScrollController();
+  _Stage? _shownStage;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool get _canWrite =>
+      _s.heartbeat.repository.writable && !(_s.restartRequired?.value ?? false);
+
+  void _show(_Filter f) {
+    final rows = _preview?.rows ?? const <ImportRow>[];
+    setState(() {
+      _filter = f;
+      _shown = switch (f) {
+        _Filter.all => rows,
+        _Filter.added => [
+          for (final r in rows)
+            if (r.willBeAdded) r,
+        ],
+        _Filter.skipped => [
+          for (final r in rows)
+            if (!r.willBeAdded) r,
+        ],
+      };
+    });
+  }
+
+  Future<void> _choose(S s) async {
+    final picker = _s.backupPicker ?? const SystemBackupFilePicker();
+    setState(() {
+      _stage = _Stage.reading;
+      _notice = null;
+    });
+    PickedBackup? picked;
+    try {
+      picked = await picker.pick(
+        title: s.fileImportChooseFile,
+        limit: BackupSizeLimit.measurementsFile,
+      );
+    } on BackupError catch (e) {
+      return _back(s.fileImportFileRefused(e.code, e.message));
+    } on Object catch (e) {
+      return _back(s.fileImportFileRefused(errorCode(e) ?? 'READ_FAILED', ''));
+    }
+    if (picked == null) return _back(s.fileImportNoFile);
+    final ImportPreview preview;
+    try {
+      preview = await _s.heartbeat.previewMeasurementImport(
+        profileId: _s.self.id,
+        text: picked.text,
+        kindNames: appImportKindNames,
+      );
+    } on Object catch (e) {
+      return _back(s.fileImportFileRefused(errorCode(e) ?? 'READ_FAILED', ''));
+    }
+    if (!mounted) return;
+    if (preview.rows.isEmpty) return _back(s.fileImportNoRows);
+    _fileName = picked.name;
+    _preview = preview;
+    _stage = _Stage.preview;
+    _show(_Filter.all);
+  }
+
+  void _back(String notice) {
+    if (!mounted) return;
+    setState(() {
+      _stage = _Stage.guide;
+      _preview = null;
+      _shown = const [];
+      _notice = notice;
+    });
+  }
+
+  Future<void> _save(S s) async {
+    final preview = _preview!;
+    setState(() {
+      _stage = _Stage.saving;
+      _notice = null;
+    });
+    try {
+      final out = await _s.heartbeat.saveMeasurementImport(
+        profileId: _s.self.id,
+        preview: preview,
+        fileName: _fileName,
+      );
+      if (!mounted) return;
+      setState(() {
+        _outcome = out;
+        _stage = _Stage.done;
+      });
+    } on ImportSaveFailed catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _outcome = null;
+        _notice = s.fileImportSavedPartly(e.saved, e.total, e.code);
+        _stage = _Stage.done;
+      });
+    } on Object catch (e) {
+      // Nothing was written: the preview stays, and the save can be tried
+      // again.
+      if (!mounted) return;
+      setState(() {
+        _notice = s.fileImportNotSaved(
+          errorCode(e) ?? e.runtimeType.toString(),
+        );
+        _stage = _Stage.preview;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      // Wraps at the person's text size, never shrunk or cut (U041).
+      appBar: WrappingTitleBar.of(context, s.fileImportTitle),
+      body: ReadingWidth.builder(
+        builder: (context) {
+          final pad = readingPadding(context);
+          final rows = _stage == _Stage.preview || _stage == _Stage.saving;
+          final step = _stage == _Stage.saving ? _Stage.preview : _stage;
+          if (_shownStage != step) {
+            _shownStage = step;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (_scroll.hasClients) _scroll.jumpTo(0);
+            });
+          }
+          return CustomScrollView(
+            key: const ValueKey('screen-import'),
+            controller: _scroll,
+            slivers: [
+              SliverPadding(
+                padding: rows ? pad.copyWith(bottom: 0) : pad,
+                sliver: SliverList.list(
+                  children: switch (_stage) {
+                    _Stage.guide => _guide(s),
+                    _Stage.reading => [_working(s.fileImportReading)],
+                    _Stage.preview || _Stage.saving => _previewHead(s),
+                    _Stage.done => _done(s),
+                  },
+                ),
+              ),
+              if (rows)
+                SliverPadding(
+                  padding: pad.copyWith(top: 0),
+                  // Built as they scroll into view: 10,000 lines stay quick.
+                  sliver: SliverList.builder(
+                    itemCount: _shown.length,
+                    itemBuilder: (context, i) => _RowTile(row: _shown[i]),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _working(String label) => Semantics(
+    liveRegion: true,
+    child: Row(
+      children: [
+        const SizedBox.square(
+          dimension: 24,
+          child: CircularProgressIndicator(strokeWidth: 3),
+        ),
+        const SizedBox(width: Space.m),
+        Expanded(child: Text(label, key: const ValueKey('import-working'))),
+      ],
+    ),
+  );
+
+  Widget _noticeBox(String text) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const ValueKey('import-notice'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(Space.m),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(text),
+      ),
+    );
+  }
+
+  Widget _heading(String text, TextTheme t) => Padding(
+    padding: const EdgeInsets.only(top: Space.xl, bottom: Space.s),
+    child: Semantics(header: true, child: Text(text, style: t.titleMedium)),
+  );
+
+  Widget _para(String text, {Key? key}) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.s),
+    child: Text(text, key: key),
+  );
+
+  List<Widget> _guide(S s) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      _para(s.fileImportIntro, key: const ValueKey('import-intro')),
+      if (_notice case final n?) ...[
+        const SizedBox(height: Space.s),
+        _noticeBox(n),
+      ],
+      const SizedBox(height: Space.m),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.icon(
+          key: const ValueKey('import-choose'),
+          onPressed: _canWrite ? () => _choose(s) : null,
+          icon: const Icon(Icons.file_open_outlined),
+          label: Text(s.fileImportChooseFile),
+        ),
+      ),
+      if (!_canWrite) ...[
+        const SizedBox(height: Space.s),
+        _para(s.fileImportCannotWrite),
+      ],
+      const SizedBox(height: Space.s),
+      _para(s.fileImportKeptWhere(_s.storage)),
+      _heading(s.fileImportFileTitle, t),
+      _para(s.fileImportColumns),
+      for (final rule in [
+        s.fileImportDateRule,
+        s.fileImportKindRule,
+        s.fileImportValueRule,
+        s.fileImportUnitRule,
+        s.fileImportSeparatorRule,
+        s.fileImportHeaderRule,
+        s.fileImportTextRule,
+        s.fileImportLimitRule(maxImportRows),
+      ])
+        _Bullet(rule),
+      _heading(s.fileImportExampleTitle, t),
+      Container(
+        key: const ValueKey('import-example'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(Space.m),
+        decoration: BoxDecoration(
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          // A line never breaks inside a date (U045).
+          unbrokenId(s.fileImportExample),
+          style: t.bodyMedium?.copyWith(height: 1.6),
+        ),
+      ),
+      const SizedBox(height: Space.s),
+      _para(s.fileImportExampleNote),
+      _heading(s.fileImportKindsTitle, t),
+      for (final k in importableKinds) _KindLine(kind: k),
+    ];
+  }
+
+  List<Widget> _previewHead(S s) {
+    final t = Theme.of(context).textTheme;
+    final p = _preview!;
+    final saving = _stage == _Stage.saving;
+    return [
+      _para(s.fileImportFileLine(_fileName)),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          s.fileImportCounts(p.toAdd, p.skipped),
+          key: const ValueKey('import-counts'),
+          style: t.titleLarge,
+        ),
+      ),
+      const SizedBox(height: Space.s),
+      if (p.notRead > 0)
+        _para(
+          s.fileImportNotRead(p.notRead, maxImportRows),
+          key: const ValueKey('import-not-read'),
+        ),
+      if (p.toAdd == 0)
+        _para(s.fileImportNothingToAdd, key: const ValueKey('import-nothing')),
+      _para(s.fileImportPreviewNote),
+      _para(s.fileImportKeptWhere(_s.storage)),
+      if (_notice case final n?) ...[_noticeBox(n), const SizedBox(height: 8)],
+      if (saving)
+        _working(s.fileImportSaving)
+      else
+        Wrap(
+          spacing: Space.s,
+          runSpacing: Space.s,
+          children: [
+            FilledButton.icon(
+              key: const ValueKey('import-confirm'),
+              onPressed: p.toAdd == 0 || !_canWrite ? null : () => _save(s),
+              icon: const Icon(Icons.playlist_add),
+              label: Text(s.fileImportAddButton(p.toAdd)),
+            ),
+            OutlinedButton(
+              key: const ValueKey('import-cancel'),
+              onPressed: () => _back(s.fileImportCancelled),
+              child: Text(s.cancel),
+            ),
+          ],
+        ),
+      const SizedBox(height: Space.l),
+      Wrap(
+        spacing: Space.s,
+        runSpacing: Space.s,
+        children: [
+          for (final (f, label) in [
+            (_Filter.all, s.fileImportShowAll(p.rows.length)),
+            (_Filter.added, s.fileImportShowAdded(p.toAdd)),
+            (_Filter.skipped, s.fileImportShowSkipped(p.skipped)),
+          ])
+            WholeChip.choice(
+              key: ValueKey('import-filter-${f.name}'),
+              label: label,
+              selected: _filter == f,
+              onSelected: saving ? null : (_) => _show(f),
+            ),
+        ],
+      ),
+      const SizedBox(height: Space.s),
+      const Divider(height: 1),
+    ];
+  }
+
+  List<Widget> _done(S s) {
+    final t = Theme.of(context).textTheme;
+    final out = _outcome;
+    final added = out?.added ?? 0;
+    final open = widget.onOpenTimeline;
+    return [
+      if (out != null) ...[
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            s.fileImportSummary(out.added, out.skipped),
+            key: const ValueKey('import-summary'),
+            style: t.headlineSmall,
+          ),
+        ),
+        const SizedBox(height: Space.m),
+        if (added > 0) _para(s.fileImportSummaryWhere(_fileName)),
+        _para(s.fileImportKeptWhere(_s.storage)),
+      ],
+      if (_notice case final n?) ...[_noticeBox(n), const SizedBox(height: 8)],
+      const SizedBox(height: Space.m),
+      Wrap(
+        spacing: Space.s,
+        runSpacing: Space.s,
+        children: [
+          if (open != null && (added > 0 || out == null))
+            FilledButton.icon(
+              key: const ValueKey('import-open-timeline'),
+              onPressed: () {
+                Navigator.of(context).pop();
+                open();
+              },
+              icon: const Icon(Icons.timeline),
+              label: Text(s.fileImportOpenTimeline),
+            ),
+          OutlinedButton(
+            key: const ValueKey('import-done'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.fileImportDone),
+          ),
+        ],
+      ),
+    ];
+  }
+}
+
+class _Bullet extends StatelessWidget {
+  const _Bullet(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.s),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ExcludeSemantics(child: Text('•  ')),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
+/// One accepted kind: its name here, its code, its unit(s) and its name in
+/// the other language (both are accepted).
+class _KindLine extends StatelessWidget {
+  const _KindLine({required this.kind});
+
+  final RecordKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final t = Theme.of(context).textTheme;
+    final other = S(s.lang == AppLang.en ? AppLang.tr : AppLang.en);
+    return Padding(
+      key: ValueKey('import-kind-${kind.code}'),
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.recordKind(kind), style: t.titleSmall),
+            Text(s.fileImportKindDetails(kind.code, kind.units)),
+            Text(
+              s.fileImportKindOtherName(other.recordKind(kind)),
+              style: t.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of the file in the preview: where it is, what it holds as
+/// written, and what happens to it. The same quiet colour either way.
+class _RowTile extends StatelessWidget {
+  const _RowTile({required this.row});
+
+  final ImportRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final t = Theme.of(context).textTheme;
+    final quiet = Theme.of(context).colorScheme.onSurfaceVariant;
+    final kind = row.kind;
+    final what = row.kindText.isEmpty && row.value.isEmpty
+        ? '"${row.date}"'
+        : [
+            row.date,
+            kind == null ? '"${row.kindText}"' : s.recordKind(kind),
+            '${row.value} ${row.unitText}'.trim(),
+          ].where((p) => p.isNotEmpty).join(' · ');
+    final status = row.willBeAdded
+        ? s.fileImportWillAdd(dateOnly: row.dateOnly)
+        : s.fileImportSkipped(_reason(s, row));
+    return MergeSemantics(
+      child: Padding(
+        key: ValueKey('import-row-${row.line}'),
+        padding: const EdgeInsets.symmetric(vertical: Space.s),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.fileImportLine(row.line), style: t.titleSmall),
+            Text(unbrokenId(what)),
+            const SizedBox(height: Space.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  row.willBeAdded
+                      ? Icons.add_circle_outline
+                      : Icons.remove_circle_outline,
+                  size: 20,
+                  color: quiet,
+                ),
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: Text(
+                    status,
+                    key: ValueKey('import-status-${row.line}'),
+                    style: t.bodyMedium?.copyWith(color: quiet),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _reason(S s, ImportRow row) {
+  final kind = row.kind;
+  return s.fileImportSkipReason(
+    row.skip!,
+    kindText: row.kindText,
+    unitText: row.unitText,
+    value: row.value,
+    expected: kind?.units ?? const [],
+    upper: kind == null ? null : importUpperLimit(kind),
+    sameAs: row.sameAsLine,
+    dateOnly: row.dateOnly,
+  );
+}

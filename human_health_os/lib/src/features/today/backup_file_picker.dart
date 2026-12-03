@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../app/app_lock.dart' show withAppLockHeld;
+import '../../application/heartbeat_service.dart' show maxImportFileBytes;
 import '../../data/backup/backup_bundle.dart' show BackupError;
 import 'backup_file_chooser.dart';
 
@@ -30,6 +31,12 @@ class BackupSizeLimit {
   static const browserStorage = BackupSizeLimit._(
     maxBrowserBackupBytes,
     'BACKUP_TOO_LARGE_BROWSER',
+  );
+
+  /// A measurements file to import (I001): the import's own limit.
+  static const measurementsFile = BackupSizeLimit._(
+    maxImportFileBytes,
+    'IMPORT_FILE_TOO_LARGE',
   );
 
   final int bytes;

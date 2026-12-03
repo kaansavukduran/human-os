@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import '../application/heartbeat_service.dart' show ImportSkip;
 import '../config/app_config.dart' show BuildProfile;
 import '../domain/ports/health_repository.dart';
 import '../domain/ports/storage_status.dart';
@@ -2699,6 +2700,383 @@ class S {
     'Exported $n records to the place you chose ($name). This file is not encrypted: keep it private.',
     '$n kayıt seçtiğin yere aktarıldı ($name). Bu dosya şifreli değil: gizli tut.',
   );
+  // I001: measurements from a file (first slice of G-31, D-057).
+  String _count(int n) {
+    final digits = n.toString();
+    final out = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        out.write(lang == AppLang.tr ? '.' : ',');
+      }
+      out.write(digits[i]);
+    }
+    return out.toString();
+  }
+
+  String get fileImportTitle =>
+      _t('Import measurements from a file', 'Ölçümleri dosyadan içe aktar');
+  String get fileImportMeasurementsExplain => _t(
+    'Kept measurements in a spreadsheet? Bring them in from a text file. '
+        'You see every line before anything is saved.',
+    'Ölçümlerini bir tabloda mı tuttun? Onları bir metin dosyasından içeri '
+        'al. Hiçbir şey kaydedilmeden önce her satırı görürsün.',
+  );
+  String get fileImportIntro => _t(
+    'Bring in measurements you kept elsewhere, for example in a '
+        'spreadsheet: weight, blood pressure, blood glucose and the other '
+        'measurements listed below. Save them as a text file with one '
+        'measurement on each line. You see every line before anything is '
+        'saved, and nothing is saved until you say so.',
+    'Başka bir yerde, örneğin bir tabloda tuttuğun ölçümleri içeri al: '
+        'kilo, tansiyon, kan şekeri ve aşağıda listelenen diğer ölçümler. '
+        'Onları her satırda bir ölçüm olacak şekilde bir metin dosyasına '
+        'kaydet. Bir şey kaydedilmeden önce her satırı görürsün; sen onay '
+        'vermeden hiçbir şey kaydedilmez.',
+  );
+  String get fileImportChooseFile => _t('Choose a file', 'Dosya seç');
+  String get fileImportCannotWrite => _t(
+    'This session cannot save right now, so a file cannot be imported.',
+    'Bu oturum şu an kaydedemiyor; bu yüzden dosya içe aktarılamaz.',
+  );
+  String fileImportKeptWhere(StorageDescription d) => d.encrypted
+      ? _t(
+          'Added measurements are saved in your encrypted vault on this '
+              'device.',
+          'Eklenen ölçümler bu cihazdaki şifreli kasanda saklanır.',
+        )
+      : d.durability == StorageDurability.memoryOnly
+      ? _t(
+          'This build keeps entries only until the app closes: added '
+              'measurements are not saved.',
+          'Bu sürüm yazdıklarını yalnız uygulama kapanana kadar tutar: '
+              'eklenen ölçümler saklanmaz.',
+        )
+      : _t(
+          'Added measurements are saved in this development build\'s log, '
+              'which is not encrypted.',
+          'Eklenen ölçümler bu geliştirme sürümünün kaydına yazılır; bu '
+              'kayıt şifreli değildir.',
+        );
+  String get fileImportFileTitle =>
+      _t('What the file looks like', 'Dosya nasıl görünür');
+  String get fileImportColumns => _t(
+    'Each line is one measurement with four parts, in this order: date, '
+        'kind, value, unit.',
+    'Her satır dört parçalı bir ölçümdür, bu sırayla: tarih, tür, değer, '
+        'birim.',
+  );
+  String get fileImportDateRule => _t(
+    'Date: $_ymd, with the time if you know it: $_ymdHm (24-hour clock, '
+        'the time on this device). A date without a time is saved at 12:00 '
+        'that day.',
+    'Tarih: $_ymd; saati biliyorsan onunla: $_ymdHm (24 saat, bu cihazın '
+        'saati). Saatsiz bir tarih o günün 12:00\'si olarak kaydedilir.',
+  );
+  String get fileImportKindRule => _t(
+    'Kind: one of the kinds listed below, by its English or Turkish name '
+        'or by its code. Capital letters do not matter.',
+    'Tür: aşağıda listelenen türlerden biri; Türkçe ya da İngilizce adıyla '
+        'veya koduyla. Büyük küçük harf fark etmez.',
+  );
+  String get fileImportValueRule => _t(
+    'Value: the number as the device showed it. Use a dot for decimals '
+        '(72.4), or a comma when the parts are separated by semicolons '
+        '(72,4). Blood pressure is its two numbers with a slash: 128/82. '
+        'An empty value is skipped, never read as 0.',
+    'Değer: cihazın gösterdiği sayı. Ondalık için nokta kullan (72.4); '
+        'parçalar noktalı virgülle ayrılıyorsa virgül de olur (72,4). '
+        'Tansiyon, iki sayısı arada eğik çizgiyle yazılır: 128/82. Boş bir '
+        'değer atlanır, asla 0 sayılmaz.',
+  );
+  String get fileImportUnitRule => _t(
+    'Unit: exactly the unit listed for the kind (capital letters do not '
+        'matter). Human OS never converts units: a value in pounds, °F or '
+        'inches is skipped, and the preview says which unit is expected.',
+    'Birim: türün yanında yazan birimin aynısı (büyük küçük harf fark '
+        'etmez). Human OS birimleri asla dönüştürmez: pound, °F ya da inç '
+        'cinsinden bir değer atlanır ve önizleme hangi birimin beklendiğini '
+        'söyler.',
+  );
+  String get fileImportSeparatorRule => _t(
+    'Separate the four parts with commas or with semicolons, the same way '
+        'on every line.',
+    'Dört parçayı virgülle ya da noktalı virgülle ayır; her satırda aynı '
+        'şekilde.',
+  );
+  String get fileImportHeaderRule => _t(
+    'The first line may name the columns: date,kind,value,unit (or '
+        'tarih;tür;değer;birim). It is not read as a measurement.',
+    'İlk satır sütunların adlarını verebilir: tarih;tür;değer;birim '
+        '(İngilizce adları da olur). Bu satır ölçüm olarak okunmaz.',
+  );
+  String get fileImportTextRule => _t(
+    'Save the file as text in UTF-8 (in a spreadsheet program this is '
+        'often called “CSV UTF-8”). Empty lines are ignored.',
+    'Dosyayı UTF-8 metin olarak kaydet (tablo programlarında çoğu zaman '
+        '“CSV UTF-8” diye geçer). Boş satırlar yok sayılır.',
+  );
+  String fileImportLimitRule(int rows) => _t(
+    'Up to ${_count(rows)} lines and 2 MB per file. Lines after the '
+        '${_count(rows)}th are not read: split a larger file and import the '
+        'parts one after another. A line that is already saved is skipped, '
+        'so importing a file twice never adds a measurement twice.',
+    'Bir dosyada en çok ${_count(rows)} satır ve 2 MB. ${_count(rows)}. '
+        'satırdan sonrası okunmaz: büyük bir dosyayı böl ve parçaları '
+        'sırayla içe aktar. Zaten kayıtlı bir satır atlanır; bu yüzden bir '
+        'dosyayı iki kez içe aktarmak hiçbir ölçümü iki kez eklemez.',
+  );
+  String get fileImportExampleTitle =>
+      _t('Example: three lines', 'Örnek: üç satır');
+  String get fileImportExample => _t(
+    '2026-11-30 07:45,Body weight,72.4,kg\n'
+        '2026-11-30,Blood pressure,128/82,mmHg\n'
+        '2026-12-01 08:10,glucose.capillary,5.4,mmol/L',
+    '2026-11-30 07:45;Vücut ağırlığı;72,4;kg\n'
+        '2026-11-30;Tansiyon;128/82;mmHg\n'
+        '2026-12-01 08:10;glucose.capillary;95;mg/dL',
+  );
+  String get fileImportExampleNote => _t(
+    'The first line is a weight at 07:45, the second a blood pressure on a '
+        'day without a time (saved at 12:00), the third a blood glucose '
+        'written by its code. With semicolons instead of commas, a decimal '
+        'comma also works: 72,4.',
+    'İlk satır 07:45\'teki bir kilo, ikincisi saati yazılmamış bir günün '
+        'tansiyonu (12:00 olarak kaydedilir), üçüncüsü koduyla yazılmış bir '
+        'kan şekeri. Virgülle ayırırsan ondalık için nokta yaz: 72.4.',
+  );
+  String get fileImportKindsTitle =>
+      _t('Kinds and units it accepts', 'Kabul edilen türler ve birimler');
+  String fileImportKindDetails(String code, List<String> units) => _t(
+    'Code: $code · Unit: ${units.join(' or ')}'
+        '${units.length > 1 ? ' (as your meter shows it)' : ''}',
+    'Kod: $code · Birim: ${units.join(' ya da ')}'
+        '${units.length > 1 ? ' (ölçüm cihazının gösterdiği gibi)' : ''}',
+  );
+  String fileImportKindOtherName(String name) =>
+      _t('Also accepted: $name', 'Bu ad da olur: $name');
+  String get fileImportReading => _t('Reading the file…', 'Dosya okunuyor…');
+  String get fileImportSaving => _t('Saving…', 'Kaydediliyor…');
+  String get fileImportNoFile => _t(
+    'No file chosen. Nothing was saved.',
+    'Dosya seçilmedi. Hiçbir şey kaydedilmedi.',
+  );
+  String get fileImportNoRows => _t(
+    'This file has no lines to read. Nothing was saved.',
+    'Bu dosyada okunacak satır yok. Hiçbir şey kaydedilmedi.',
+  );
+  String fileImportFileRefused(String code, String? detail) => switch (code) {
+    'IMPORT_FILE_TOO_LARGE' => _t(
+      'This file is larger than 2 MB. Split it into smaller files. '
+          'Nothing was saved.',
+      'Bu dosya 2 MB\'tan büyük. Daha küçük dosyalara böl. Hiçbir şey '
+          'kaydedilmedi.',
+    ),
+    'BACKUP_UNREADABLE' => _t(
+      'This file is not UTF-8 text. In your spreadsheet program, save it '
+          'as “CSV UTF-8”. Nothing was saved.',
+      'Bu dosya UTF-8 metin değil. Tablo programında “CSV UTF-8” olarak '
+          'kaydet. Hiçbir şey kaydedilmedi.',
+    ),
+    _ => _t(
+      'This file could not be read ($code). Nothing was saved.',
+      'Bu dosya okunamadı ($code). Hiçbir şey kaydedilmedi.',
+    ),
+  };
+  String fileImportFileLine(String name) => _t('File: $name', 'Dosya: $name');
+  String fileImportCounts(int add, int skip) => _t(
+    '${_count(add)} will be added · ${_count(skip)} skipped',
+    '${_count(add)} eklenecek · ${_count(skip)} atlanacak',
+  );
+  String fileImportNotRead(int n, int limit) => _t(
+    'The file has ${_count(n)} more lines after line ${_count(limit)}; they '
+        'are not read. Split the file to bring them in.',
+    'Dosyada ${_count(limit)}. satırdan sonra ${_count(n)} satır daha var; '
+        'onlar okunmaz. Onları da almak için dosyayı böl.',
+  );
+  String get fileImportNothingToAdd => _t(
+    'Nothing in this file can be added. The reason is under each line.',
+    'Bu dosyadan eklenebilecek bir şey yok. Nedeni her satırın altında.',
+  );
+  String get fileImportPreviewNote => _t(
+    'Values are saved as written, as measurements you supplied. Nothing is '
+        'calculated or interpreted from them. Your file is not changed.',
+    'Değerler yazıldığı gibi, senin verdiğin ölçümler olarak kaydedilir. '
+        'Onlardan hiçbir şey hesaplanmaz ya da yorumlanmaz. Dosyan '
+        'değiştirilmez.',
+  );
+  String fileImportAddButton(int n) => n == 1
+      ? _t('Add 1 measurement', '1 ölçümü ekle')
+      : _t('Add ${_count(n)} measurements', '${_count(n)} ölçümü ekle');
+  String get fileImportCancelled =>
+      _t('Nothing was saved.', 'Hiçbir şey kaydedilmedi.');
+  String fileImportShowAll(int n) =>
+      _t('All (${_count(n)})', 'Tümü (${_count(n)})');
+  String fileImportShowAdded(int n) =>
+      _t('Will be added (${_count(n)})', 'Eklenecek (${_count(n)})');
+  String fileImportShowSkipped(int n) =>
+      _t('Skipped (${_count(n)})', 'Atlanacak (${_count(n)})');
+  String fileImportLine(int n) => _t('Line ${_count(n)}', 'Satır ${_count(n)}');
+  String fileImportWillAdd({bool dateOnly = false}) => dateOnly
+      ? _t(
+          'Will be added (no time in the file: saved at 12:00)',
+          'Eklenecek (dosyada saat yok: 12:00 olarak kaydedilir)',
+        )
+      : _t('Will be added', 'Eklenecek');
+  String fileImportSkipped(String reason) =>
+      _t('Skipped: $reason', 'Atlanacak: $reason');
+  String fileImportSkipReason(
+    ImportSkip skip, {
+    String kindText = '',
+    String unitText = '',
+    String value = '',
+    List<String> expected = const [],
+    double? upper,
+    int? sameAs,
+    bool dateOnly = false,
+  }) {
+    final exp = expected.join(_t(' or ', ' ya da '));
+    final unit = expected.isEmpty ? '' : expected.first;
+    String limit(double v) => decimalIn(
+      lang,
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString(),
+    );
+    return switch (skip) {
+      ImportSkip.columns => _t(
+        'the line does not have four parts (date, kind, value, unit).',
+        'satırda dört parça yok (tarih, tür, değer, birim).',
+      ),
+      ImportSkip.decimalCommaNeedsSemicolon => _t(
+        'the value has a decimal comma, which works only when the parts are '
+            'separated by semicolons. Write 72.4, or use semicolons.',
+        'değerde ondalık virgül var; bu yalnız parçalar noktalı virgülle '
+            'ayrıldığında olur. 72.4 yaz ya da noktalı virgül kullan.',
+      ),
+      ImportSkip.dateFormat => _t(
+        'the date is missing or not written as $_ymd or $_ymdHm.',
+        'tarih yok ya da $_ymd veya $_ymdHm biçiminde değil.',
+      ),
+      ImportSkip.dateImpossible => _t(
+        'this date or time is not on the calendar.',
+        'bu tarih ya da saat takvimde yok.',
+      ),
+      ImportSkip.timeDoesNotExist => _t(
+        'this time did not happen here: the clock moved forward over it.',
+        'bu saat burada yaşanmadı: saat ileri alınırken atlandı.',
+      ),
+      ImportSkip.timeAmbiguous => _t(
+        'this time happened twice here when the clock moved back, so it is '
+            'not clear which one is meant.',
+        'saat geri alındığında bu saat burada iki kez yaşandı; hangisi '
+            'olduğu belli değil.',
+      ),
+      ImportSkip.dateTooOld => _t(
+        'the date is before 1900.',
+        'tarih 1900\'den önce.',
+      ),
+      ImportSkip.future =>
+        dateOnly
+            ? _t(
+                'a date without a time is saved at 12:00, which is still '
+                    'ahead today. Add the time.',
+                'saatsiz bir tarih 12:00 olarak kaydedilir; bugün bu saat '
+                    'henüz gelmedi. Saati ekle.',
+              )
+            : _t('the date is in the future.', 'tarih ileride.'),
+      ImportSkip.unknownKind =>
+        kindText.isEmpty
+            ? _t('the kind is missing.', 'tür yok.')
+            : _t(
+                '“$kindText” is not a kind Human OS knows. The kinds are '
+                    'listed in the guide.',
+                '“$kindText” Human OS\'un bildiği bir tür değil. Türler '
+                    'rehberde listeli.',
+              ),
+      ImportSkip.unitMissing => _t(
+        'the unit is missing. Expected: $exp.',
+        'birim yok. Beklenen: $exp.',
+      ),
+      ImportSkip.unitNotCanonical => _t(
+        '“$unitText” is not the unit Human OS keeps for this. Expected: '
+            '$exp. Units are never converted.',
+        '“$unitText” Human OS\'un bunun için tuttuğu birim değil. Beklenen: '
+            '$exp. Birimler asla dönüştürülmez.',
+      ),
+      ImportSkip.emptyValue => _t(
+        'the value is empty. An empty value is skipped, never read as 0.',
+        'değer boş. Boş bir değer atlanır, asla 0 sayılmaz.',
+      ),
+      ImportSkip.notANumber => _t(
+        '“$value” is not a number.',
+        '“$value” bir sayı değil.',
+      ),
+      ImportSkip.ambiguousSeparator => _t(
+        '“$value” could mean two numbers: the mark may separate thousands. '
+            'Write it without that mark.',
+        '“$value” iki farklı sayı olabilir: işaret binleri ayırıyor '
+            'olabilir. O işaret olmadan yaz.',
+      ),
+      ImportSkip.bloodPressureFormat => _t(
+        'blood pressure needs its two numbers with a slash between them, '
+            'like 128/82.',
+        'tansiyonun iki sayısı arada eğik çizgiyle yazılmalı, örneğin '
+            '128/82.',
+      ),
+      ImportSkip.outsideLimits =>
+        upper == null
+            ? _t(
+                'the value must be greater than 0.',
+                'değer 0\'dan büyük olmalı.',
+              )
+            : _t(
+                'the value must be greater than 0 and at most '
+                    '${limit(upper)} $unit.',
+                'değer 0\'dan büyük ve en çok ${limit(upper)} $unit olmalı.',
+              ),
+      ImportSkip.bloodPressureOrder => _t(
+        'the first (upper) number must be larger than the second.',
+        'ilk (büyük) sayı ikinciden büyük olmalı.',
+      ),
+      ImportSkip.duplicateOfRecord => _t(
+        'already saved: the same kind, time, value and unit.',
+        'zaten kayıtlı: aynı tür, zaman, değer ve birim.',
+      ),
+      ImportSkip.duplicateOfRow => _t(
+        'the same as line ${_count(sameAs ?? 0)} of this file.',
+        'bu dosyanın ${_count(sameAs ?? 0)}. satırıyla aynı.',
+      ),
+    };
+  }
+
+  String fileImportSummary(int added, int skipped) => _t(
+    '${_count(added)} added, ${_count(skipped)} skipped',
+    '${_count(added)} eklendi, ${_count(skipped)} atlandı',
+  );
+  String fileImportSummaryWhere(String file) => _t(
+    'They are on your Timeline as measurements, marked “Imported” and '
+        'from the file “$file”.',
+    'Zaman çizelgende ölçüm olarak duruyorlar; “İçe aktarıldı” ve '
+        '“$file” dosyasından geldikleri yazılı.',
+  );
+  String get fileImportOpenTimeline =>
+      _t('See them on the Timeline', 'Zaman çizelgesinde gör');
+  String get fileImportDone => _t('Done', 'Tamam');
+  String fileImportSavedPartly(int saved, int total, String code) => _t(
+    'The save stopped part way ($code): ${_count(saved)} of '
+        '${_count(total)} measurements were saved, the others were not. '
+        'Import the same file again to add the rest: the saved ones are '
+        'skipped.',
+    'Kaydetme yarıda kaldı ($code): ${_count(total)} ölçümden '
+        '${_count(saved)} tanesi kaydedildi, diğerleri kaydedilmedi. '
+        'Kalanları eklemek için aynı dosyayı yeniden içe aktar: '
+        'kaydedilenler atlanır.',
+  );
+  String fileImportNotSaved(String code) => _t(
+    'Nothing was saved ($code). You can try again.',
+    'Hiçbir şey kaydedilmedi ($code). Yeniden deneyebilirsin.',
+  );
+  String importedFromFile(String name) =>
+      _t('From the file “$name”', '“$name” dosyasından');
+
   // Bringing records of a development build into an empty encrypted vault
   // (F005-S3, G-76, D-050).
   String get importFromDevelopment => _t(

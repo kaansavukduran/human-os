@@ -3,50 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "S002",
-    "contract": "v0.32",
-    "run_id": "S002@v0.32",
-    "slice": "Vault durability (G-40 and S001 follow-ups F-3/F-4): a single-instance lock on the open vault file on desktop (a second window says plainly that the vault is open elsewhere and offers no unlock), and the containing directory synced after every line-1 rename where the platform allows, with synthetic-vault tests for the lock, stale-lock recovery after a crash and the rename path",
-    "goal": "Vault durability (G-40 and S001 follow-ups F-3/F-4): a single-instance lock on the open vault file on desktop (a second window says plainly that the vault is open elsewhere and offers no unlock), and the containing directory synced after every line-1 rename where the platform allows, with synthetic-vault tests for the lock, stale-lock recovery after a crash and the rename path",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "f4f280b",
-    "app_revision": null,
-    "started_at": "2026-12-03T14:55:44Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os/lib/src/data/local",
-      "human_health_os/lib/src/features/vault",
-      "human_health_os/lib/src/app",
-      "human_health_os/lib/src/l10n"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 3e48397 05e83d2 613f32d a4910c1",
-      "integration gate fix e6ff32d (first gate run: EV-TEST-F007-1755 FAIL 10/13, receipts of that run discarded)"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "S001"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -57,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "S001@v0.32 (2026-12-03, source revision 4a8881534c30)",
+  "last_completed_forge": "S002@v0.32 (2026-12-03, source revision defaa063061e)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -70,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-1734",
+      "evidence_id": "EV-TEST-F007-1748",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-1735",
+      "evidence_id": "EV-TEST-F007-1749",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-1736",
+      "evidence_id": "EV-TEST-F007-1750",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (1675 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-1737",
+      "gate": "flutter test, TZ=UTC (1706 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-1751",
       "criterion": "AC-1..AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-1738",
+      "evidence_id": "EV-TEST-F007-1752",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1739",
+      "evidence_id": "EV-BUILD-F007-1753",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-1740",
+      "evidence_id": "EV-RUNTIME-F007-1754",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-1747",
+      "evidence_id": "EV-RUNTIME-F007-1761",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-1741",
+      "evidence_id": "EV-TEST-F007-1755",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1742",
+      "evidence_id": "EV-BUILD-F007-1756",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (1676 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-1743",
+      "gate": "flutter test with TZ=America/New_York (1707 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-1757",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-1744",
+      "evidence_id": "EV-TEST-F007-1758",
       "criterion": "AC-1..AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-1745",
+      "evidence_id": "EV-TEST-F007-1759",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-1746",
+      "evidence_id": "EV-TEST-F007-1760",
       "criterion": "AC-4",
-      "source_revision": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
+      "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
       "result": "PASS"
     }
   ],
@@ -196,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "S002",
+    "forge_id": "I001",
     "contract": "v0.32",
-    "run_id": "S002@v0.32",
-    "slice": "Vault durability (G-40 and S001 follow-ups F-3/F-4): a single-instance lock on the open vault file on desktop (a second window says plainly that the vault is open elsewhere and offers no unlock), and the containing directory synced after every line-1 rename where the platform allows, with synthetic-vault tests for the lock, stale-lock recovery after a crash and the rename path",
-    "why": "S001 review F-3/F-4: a second app process can lose a save during a passphrase change or recovery, and a power cut can undo the rename.",
+    "run_id": "I001@v0.32",
+    "slice": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
+    "why": "G-31: people cannot bring existing measurements in; export exists but import does not.",
     "depends_on": [
-      "S001"
+      "S002"
     ]
   },
-  "updated_at": "2026-12-03T14:06:04Z",
+  "updated_at": "2026-12-03T15:56:08Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -22289,6 +22248,163 @@
         "Q010"
       ],
       "review": "Independent Opus security review: APPROVE WITH FOLLOW-UPS. Same data key rewrapped with a fresh salt and nonce and the setup KDF settings, slot still bound to vault id and kind, recovery slot and records byte-identical, current passphrase checked against the file slot with a constant-time key comparison; save-queue ordering, refusal after restore/import/lock, no secrets in logs, entry hidden in development and memory-only modes. Fixed before the gates: the passphrase-derived wrapping key is zeroed after use on every path (F-1), a fresh-salt test (F-2); 7 of 8 mutations caught before, 8 of 8 after. Open: directory not fsynced after rename (F-3), a second process can lose a save during the line-1 replace (F-4), no key rotation and unauthenticated slot set (G-33/G-39).",
+      "out_of_scope": []
+    },
+    "S002@v0.32": {
+      "forge_id": "S002",
+      "contract": "v0.32",
+      "run_id": "S002@v0.32",
+      "slice": "Vault durability (G-40 and S001 follow-ups F-3/F-4): a single-instance lock on the open vault file on desktop (a second window says plainly that the vault is open elsewhere and offers no unlock), and the containing directory synced after every line-1 rename where the platform allows, with synthetic-vault tests for the lock, stale-lock recovery after a crash and the rename path",
+      "goal": "Vault durability (G-40 and S001 follow-ups F-3/F-4): a single-instance lock on the open vault file on desktop (a second window says plainly that the vault is open elsewhere and offers no unlock), and the containing directory synced after every line-1 rename where the platform allows, with synthetic-vault tests for the lock, stale-lock recovery after a crash and the rename path",
+      "status": "DONE",
+      "baseline_commit": "f4f280b",
+      "app_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+      "started_at": "2026-12-03T14:55:44Z",
+      "finished_at": "2026-12-03T15:56:08Z",
+      "scope": [
+        "human_health_os/lib/src/data/local",
+        "human_health_os/lib/src/features/vault",
+        "human_health_os/lib/src/app",
+        "human_health_os/lib/src/l10n"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 3e48397 05e83d2 613f32d a4910c1",
+        "integration gate fix e6ff32d (first gate run: EV-TEST-F007-1755 FAIL 10/13, receipts of that run discarded)",
+        "GATES: 14 receipts on clean tree defaa06, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-1760",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-1748",
+        "EV-TEST-F007-1749",
+        "EV-TEST-F007-1750",
+        "EV-TEST-F007-1751",
+        "EV-TEST-F007-1752",
+        "EV-BUILD-F007-1753",
+        "EV-RUNTIME-F007-1754",
+        "EV-RUNTIME-F007-1761",
+        "EV-TEST-F007-1755",
+        "EV-BUILD-F007-1756",
+        "EV-RUNTIME-F007-1757",
+        "EV-TEST-F007-1758",
+        "EV-TEST-F007-1759",
+        "EV-TEST-F007-1760"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-1748",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-1749",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-1750",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (1706 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-1751",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-1752",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1753",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-1754",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-1761",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-1755",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1756",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1707 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-1757",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-1758",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-1759",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-1760",
+          "criterion": "AC-4",
+          "source_revision": "defaa063061e2f2af20c71640565a399a98d85af",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "S002_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "S001"
+      ],
+      "review": "Independent Opus security review: APPROVE WITH FOLLOW-UPS. FFI signatures and errno handling checked per platform, web never compiles the FFI file, a failed directory sync never fails a write; the exclusive lock is atomic and never deleted, released on lock, close, dispose and failed unlock, fail-closed only on contention; no stale lock survives the process. Fixed before the gates: set-aside takes the lock (R-1, medium), exact per-platform lock errno lists (R-2), the in-use step says a restart closes the other window (R-3). The first gate run failed the Linux integration gate (EV-TEST-F007-1755, 10/13): relaunch tests skipped the vault close a real exit does; fixed in the tests only (e6ff32d, no assertion loosened, new lock checks), receipts of that run discarded, all 14 re-run. Open: in-use shown for a moment right after the app lock (R-4), closeVaultOf without try/finally (R-5), a hanging directory sync blocks its write (R-6).",
       "out_of_scope": []
     }
   },

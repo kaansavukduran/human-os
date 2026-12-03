@@ -3281,6 +3281,53 @@ class S {
     'Human OS 30 saniye içinde kilitleniyor. Açık kalması için dokun, tıkla ya da bir tuşa bas. Kaydetmediğin yazılar silinecek.',
   );
   String get lockStayOpen => _t('Stay open', 'Açık kalsın');
+
+  // Changing the passphrase while the vault is open (S001, G-33).
+  String get changePassSection => _t('Passphrase', 'Parola');
+  String get changePassTitle => _t('Change passphrase', 'Parolayı değiştir');
+  String get changePassEntryHint => _t(
+    'You need the passphrase you use now. Your recovery key stays the same.',
+    'Şu an kullandığın parola gerekir. Kurtarma anahtarın aynı kalır.',
+  );
+  String get changePassIntro => _t(
+    'Type the passphrase you use now, then the new one twice. Only the passphrase that opens this vault changes: your records stay as they are, and your recovery key keeps working.',
+    'Şu an kullandığın parolayı, sonra yenisini iki kez yaz. Yalnız bu kasayı açan parola değişir: kayıtların olduğu gibi kalır, kurtarma anahtarın da çalışmaya devam eder.',
+  );
+  String get currentPassphrase => _t('Current passphrase', 'Şu anki parola');
+  String get changePassButton => _t('Change passphrase', 'Parolayı değiştir');
+  String get changePassCurrentEmpty =>
+      _t('Type the passphrase you use now.', 'Şu an kullandığın parolayı yaz.');
+  String get changePassWrongCurrent => _t(
+    'This is not the passphrase that opens this vault now. Nothing was changed. Check it and try again.',
+    'Bu, kasayı şu an açan parola değil. Hiçbir şey değişmedi. Kontrol edip tekrar dene.',
+  );
+  String get changePassNewDiffer => _t(
+    'The two new passphrases are not the same. Type the new one again in both fields.',
+    'İki yeni parola aynı değil. Yeni parolayı iki alana da yeniden yaz.',
+  );
+  String get changePassSame => _t(
+    'The new passphrase is the same as the current one. Choose a different one.',
+    'Yeni parola şu ankiyle aynı. Farklı bir parola seç.',
+  );
+  String changePassRefused(String code) => _t(
+    'The passphrase cannot be changed in this session. Nothing was changed.\n${technicalDetail(code)}',
+    'Parola bu oturumda değiştirilemiyor. Hiçbir şey değişmedi.\n${technicalDetail(code)}',
+  );
+  String changePassFailed(String code) => _t(
+    'The passphrase could not be changed. Your records were not touched. The vault opens with one of the two passphrases: try the one you used before first, then the new one.\n${technicalDetail(code)}',
+    'Parola değiştirilemedi. Kayıtlarına dokunulmadı. Kasa iki paroladan biriyle açılır: önce eskisini, sonra yenisini dene.\n${technicalDetail(code)}',
+  );
+  String get changePassDoneTitle =>
+      _t('Passphrase changed', 'Parola değiştirildi');
+  String get changePassDoneBody => _t(
+    'From now on this vault opens with the new passphrase. Your recovery key is the same as before.',
+    'Bu kasa bundan sonra yeni parolayla açılır. Kurtarma anahtarın öncekiyle aynı.',
+  );
+  String get changePassOlderCopies => _t(
+    'Copies and backups made before this change still open with the old passphrase. Changing the passphrase does not encrypt your records again with a new key (it is not a full re-encryption), and it does not change files saved earlier.',
+    'Bu değişiklikten önce alınan kopyalar ve yedekler hâlâ eski parolayla açılır. Parolayı değiştirmek kayıtlarını yeni bir anahtarla baştan şifrelemez (tam bir yeniden şifreleme değildir) ve daha önce kaydedilen dosyaları değiştirmez.',
+  );
+  String get changePassDone => _t('Done', 'Tamam');
   String get appLockedNotice => _t(
     'Human OS locked itself. Every saved record is kept; text you had not saved was cleared.',
     'Human OS kendini kilitledi. Kaydedilen her kayıt korunuyor; kaydetmediğin yazılar silindi.',

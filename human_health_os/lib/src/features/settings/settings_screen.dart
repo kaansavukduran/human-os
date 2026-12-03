@@ -17,6 +17,7 @@ import '../../presentation/widgets/record_row.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../onboarding/first_run_screen.dart';
 import 'about_screen.dart';
+import 'change_passphrase_screen.dart';
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_words.dart';
 
@@ -434,6 +435,25 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
+              // Only while an encrypted vault is open (S001): never for a
+              // development build's plaintext log or a memory-only session.
+              if (services?.changePassphrase case final change?)
+                section(
+                  s.changePassSection,
+                  ListTile(
+                    key: const ValueKey('settings-change-passphrase'),
+                    contentPadding: EdgeInsets.zero,
+                    minTileHeight: 48,
+                    title: WholeWordText(s.changePassTitle),
+                    subtitle: WholeWordText(s.changePassEntryHint),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChangePassphraseScreen(change: change),
+                      ),
+                    ),
+                  ),
+                ),
               section(
                 s.lockTitle,
                 _AppLockSettings(

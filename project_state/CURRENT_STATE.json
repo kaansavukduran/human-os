@@ -27,7 +27,8 @@
       "AC-2 full suites, web smoke, Linux build and runtime pass"
     ],
     "completed_steps": [
-      "implementation 3e48397 05e83d2 613f32d a4910c1"
+      "implementation 3e48397 05e83d2 613f32d a4910c1",
+      "integration gate fix e6ff32d (first gate run: EV-TEST-F007-1755 FAIL 10/13, receipts of that run discarded)"
     ],
     "last_verified_gate": null,
     "next_action": "gates",

@@ -37,6 +37,29 @@ const String ymdHmTr = '$ymdTr SS:DD';
 /// Turkish text glosses it (U046).
 const String usdaCsvButton = 'Download these results as: CSV';
 
+/// The outside genetics sites' own English menu, filter and column labels
+/// and file names (Q010, as [usdaCsvButton]): quoted verbatim in both
+/// languages so the person finds them on those English-only sites; the
+/// Turkish text glosses each one. Everything around them is our own words
+/// and fully Turkish. NCBI dbSNP's menu path to a Summary file:
+const String dbsnpSendToPath = 'Send to > File > Format: Summary > Create File';
+
+/// NCBI dbSNP's format choice, named again when a file is refused.
+const String dbsnpSummaryFormat = 'Format: Summary';
+
+/// UniProt's filter, button, format and column labels.
+const String uniprotReviewed = 'Reviewed';
+const String uniprotDownload = 'Download';
+const String uniprotFormatTsv = 'Format: TSV';
+const String uniprotGeneNames = 'Gene Names';
+const String uniprotProteinNames = 'Protein names';
+const String uniprotFunction = 'Function [CC]';
+const String uniprotEntry = 'Entry';
+
+/// ClinVar's own file names on its download site.
+const String clinvarSummaryGz = 'variant_summary.txt.gz';
+const String clinvarSummaryTxt = 'variant_summary.txt';
+
 AppLang langOf(BuildContext context) {
   final code = Localizations.maybeLocaleOf(context)?.languageCode;
   return code == 'tr' ? AppLang.tr : AppLang.en;
@@ -1577,8 +1600,8 @@ class S {
     '$total kaydın $shown tanesi gösteriliyor.',
   );
   String get clinvarHowWeb => _t(
-    'In this browser version, unpack variant_summary.txt.gz first and load variant_summary.txt. The desktop and phone apps read the .gz directly.',
-    'Bu tarayıcı sürümünde önce variant_summary.txt.gz dosyasını aç ve variant_summary.txt dosyasını yükle. Bilgisayar ve telefon uygulamaları .gz dosyasını doğrudan okur.',
+    'In this browser version, unpack "$clinvarSummaryGz" first and load "$clinvarSummaryTxt". The desktop and phone apps read the .gz directly.',
+    'Bu tarayıcı sürümünde önce "$clinvarSummaryGz" dosyasını aç ve çıkan "$clinvarSummaryTxt" (açılmış varyant özeti) dosyasını yükle. Bilgisayar ve telefon uygulamaları .gz dosyasını doğrudan okur.',
   );
   String get glossaryTitle => _t('Glossary', 'Sözlük');
   String get glossaryTileHint => _t(
@@ -2037,8 +2060,8 @@ class S {
   String get uniprotTitle =>
       _t('Proteins from UniProt', 'UniProt\'tan proteinler');
   String get uniprotHow => _t(
-    'On uniprot.org search for your genes (or "Homo sapiens" and Reviewed), choose Download, Format: TSV, with the columns Gene Names, Protein names and Function [CC], then load the file here. It is read on this device; nothing is sent.',
-    'uniprot.org\'da genlerini (ya da "Homo sapiens" ve Reviewed) ara, Download\'u seç, Format: TSV; Gene Names, Protein names ve Function [CC] sütunlarıyla indir, sonra dosyayı buraya yükle. Bu cihazda okunur; hiçbir şey gönderilmez.',
+    'On uniprot.org search for your genes (or "Homo sapiens" and "$uniprotReviewed"), choose "$uniprotDownload", "$uniprotFormatTsv", with the columns "$uniprotGeneNames", "$uniprotProteinNames" and "$uniprotFunction", then load the file here. It is read on this device; nothing is sent.',
+    'uniprot.org\'da genlerini ara ya da "Homo sapiens" arayıp "$uniprotReviewed" (incelenmiş) kayıtlarla sınırla. "$uniprotDownload" (İndir) düğmesini seç; "$uniprotFormatTsv" (Biçim: TSV) ile "$uniprotGeneNames" (gen adları), "$uniprotProteinNames" (protein adları) ve "$uniprotFunction" (işlev) sütunlarını seçip indir, sonra dosyayı buraya yükle. Bu cihazda okunur; hiçbir şey gönderilmez.',
   );
   String get uniprotLoad =>
       _t('Load a UniProt TSV file', 'UniProt TSV dosyası yükle');
@@ -2065,8 +2088,8 @@ class S {
       'Bu bir tablo dosyası (XLSX) gibi görünüyor. Bunun yerine TSV biçimini indir.',
     ),
     'NOT_UNIPROT' => _t(
-      'This file has no Entry and Gene Names columns, so it is not a UniProt TSV export.',
-      'Bu dosyada Entry ve Gene Names sütunları yok; bir UniProt TSV dışa aktarımı değil.',
+      'This file has no "$uniprotEntry" and "$uniprotGeneNames" columns, so it is not a UniProt TSV export.',
+      'Bu dosyada "$uniprotEntry" (kayıt) ve "$uniprotGeneNames" (gen adları) sütunları yok; bir UniProt TSV dışa aktarımı değil.',
     ),
     'EMPTY' => _t('The file is empty.', 'Dosya boş.'),
     _ => _t('The file could not be read.', 'Dosya okunamadı.'),
@@ -2074,8 +2097,8 @@ class S {
   String get clinvarTitle =>
       _t('Compare with ClinVar', 'ClinVar ile karşılaştır');
   String get clinvarHow => _t(
-    'Download variant_summary.txt.gz from ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/ (about 400 MB) once, then load it here. It is read on this device, line by line, keeping only the variants in your DNA file.',
-    'ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/ adresinden variant_summary.txt.gz dosyasını (yaklaşık 400 MB) bir kez indir, sonra buraya yükle. Bu cihazda satır satır okunur ve yalnız DNA dosyandaki varyantlar tutulur.',
+    'Download "$clinvarSummaryGz" from ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/ (about 400 MB) once, then load it here. It is read on this device, line by line, keeping only the variants in your DNA file.',
+    'ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/ adresinden "$clinvarSummaryGz" dosyasını (ClinVar\'ın varyant özeti, yaklaşık 400 MB) bir kez indir, sonra buraya yükle. Bu cihazda satır satır okunur ve yalnız DNA dosyandaki varyantlar tutulur.',
   );
   String get clinvarLoad =>
       _t('Load the ClinVar summary file', 'ClinVar özet dosyasını yükle');
@@ -2083,12 +2106,12 @@ class S {
       _t('Reading… $n lines so far', 'Okunuyor… şimdiye dek $n satır');
   String clinvarRefusal(String code) => switch (code) {
     'NOT_CLINVAR' => _t(
-      'This does not look like ClinVar\'s variant_summary file.',
-      'Bu, ClinVar\'ın variant_summary dosyasına benzemiyor.',
+      'This does not look like ClinVar\'s "$clinvarSummaryTxt" file.',
+      'Bu, ClinVar\'ın "$clinvarSummaryTxt" (varyant özeti) dosyasına benzemiyor.',
     ),
     'GZ_HERE' => _t(
-      'This build cannot unpack .gz files. Unpack it first (to variant_summary.txt) and load that.',
-      'Bu sürüm .gz dosyalarını açamıyor. Önce dosyayı aç (variant_summary.txt) ve onu yükle.',
+      'This build cannot unpack .gz files. Unpack it first (to "$clinvarSummaryTxt") and load that.',
+      'Bu sürüm .gz dosyalarını açamıyor. Önce dosyayı aç ("$clinvarSummaryTxt" olarak) ve onu yükle.',
     ),
     _ => _t('The file could not be read.', 'Dosya okunamadı.'),
   };
@@ -2129,16 +2152,16 @@ class S {
   String get dbsnpTitle =>
       _t('Compare with a dbSNP file', 'Bir dbSNP dosyasıyla karşılaştır');
   String get dbsnpHow => _t(
-    'On ncbi.nlm.nih.gov/snp search a gene (for example GABRB3), then Send to > File > Format: Summary > Create File. Load that file here: it is read on this device and compared with your file by rsID.',
-    'ncbi.nlm.nih.gov/snp sitesinde bir gen ara (örneğin GABRB3), sonra Send to > File > Format: Summary > Create File. O dosyayı buraya yükle: bu cihazda okunur ve dosyanla rsID üzerinden karşılaştırılır.',
+    'On ncbi.nlm.nih.gov/snp search a gene (for example GABRB3), then choose "$dbsnpSendToPath". Load that file here: it is read on this device and compared with your file by rsID.',
+    'ncbi.nlm.nih.gov/snp sitesinde bir gen ara (örneğin GABRB3), sonra sırayla "$dbsnpSendToPath" (Gönder > Dosya > Biçim: Özet > Dosya oluştur) seç. O dosyayı buraya yükle: bu cihazda okunur ve dosyanla rsID üzerinden karşılaştırılır.',
   );
   String get dbsnpLoad =>
-      _t('Load a dbSNP Summary file', 'dbSNP Summary dosyası yükle');
+      _t('Load a dbSNP Summary file', 'dbSNP özet dosyası yükle');
   String dbsnpRefusal(String code) => switch (code) {
     'EMPTY' => _t('The file is empty.', 'Dosya boş.'),
     'NOT_SUMMARY' => _t(
-      'This does not look like a dbSNP Summary file. Choose Format: Summary when you create it.',
-      'Bu bir dbSNP Summary dosyasına benzemiyor. Dosyayı oluştururken Format: Summary seç.',
+      'This does not look like a dbSNP Summary file. Choose "$dbsnpSummaryFormat" when you create it.',
+      'Bu bir dbSNP özet dosyasına benzemiyor. Dosyayı oluştururken "$dbsnpSummaryFormat" (Biçim: Özet) seç.',
     ),
     _ => _t('The file could not be read.', 'Dosya okunamadı.'),
   };

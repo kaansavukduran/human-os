@@ -493,7 +493,7 @@ const EN_WORDS = new Set(('the and of to your you add save saved record records 
   + 'light dark system palette standard lock learn guide body medicines supplements nutrition activity conditions symptoms documents '
   + 'preventive vaccinations screenings check ups more menu search clear dismiss scrim').split(/\s+/));
 const EN_ALLOWED = new Set(['human', 'os', 'hba1c', 'english', 'matrix', 'axolotl', 'trans', 'vitamin', 'd']);
-// U046 follow-up: the one named exception, exact. The TR plant-chemicals
+// U046 follow-up: the named exceptions, exact. The TR plant-chemicals
 // intro quotes the USDA site's English button (the person has to find it on
 // an English-only site) and glosses it in Turkish. Only this quoted
 // substring, on this screen and in this locale, is removed before the check,
@@ -503,6 +503,26 @@ const EN_ON_TR_EXCEPTIONS = [
   { screen: 'Plant chemicals', locale: 'tr-TR', text: '"Download these results as: CSV"', reason: 'foreign site UI label, glossed' },
   // Q010: the same page with a synthetic file loaded (the intro unchanged).
   { screen: 'Plant chemicals: synthetic file', locale: 'tr-TR', text: '"Download these results as: CSV"', reason: 'foreign site UI label, glossed' },
+  // Q010 review: the same pattern on TR Genetics with a file loaded. The
+  // dbSNP, UniProt and ClinVar steps quote those English-only sites' own
+  // menu path, filter, button, format and column labels and ClinVar's file
+  // name verbatim (constants beside usdaCsvButton in lib/src/l10n/
+  // strings.dart), each glossed in Turkish; the app's own words around
+  // them are Turkish. Exact quoted strings, only those the page shows with
+  // a file loaded in a web build (ClinVar's web note names the unpacked
+  // .txt), on this screen and locale; the refusal texts are not reached by
+  // any cell and are not excepted.
+  ...[
+    ['"Send to > File > Format: Summary > Create File"', 'foreign site UI label, glossed'], // dbSNP menu path
+    ['"variant_summary.txt.gz"', 'foreign site file name, glossed'], // ClinVar
+    ['"variant_summary.txt"', 'foreign site file name, glossed'], // ClinVar, the web note
+    ['"Reviewed"', 'foreign site UI label, glossed'], // UniProt filter
+    ['"Download"', 'foreign site UI label, glossed'], // UniProt button
+    ['"Format: TSV"', 'foreign site UI label, glossed'], // UniProt format
+    ['"Gene Names"', 'foreign site UI label, glossed'], // UniProt columns
+    ['"Protein names"', 'foreign site UI label, glossed'],
+    ['"Function [CC]"', 'foreign site UI label, glossed'],
+  ].map(([text, reason]) => ({ screen: 'Genetics: synthetic file', locale: 'tr-TR', text, reason })),
 ];
 const englishIn = (label, screen = null, locale = null) => {
   for (const e of EN_ON_TR_EXCEPTIONS) if (e.screen === screen && e.locale === locale) label = label.split(e.text).join(' ');
@@ -2414,7 +2434,7 @@ const meta = {
     restore_cancel_reported: 'Today: restore from file: closing the chooser without a file shows "No file chosen. Nothing was changed." on screen within 1 s',
     not_cut_at_list_end: 'U042: every target the script scrolled to ended at least 2 px above the bottom navigation bar (in a sheet, above its pinned Save bar, U044; else the window bottom); one that stops moving at the end of its list with its bottom still under the bar is a finding (cut at list end), not in view',
     no_stacked_headings: 'Q005: no heading has another heading as the next visible text directly below it in the same column (less than 32 px between them, nothing in between)',
-    no_english_on_tr: 'Q005, tr-TR cells: no accessible label or heading seen while sweeping the screen contains an English word from a fixed list (names shared by both languages allowed; one exact exception, U046: on Plant chemicals the quoted USDA button "Download these results as: CSV", glossed in Turkish; Q010: in the synthetic-file cells the file\'s own name, header and cells, as whole tokens, shown as the file wrote them)',
+    no_english_on_tr: 'Q005, tr-TR cells: no accessible label or heading seen while sweeping the screen contains an English word from a fixed list (names shared by both languages allowed; exact exceptions, each a quoted outside-site label glossed in Turkish: U046, on Plant chemicals the USDA button "Download these results as: CSV"; Q010 review, on Genetics with a file the dbSNP menu path, the two ClinVar file names and six UniProt labels, listed in EN_ON_TR_EXCEPTIONS; Q010: in the synthetic-file cells the file\'s own name, header and cells, as whole tokens, shown as the file wrote them)',
     theme_applied: 'U045: every group without a palette: the cell\'s screenshot is read back and its most common colour is a surface, card or raised container of the expected theme, or one of them under the black 54 % modal barrier (dark by default; light in the groups that chose Light in Settings, whose chip must also read as checked), those three covering at least 25 % of the window (every 4th pixel, each channel within 3)',
     chip_checked: 'Q007 (U043) chip cells: the chip the cell selected is a semantics checkbox with aria-checked=true; U044: the cell selected it itself (it was not checked before its tap, and is after); a chip that starts checked fails',
     derived_plain_titles: 'U046: Derived titles are the plain names (EN/TR); no heading holds a machine ID',

@@ -437,6 +437,10 @@ ImportSkip? _readRow(
   Map<String, RecordKind> kindNames,
   LocalZone zone,
 ) {
+  // The kind is looked up first, so a line skipped for its date still
+  // names its kind in the page's language rather than as the file wrote
+  // it (Q011 review); the reasons keep their order: the date first.
+  row.kind = kindNames[foldImportName(row.kindText)];
   final m = _dateGrammar.firstMatch(row.date);
   if (m == null) return ImportSkip.dateFormat;
   final y = int.parse(m[1]!), mo = int.parse(m[2]!), d = int.parse(m[3]!);
@@ -462,9 +466,8 @@ ImportSkip? _readRow(
       _ => ImportSkip.dateImpossible,
     };
   }
-  final kind = kindNames[foldImportName(row.kindText)];
+  final kind = row.kind;
   if (kind == null) return ImportSkip.unknownKind;
-  row.kind = kind;
   if (row.unitText.isEmpty) return ImportSkip.unitMissing;
   final unit = kind.units
       .where((u) => u.toLowerCase() == row.unitText.toLowerCase())

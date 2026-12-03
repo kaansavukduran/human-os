@@ -691,13 +691,12 @@ const EN_ON_TR_EXCEPTIONS = [
   // The example's glucose line writes the kind by its code. Cancel goes
   // back to the same guide, so its cell has the same entries.
   ...['Import: guide', 'Import: cancel'].map((screen) => ({ screen, locale: 'tr-TR', text: 'glucose.capillary;', reason: 'kind code a file may use (the example line)' })),
-  // Q011: the synthetic file's own words, shown as the file wrote them
-  // (the Q010 pattern; exact substrings, not whole tokens, because a
-  // parent node's text runs straight on into the next line: "…csv4
-  // eklenecek"): its name, and the kind of a line skipped before its kind
-  // is read, which the preview quotes as written.
+  // Q011: the synthetic file's own name, shown as chosen (the Q010
+  // pattern; an exact substring, not a whole token, because a parent
+  // node's text runs straight on into the next line: "…csv4 eklenecek").
+  // Q011 review: a line skipped for its date now names its kind in
+  // Turkish, so the preview's quoted "Body weight" is no longer excepted.
   ...['Import: preview', 'Import: summary', 'Timeline: imported record'].map((screen) => ({ screen, locale: 'tr-TR', text: SYNTHETIC_IMPORT_NAME, reason: 'the synthetic file\'s own name, as chosen' })),
-  { screen: 'Import: preview', locale: 'tr-TR', text: '"Body weight"', reason: 'the synthetic file\'s own text, quoted as written (a line skipped before its kind is read)' },
 ];
 const englishIn = (label, screen = null, locale = null) => {
   for (const e of EN_ON_TR_EXCEPTIONS) if (e.screen === screen && e.locale === locale) label = label.split(e.text).join(' ');
@@ -2148,6 +2147,10 @@ async function runPass(root, mode) {
         x: () => null,
         col: true,
         go: async () => {
+          // Q011 review: measured afresh in this cell; a step that fails
+          // before the measure leaves no number (NOT_TESTED), never the
+          // guide cell's.
+          imp.columnsLines = null;
           await choose();
           await toTop(await pageX());
           const c = page.getByRole('button', { name: I.cancel, exact: true }).first();
@@ -2925,7 +2928,7 @@ const meta = {
     restore_cancel_reported: 'Today: restore from file: closing the chooser without a file shows "No file chosen. Nothing was changed." on screen within 1 s',
     not_cut_at_list_end: 'U042: every target the script scrolled to ended at least 2 px above the bottom navigation bar (in a sheet, above its pinned Save bar, U044; else the window bottom); one that stops moving at the end of its list with its bottom still under the bar is a finding (cut at list end), not in view',
     no_stacked_headings: 'Q005: no heading has another heading as the next visible text directly below it in the same column (less than 32 px between them, nothing in between)',
-    no_english_on_tr: 'Q005, tr-TR cells: no accessible label or heading seen while sweeping the screen contains an English word from a fixed list (names shared by both languages allowed; exact exceptions, each a quoted outside-site label glossed in Turkish: U046, on Plant chemicals the USDA button "Download these results as: CSV"; Q010 review, on Genetics with a file the dbSNP menu path, the two ClinVar file names and six UniProt labels, listed in EN_ON_TR_EXCEPTIONS; Q010: in the synthetic-file cells the file\'s own name, header and cells, as whole tokens, shown as the file wrote them)',
+    no_english_on_tr: 'Q005, tr-TR cells: no accessible label or heading seen while sweeping the screen contains an English word from a fixed list (names shared by both languages allowed; exact exceptions, each a quoted outside-site label glossed in Turkish: U046, on Plant chemicals the USDA button "Download these results as: CSV"; Q010 review, on Genetics with a file the dbSNP menu path, the two ClinVar file names and six UniProt labels, listed in EN_ON_TR_EXCEPTIONS; Q010: in the synthetic-file cells the file\'s own name, header and cells, as whole tokens, shown as the file wrote them; Q011: on the TR import guide and Cancel cells "Kod: <code>" and "Bu ad da olur: <English name>" for each importable kind and the example\'s "glucose.capillary;", and on the preview, summary and Timeline cells the synthetic file\'s name, each an exact substring)',
     theme_applied: 'U045: every group without a palette: the cell\'s screenshot is read back and its most common colour is a surface, card or raised container of the expected theme, or one of them under the black 54 % modal barrier (dark by default; light in the groups that chose Light in Settings, whose chip must also read as checked), those three covering at least 25 % of the window (every 4th pixel, each channel within 3)',
     chip_checked: 'Q007 (U043) chip cells: the chip the cell selected is a semantics checkbox with aria-checked=true; U044: the cell selected it itself (it was not checked before its tap, and is after); a chip that starts checked fails',
     derived_plain_titles: 'U046: Derived titles are the plain names (EN/TR); no heading holds a machine ID',

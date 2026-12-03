@@ -3,9 +3,49 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "I001",
+    "contract": "v0.32",
+    "run_id": "I001@v0.32",
+    "slice": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
+    "goal": "First import (G-31 slice): a person picks a small CSV of their own measurements (date, kind, value, unit as the existing canonical units), sees a whole-row preview with every row marked will add / skipped and why (unknown kind, wrong unit, bad date, empty value: missing is never zero), confirms, and the rows become records with provenance imported-from-file and the file name, through the existing storage path only; EN/TR plain guide with a tiny example, synthetic tests incl. duplicates and a 10k-row file",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "05b8125",
+    "app_revision": null,
+    "started_at": "2026-12-03T17:32:01Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os/lib/src/application",
+      "human_health_os/lib/src/features/import",
+      "human_health_os/lib/src/data/local",
+      "human_health_os/lib/src/l10n"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 1798276 5918df4 989e999 a4e42ff 6bfcd78 7ab5b66 01b3c74"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "S002"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

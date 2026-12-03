@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q011",
+    "contract": "v0.32",
+    "run_id": "Q011@v0.32",
+    "slice": "Chromium screen matrix for the new screens: measurement import (guide, preview with a synthetic file of added and skipped rows incl. date-only, summary, Timeline provenance line) at 320 1x/2x, tablet and desktop, EN/TR, three palettes; the TR Genetics with-file cells re-run after the outside-label glosses (expect no_english_on_tr PASS); by-eye sample; fix what it finds with EN/TR tests",
+    "goal": "Chromium screen matrix for the new screens: measurement import (guide, preview with a synthetic file of added and skipped rows incl. date-only, summary, Timeline provenance line) at 320 1x/2x, tablet and desktop, EN/TR, three palettes; the TR Genetics with-file cells re-run after the outside-label glosses (expect no_english_on_tr PASS); by-eye sample; fix what it finds with EN/TR tests",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "947d48b",
+    "app_revision": null,
+    "started_at": "2026-12-03T19:55:03Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os/lib/src/features/import",
+      "human_health_os/lib/src/application",
+      "tools/flutter_screen_matrix.mjs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 9f08c2d 047b5b4 7190789 0df6043 d152bc4 07fc83e"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "I001"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

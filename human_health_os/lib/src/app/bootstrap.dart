@@ -364,14 +364,20 @@ Future<StagedRestore> Function(ImportPlan, DateTime)? _importStager(
 /// How the app lock closes [repo] (G-36, D-046); null unless it is an
 /// encrypted vault, the only store with a key to drop. The single-instance
 /// lock (S002) is given up last, once nothing of this session writes.
+/// The key is zeroed and the lock given up even when closing the
+/// repository throws (U047, S002 R-5); that error still reaches the caller,
+/// after the lock is free.
 Future<void> Function()? closeVaultOf(HealthRepository repo) {
   if (repo is! LogRepository) return null;
   final sink = repo.sink;
   if (sink is! EncryptedLogSink) return null;
   return () async {
-    await repo.close();
-    sink.close();
-    await sink.lockReleased;
+    try {
+      await repo.close();
+    } finally {
+      sink.close();
+      await sink.lockReleased;
+    }
   };
 }
 

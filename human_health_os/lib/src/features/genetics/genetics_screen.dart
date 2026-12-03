@@ -16,11 +16,16 @@ import '../guide/glossary_screen.dart' show foldForSearch;
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
 import 'genome_file_picker.dart';
+import 'variant_index.dart';
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
 
-GenomeFile _parseBytes(Uint8List bytes) => parseRawGenomeBytes(bytes);
+/// Reads a file and builds its index in a background isolate (P001): the
+/// one pass over every variant happens off the UI thread, and the result
+/// comes back without a copy.
+VariantIndex _parseBytes(Uint8List bytes) =>
+    VariantIndex.of(parseRawGenomeBytes(bytes));
 
 /// What a raw DNA file contains (ladder G001): a searchable list of
 /// variants, never a meaning. The file is read on this device, kept only
@@ -30,7 +35,8 @@ class GeneticsScreen extends StatefulWidget {
 
   final AppServices services;
 
-  /// Replaces the reader (tests, so that no isolate is needed).
+  /// Replaces the reader (tests, so that no isolate is needed); the index
+  /// is then built on this thread.
   final GenomeFile Function(Uint8List bytes)? parse;
 
   @override
@@ -40,7 +46,9 @@ class GeneticsScreen extends StatefulWidget {
 class _GeneticsScreenState extends State<GeneticsScreen> {
   static const int _pageSize = 50;
 
-  GenomeFile? _file;
+  /// The loaded file with its lookups, built once per file (P001).
+  VariantIndex? _index;
+  GenomeFile? get _file => _index?.file;
   String? _name;
   bool _isSample = false;
   AnnotationPack? _pack;
@@ -70,10 +78,11 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     super.dispose();
   }
 
-  void _use(GenomeFile file, String name, {required bool sample}) {
+  void _use(VariantIndex index, String name, {required bool sample}) {
+    final file = index.file;
     final pack = sample ? parsePack(samplePackText) : null;
     setState(() {
-      _file = file;
+      _index = index;
       _name = name;
       _isSample = sample;
       _pack = pack;
@@ -144,11 +153,11 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         await _picker.release();
       }
       final parse = widget.parse;
-      final file = parse != null
-          ? parse(bytes)
+      final index = parse != null
+          ? VariantIndex.of(parse(bytes))
           : await compute(_parseBytes, bytes);
       if (mounted) {
-        _use(file, cleanPackText(picked.name, max: 120), sample: false);
+        _use(index, cleanPackText(picked.name, max: 120), sample: false);
       }
     } on GenomeFormatError catch (e) {
       // The file already loaded, if any, stays as it was.
@@ -227,8 +236,8 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
   String? _clinvarLabel;
 
   Future<void> _chooseClinVar() async {
-    final file = _file;
-    if (file == null) return;
+    final index = _index;
+    if (index == null) return;
     setState(() {
       _busy = true;
       _clinvarRefusal = null;
@@ -247,7 +256,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         final lines = bytes
             .transform(const Utf8Decoder(allowMalformed: true))
             .transform(const LineSplitter());
-        final wanted = {for (final v in file.variants) v.rsid.toLowerCase()};
+        final wanted = index.byRsid.keys.toSet();
         if (mounted) setState(() => _clinvarReadingNow = true);
         final result = await readClinVar(
           lines,
@@ -338,7 +347,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
   }
 
   void _clear() => setState(() {
-    _file = null;
+    _index = null;
     _name = null;
     _isSample = false;
     _pack = null;
@@ -355,17 +364,16 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     _page = 0;
   });
 
-  List<Variant> _filtered(GenomeFile f) {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return f.variants;
-    // "chr7", "chromosome 7" and "7" all mean chromosome 7.
-    final chr = q
-        .replaceFirst(RegExp(r'^(chromosome|chr)\s*'), '')
-        .toUpperCase();
-    return [
-      for (final v in f.variants)
-        if (v.rsid.toLowerCase().contains(q) || v.chromosome == chr) v,
-    ];
+  /// The search's rows (kept by the index per query), the page shown and
+  /// the rows on it.
+  ({List<Variant> rows, int page, int pages, List<Variant> shown}) _paging(
+    VariantIndex index,
+  ) {
+    final rows = index.rows(_query);
+    final pages = (rows.length / _pageSize).ceil().clamp(1, 1 << 30);
+    final page = _page.clamp(0, pages - 1);
+    final shown = rows.skip(page * _pageSize).take(_pageSize).toList();
+    return (rows: rows, page: page, pages: pages, shown: shown);
   }
 
   @override
@@ -373,7 +381,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     final s = S.of(context);
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final file = _file;
+    final index = _index;
+    final file = index?.file;
+    final paging = index == null ? null : _paging(index);
     return Scaffold(
       appBar: AppBar(title: Text(s.geneticsTitle)),
       // One centred reading column on a wide window, the list itself
@@ -381,12 +391,16 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       body: ReadingWidth.builder(
         builder: (context) {
           final pad = readingPadding(context, const EdgeInsets.all(16));
-          final loaded = file == null
+          final loaded = index == null || paging == null
               ? const <Widget>[]
-              : _loaded(s, text, scheme, file);
+              : _loaded(s, text, scheme, index, paging);
           return CustomScrollView(
             key: const ValueKey('screen-genetics'),
             controller: _scroll,
+            // A screen reader hears the variant rows of this page as the
+            // list's items ("1 of 50"), as it did when the page was a
+            // ListView; the other boxes carry no index (P001).
+            semanticChildCount: paging?.shown.length,
             slivers: [
               // The head, up to the line naming the file: one box, always
               // built and laid out, so [_showLoaded] can bring that line
@@ -410,6 +424,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
               SliverPadding(
                 padding: pad.copyWith(top: 0),
                 sliver: SliverList.list(
+                  addSemanticIndexes: false,
                   children: loaded.skip(_loadedHead).toList(),
                 ),
               ),
@@ -451,7 +466,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
           onPressed: _busy
               ? null
               : () => _use(
-                  parseRawGenome(sampleGenomeText),
+                  VariantIndex.of(parseRawGenome(sampleGenomeText)),
                   'sample',
                   sample: true,
                 ),
@@ -527,10 +542,15 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     ),
   );
 
-  List<Widget> _loaded(S s, TextTheme text, ColorScheme scheme, GenomeFile f) {
-    final rows = _filtered(f);
-    final pages = (rows.length / _pageSize).ceil().clamp(1, 1 << 30);
-    final page = _page.clamp(0, pages - 1);
+  List<Widget> _loaded(
+    S s,
+    TextTheme text,
+    ColorScheme scheme,
+    VariantIndex index,
+    ({List<Variant> rows, int page, int pages, List<Variant> shown}) paging,
+  ) {
+    final f = index.file;
+    final (:rows, :page, :pages, :shown) = paging;
     final from = rows.isEmpty ? 0 : page * _pageSize + 1;
     final to = (page * _pageSize + _pageSize).clamp(0, rows.length);
     String kv(String k, String v) => '$k: $v';
@@ -624,8 +644,11 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
           ),
         )
       else
-        for (final v in rows.skip(page * _pageSize).take(_pageSize))
-          _variantRow(s, text, scheme, v),
+        for (var i = 0; i < shown.length; i++)
+          IndexedSemantics(
+            index: i,
+            child: _variantRow(s, text, scheme, shown[i]),
+          ),
       const SizedBox(height: 8),
       // A Wrap, not a Row: at large text the two buttons and the range do
       // not fit side by side on a phone.
@@ -656,9 +679,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       const SizedBox(height: 24),
       ..._packSection(s, text, scheme),
       const SizedBox(height: 24),
-      ..._dbsnpSection(s, text, scheme, f),
+      ..._dbsnpSection(s, text, scheme, index.byRsid),
       const SizedBox(height: 24),
-      ..._clinvarSection(s, text, scheme, f),
+      ..._clinvarSection(s, text, scheme, index.byRsid),
       const SizedBox(height: 24),
       ..._uniprotSection(s, text, scheme),
     ];
@@ -770,11 +793,8 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     S s,
     TextTheme text,
     ColorScheme scheme,
-    GenomeFile f,
+    Map<String, Variant> byId,
   ) {
-    final byId = <String, Variant>{
-      for (final v in f.variants) v.rsid.toLowerCase(): v,
-    };
     final matches = [
       for (final d in _dbsnp)
         if (byId.containsKey(d.rsid))
@@ -857,12 +877,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     S s,
     TextTheme text,
     ColorScheme scheme,
-    GenomeFile f,
+    Map<String, Variant> byId,
   ) {
     final result = _clinvar;
-    final byId = <String, Variant>{
-      for (final v in f.variants) v.rsid.toLowerCase(): v,
-    };
     final labels = <String>{
       for (final r in result?.records ?? const <ClinVarRecord>[])
         if (r.significance.isNotEmpty) r.significance,

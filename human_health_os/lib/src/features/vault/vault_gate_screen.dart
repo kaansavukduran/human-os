@@ -229,6 +229,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     required String done,
     required String failed,
     String? wrongSecret,
+    bool takesLock = true,
   }) async {
     // One step at a time (Enter in a field while a key is derived).
     if (_busy) return;
@@ -236,7 +237,8 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       _busy = true;
       _error = null;
     });
-    await _afterPendingClose();
+    // Only a step that takes the vault's lock waits for the close.
+    if (takesLock) await _afterPendingClose();
     if (!mounted) return;
     try {
       final services = await action();
@@ -400,6 +402,10 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       s,
       done: 'session_memory_only',
       failed: 'session_memory_only_failed',
+      // A memory store takes no lock and never touches the vault file, so
+      // it need not wait for the locked session's close (P001, U047
+      // review R-5); that close finishes behind the new session.
+      takesLock: false,
     );
   }
 
@@ -912,7 +918,9 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
               padding: const EdgeInsets.all(24),
               children: [
                 ...children,
-                if (_busy) ...[
+                // "Try again" waiting for a pending close shows the same
+                // line (P001, U047 review R-4).
+                if (_busy || _checking) ...[
                   const SizedBox(height: 16),
                   const LinearProgressIndicator(),
                   const SizedBox(height: 8),

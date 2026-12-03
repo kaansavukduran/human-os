@@ -128,27 +128,51 @@ class _HumanOsAppState extends State<HumanOsApp> {
     // this process's own lock as "Open in another window".
     final closed = Completer<void>();
     try {
-      _navigator.currentState?.popUntil((r) => r.isFirst);
-      _messenger.currentState?.clearSnackBars();
+      // Each UI step stands alone: one that throws skips neither the next
+      // one nor the close below (P001, U047 review R-3).
+      _lockStep('pages', () {
+        _navigator.currentState?.popUntil((r) => r.isFirst);
+      });
+      _lockStep('snack_bars', () {
+        _messenger.currentState?.clearSnackBars();
+      });
       // Preferences were sealed with this vault's key: later changes stay
       // for this session until the next unlock adopts the vault's store.
-      _appearance.detachStore();
-      setState(() {
-        _use(null);
-        _gate = gate.withInspection(
-          const VaultInspection(VaultAccess.unlock),
-          pendingClose: closed.future,
-        );
-        _lockedNotice = true;
+      _lockStep('preferences', _appearance.detachStore);
+      _lockStep('gate', () {
+        setState(() {
+          _use(null);
+          _gate = gate.withInspection(
+            const VaultInspection(VaultAccess.unlock),
+            pendingClose: closed.future,
+          );
+          _lockedNotice = true;
+        });
       });
       await _appearance.pendingSaves;
-      await close();
-      logEvent('app_locked', fields: {'cause': cause.name});
     } catch (e) {
       logEvent('app_lock_failed', error: e);
     } finally {
-      _locking = false;
-      closed.complete();
+      // Whatever happened above, the vault is closed: the key is dropped
+      // and the single-instance lock given up.
+      try {
+        await close();
+        logEvent('app_locked', fields: {'cause': cause.name});
+      } catch (e) {
+        logEvent('app_lock_failed', error: e);
+      } finally {
+        _locking = false;
+        closed.complete();
+      }
+    }
+  }
+
+  /// One UI step of the app lock; an error is logged, never rethrown.
+  void _lockStep(String step, void Function() run) {
+    try {
+      run();
+    } catch (e) {
+      logEvent('app_lock_step_failed', error: e, fields: {'step': step});
     }
   }
 

@@ -102,6 +102,10 @@ void main() {
     'data/local/appearance_store_io.dart',
     // G004: gzip stream reader, through data/local/gzip_stream.dart.
     'data/local/gzip_stream_io.dart',
+    // S002: the vault's single-instance lock and the directory sync, used
+    // only by the two adapters above (checked below).
+    'data/local/vault_lock_io.dart',
+    'data/local/directory_sync_io.dart',
   ];
 
   test('dart:io is confined to the native storage adapters', () {
@@ -119,6 +123,19 @@ void main() {
       for (final f in dartFiles('lib'))
         if (f.readAsStringSync().contains("data_files_io.dart'") &&
             !norm(f.path).endsWith('data/local/storage_io.dart'))
+          f.path,
+    ];
+    expect(importers, isEmpty);
+  });
+
+  test('the S002 lock and directory sync are imported only by the native '
+      'storage and data-file adapters', () {
+    final importers = [
+      for (final f in dartFiles('lib'))
+        if (RegExp(r"(vault_lock_io|directory_sync_io)\.dart'")
+                .hasMatch(f.readAsStringSync()) &&
+            !norm(f.path).endsWith('data/local/storage_io.dart') &&
+            !norm(f.path).endsWith('data/backup/data_files_io.dart'))
           f.path,
     ];
     expect(importers, isEmpty);

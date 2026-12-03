@@ -5,6 +5,7 @@ library;
 import 'dart:async' show FutureOr;
 import 'dart:io';
 
+import '../local/directory_sync_io.dart';
 import '../local/vault_log.dart' show decodeLogBytes;
 import 'backup_bundle.dart';
 import 'data_files.dart';
@@ -16,8 +17,10 @@ class FileDataFiles implements DataFiles {
     this.target = const RestoreTarget.plaintext(),
     Future<void> Function(File file, String to)? rename,
     Future<void> Function(File file, String to)? copy,
+    DirectorySync directorySync = syncDirectory,
   }) : _rename = rename ?? _renameFile,
-       _copy = copy ?? _copyFile;
+       _copy = copy ?? _copyFile,
+       _syncDirectory = directorySync;
 
   static Future<void> _renameFile(File file, String to) => file.rename(to);
 
@@ -32,6 +35,9 @@ class FileDataFiles implements DataFiles {
 
   /// Copies a file (tests replace it to make a step fail).
   final Future<void> Function(File file, String to) _copy;
+
+  /// Flushes a folder after a rename in it (S002, F-3); never throws.
+  final DirectorySync _syncDirectory;
 
   final Directory dataDir;
   final File vault;
@@ -72,6 +78,7 @@ class FileDataFiles implements DataFiles {
     final tmp = File('${target.path}.${_tmpCounter++}.tmp');
     await tmp.writeAsString(text, flush: true);
     await tmp.rename(target.path);
+    await syncParentOf(target, _syncDirectory);
     return target.path;
   }
 
@@ -209,6 +216,8 @@ class FileDataFiles implements DataFiles {
         throw BackupError('RESTORE_SWITCH_FAILED', kept);
       }
     }
+    // The switch is done; the folder sync only makes it durable sooner.
+    await syncParentOf(vault, _syncDirectory);
     return RestoreOutcome(
       records: staged.manifest.recordCount,
       location: vault.path,

@@ -28,6 +28,7 @@ import '../../domain/ports/health_repository.dart' show StorageWriteRefused;
 import '../crypto/recovery_key.dart';
 import '../crypto/vault_crypto.dart';
 import 'log_repository.dart' show FirstLineReplaceable, LogSink, SizedLogStore;
+import 'vault_lock.dart' show HeldVaultLock;
 
 export 'log_repository.dart' show encryptionEnvelopeV1;
 import 'vault_log.dart'
@@ -421,12 +422,34 @@ class EncryptedLogSink implements LogSink {
   /// and refuses every later read, seal and write with `VAULT_LOCKED`.
   /// Writes nothing. A new unlock makes a new sink. Strings already
   /// decrypted cannot be wiped (G-37); the app drops every reference.
+  /// Then gives up the single-instance lock ([holdLock]); [lockReleased]
+  /// completes once it is given up.
   void close() {
     if (_closed) return;
     _closed = true;
     _pending = null;
     _dataKey.fillRange(0, _dataKey.length, 0);
+    final held = _lock;
+    _lock = null;
+    if (held != null) _released = held.release();
   }
+
+  /// The single-instance lock this sink's vault was opened under (S002).
+  HeldVaultLock? _lock;
+  Future<void> _released = Future<void>.value();
+
+  /// Keeps [held] until [close] (S002, G-40).
+  void holdLock(HeldVaultLock held) {
+    if (_closed) {
+      _released = held.release();
+      return;
+    }
+    _lock = held;
+  }
+
+  /// Completes once the lock held by this sink is given up after [close]
+  /// (at once when it holds none).
+  Future<void> get lockReleased => _released;
 
   final KeyDeriver _derive;
   EnvelopeHeader? _header;

@@ -242,10 +242,13 @@ void main() {
       final services = await gate.open(opened);
       expect(services.changePassphrase, isNotNull);
       await services.changePassphrase!(current: pass, next: next);
-      expect(
-        await (await gate.vault.unlock(next)).repository.profiles(),
-        isNotEmpty,
-      );
+      // One opening at a time (S002): close this session, as the app lock
+      // does, before the vault is unlocked again.
+      await services.closeVault!();
+      final again = await gate.vault.unlock(next);
+      expect(await again.repository.profiles(), isNotEmpty);
+      again.sink.close();
+      await again.sink.lockReleased;
       final memory = await gate.memoryOnly(StorageReason.sessionOnly);
       expect(memory.changePassphrase, isNull);
 

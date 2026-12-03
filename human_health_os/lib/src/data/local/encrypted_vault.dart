@@ -13,7 +13,9 @@
 /// - KEY_LOST (declared by the user): the vault cannot be decrypted by
 ///   anyone; it is never opened, reset or deleted. [setAside] moves it
 ///   under a new name before a new vault is created;
-/// - UNREADABLE ([VaultAccess.unreadable]): newer or damaged; untouched.
+/// - UNREADABLE ([VaultAccess.unreadable]): newer or damaged; untouched;
+/// - IN_USE ([VaultAccess.inUse], S002): another Human OS process has it
+///   open ([VaultLock]); nothing is offered but trying again.
 ///
 /// Pure Dart: the stored bytes go through a [LogSink].
 library;
@@ -26,6 +28,7 @@ import '../crypto/vault_crypto.dart';
 import 'log_repository.dart';
 import 'sealed_preferences.dart';
 import 'vault_envelope.dart';
+import 'vault_lock.dart';
 
 /// What has to happen before the vault can be used.
 enum VaultAccess {
@@ -37,6 +40,9 @@ enum VaultAccess {
 
   /// The stored file cannot be used by this app ([VaultInspection.code]).
   unreadable,
+
+  /// Another Human OS window (process) has the vault open (S002, G-40).
+  inUse,
 }
 
 class VaultInspection {
@@ -112,7 +118,14 @@ class EncryptedVault {
     this.preferencesFor,
     this.clock = const SystemClock(),
     this.ids,
+    this.lock,
   }) : newKdf = newKdf ?? KdfParams.forNewKey;
+
+  /// One process at a time (S002, G-40): taken before the vault is
+  /// created, unlocked or recovered, held while it is open, given up when
+  /// its sink closes ([EncryptedLogSink.close]) or the step fails. Null
+  /// where there is no file to lock (memory, tests).
+  final VaultLock? lock;
 
   /// Where the envelope is stored.
   final LogSink raw;
@@ -142,6 +155,9 @@ class EncryptedVault {
   /// lock held by another program, missing permissions) is unreadable
   /// with `VAULT_READ_FAILED`, so the gate can explain it.
   Future<VaultInspection> inspect() async {
+    if (await lock?.heldElsewhere() ?? false) {
+      return const VaultInspection(VaultAccess.inUse);
+    }
     final String? text;
     try {
       text = await raw.read();
@@ -171,7 +187,8 @@ class EncryptedVault {
   }
 
   /// Creates a new vault. Throws [VaultEnvelopeError] `VAULT_EXISTS` when
-  /// anything is stored already (it is never overwritten).
+  /// anything is stored already (it is never overwritten), [VaultInUse]
+  /// when another process holds the lock.
   Future<OpenedVault> create({
     required String passphrase,
     required String recoveryKey,
@@ -179,30 +196,51 @@ class EncryptedVault {
     if (!passphraseLongEnough(passphrase)) {
       throw ArgumentError('passphrase too short');
     }
-    if (detectStoredVault(await raw.read()) != StoredVaultKind.none) {
-      throw const VaultEnvelopeError('VAULT_EXISTS');
-    }
-    return _open(
-      EncryptedLogSink.forNewVault(
-        raw,
-        passphrase: passphrase,
-        recoveryKey: recoveryKey,
-        derive: derive,
-        newKdf: newKdf,
-      ),
-    );
+    return _locked((held) async {
+      if (detectStoredVault(await raw.read()) != StoredVaultKind.none) {
+        throw const VaultEnvelopeError('VAULT_EXISTS');
+      }
+      return _open(
+        EncryptedLogSink.forNewVault(
+          raw,
+          passphrase: passphrase,
+          recoveryKey: recoveryKey,
+          derive: derive,
+          newKdf: newKdf,
+        ),
+        held,
+      );
+    });
   }
 
   /// Opens the vault with its passphrase. A wrong one throws
-  /// [CryptoFailure] `NOT_AUTHENTIC` and changes nothing.
-  Future<OpenedVault> unlock(String passphrase) async => _open(
-    await EncryptedLogSink.unlock(
-      raw,
-      passphrase,
-      kind: KeyKind.passphrase,
-      derive: derive,
+  /// [CryptoFailure] `NOT_AUTHENTIC` and changes nothing; [VaultInUse]
+  /// when another process holds the lock (checked before any key is
+  /// derived).
+  Future<OpenedVault> unlock(String passphrase) => _locked(
+    (held) async => _open(
+      await EncryptedLogSink.unlock(
+        raw,
+        passphrase,
+        kind: KeyKind.passphrase,
+        derive: derive,
+      ),
+      held,
     ),
   );
+
+  /// Runs [step] holding the lock; a step that fails gives it up again.
+  Future<OpenedVault> _locked(
+    Future<OpenedVault> Function(HeldVaultLock? held) step,
+  ) async {
+    final held = await lock?.acquire();
+    try {
+      return await step(held);
+    } catch (_) {
+      await held?.release();
+      rethrow;
+    }
+  }
 
   /// Opens the vault with the recovery key and replaces the passphrase.
   /// A wrong key throws [CryptoFailure] `NOT_AUTHENTIC` and changes nothing.
@@ -213,19 +251,22 @@ class EncryptedVault {
     if (!passphraseLongEnough(newPassphrase)) {
       throw ArgumentError('passphrase too short');
     }
-    final sink = await EncryptedLogSink.unlock(
-      raw,
-      recoveryKey,
-      kind: KeyKind.recovery,
-      derive: derive,
-    );
-    // Open and parse first: a vault this app cannot use (written by a newer
-    // app, or damaged) is refused before anything is written (review
-    // finding). Opening an existing vault only reads; the sealed lines do
-    // not change, so the opened state stays valid after the new passphrase.
-    final opened = await _open(sink);
-    await sink.changePassphrase(newPassphrase, newKdf: newKdf);
-    return opened;
+    return _locked((held) async {
+      final sink = await EncryptedLogSink.unlock(
+        raw,
+        recoveryKey,
+        kind: KeyKind.recovery,
+        derive: derive,
+      );
+      // Open and parse first: a vault this app cannot use (written by a
+      // newer app, or damaged) is refused before anything is written
+      // (review finding). Opening an existing vault only reads; the sealed
+      // lines do not change, so the opened state stays valid after the new
+      // passphrase.
+      final opened = await _open(sink, held);
+      await sink.changePassphrase(newPassphrase, newKdf: newKdf);
+      return opened;
+    });
   }
 
   bool get canSetAside => setAsideStore != null;
@@ -234,7 +275,9 @@ class EncryptedVault {
   /// so a new one can be created. Returns where it was kept.
   Future<String> setAside() => setAsideStore!(clock.nowUtc());
 
-  Future<OpenedVault> _open(EncryptedLogSink sink) async {
+  Future<OpenedVault> _open(EncryptedLogSink sink, HeldVaultLock? held) async {
+    // Given up when the sink closes (the app lock, or the app closing).
+    if (held != null) sink.holdLock(held);
     final repository = LogRepository(
       sink: sink,
       durability: durability,

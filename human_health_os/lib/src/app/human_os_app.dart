@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -167,6 +169,17 @@ class _HumanOsAppState extends State<HumanOsApp> {
   @override
   void dispose() {
     _appearance.removeListener(_changed);
+    // The app goes away (S002): an open vault is closed, so its key is
+    // dropped and its single-instance lock given up for another window.
+    // The process ending drops the lock as well.
+    final close = _services?.closeVault;
+    if (close != null) {
+      unawaited(
+        close().catchError(
+          (Object e) => logEvent('app_close_failed', error: e),
+        ),
+      );
+    }
     _use(null);
     super.dispose();
   }

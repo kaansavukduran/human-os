@@ -362,7 +362,8 @@ Future<StagedRestore> Function(ImportPlan, DateTime)? _importStager(
 }
 
 /// How the app lock closes [repo] (G-36, D-046); null unless it is an
-/// encrypted vault, the only store with a key to drop.
+/// encrypted vault, the only store with a key to drop. The single-instance
+/// lock (S002) is given up last, once nothing of this session writes.
 Future<void> Function()? closeVaultOf(HealthRepository repo) {
   if (repo is! LogRepository) return null;
   final sink = repo.sink;
@@ -370,6 +371,7 @@ Future<void> Function()? closeVaultOf(HealthRepository repo) {
   return () async {
     await repo.close();
     sink.close();
+    await sink.lockReleased;
   };
 }
 

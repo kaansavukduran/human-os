@@ -15,6 +15,7 @@ import '../../data/crypto/recovery_key.dart';
 import '../../data/crypto/vault_crypto.dart' show CryptoFailure;
 import '../../data/local/encrypted_vault.dart';
 import '../../data/local/vault_envelope.dart' show VaultEnvelopeError;
+import '../../data/local/vault_lock.dart' show VaultInUse;
 import '../../data/local/vault_log.dart' show VaultFormatError;
 import '../../domain/ports/storage_status.dart';
 import '../../l10n/strings.dart';
@@ -28,6 +29,9 @@ enum _Mode {
   recover,
   keyLost,
   unreadable,
+
+  /// Open in another Human OS window (S002, G-40): only "Try again".
+  inUse,
 }
 
 /// Two different groups of a recovery key to type back (G-38), numbered
@@ -113,6 +117,14 @@ class VaultGateScreen extends StatefulWidget {
 class _VaultGateScreenState extends State<VaultGateScreen> {
   late _Mode _mode;
   String? _unreadableCode;
+
+  /// What the vault needs now: the gate's inspection, or a newer one after
+  /// "Try again" (S002).
+  late VaultAccess _access;
+
+  /// "Try again" found the vault still open elsewhere (S002).
+  bool _stillInUse = false;
+  bool _checking = false;
   bool _busy = false;
   String? _error;
   String? _keptAt;
@@ -146,13 +158,17 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   void initState() {
     super.initState();
     final i = widget.gate.inspection;
-    _mode = switch (i.access) {
-      VaultAccess.create => _Mode.create,
-      VaultAccess.unlock => _Mode.unlock,
-      VaultAccess.unreadable => _Mode.unreadable,
-    };
+    _access = i.access;
+    _mode = _modeFor(i.access);
     _unreadableCode = i.code;
   }
+
+  static _Mode _modeFor(VaultAccess access) => switch (access) {
+    VaultAccess.create => _Mode.create,
+    VaultAccess.unlock => _Mode.unlock,
+    VaultAccess.unreadable => _Mode.unreadable,
+    VaultAccess.inUse => _Mode.inUse,
+  };
 
   @override
   void dispose() {
@@ -170,6 +186,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   void _go(_Mode mode) => setState(() {
     _mode = mode;
     _error = null;
+    _stillInUse = false;
     _pass.clear();
     _confirm.clear();
     _key.clear();
@@ -258,6 +275,12 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       logEvent(failed, error: e);
       _unreadableCode = e.code;
       _mode = _Mode.unreadable;
+    } on VaultInUse catch (e) {
+      // Another window opened the vault since this gate was shown: nothing
+      // was derived or written here.
+      logEvent(failed, error: e);
+      _access = VaultAccess.inUse;
+      _go(_Mode.inUse);
     } on VaultEnvelopeError catch (e) {
       logEvent(failed, error: e);
       if (e.code == 'VAULT_EXISTS') {
@@ -286,10 +309,49 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   /// Opens the app on a vault that [wrote] has just changed.
   Future<AppServices> _openAfterWrite(OpenedVault opened, _Wrote wrote) async {
     try {
-      return await widget.gate.open(opened);
+      return await _openApp(opened);
     } catch (e) {
       throw _OpenAfterWriteFailed(e, wrote);
     }
+  }
+
+  /// Builds the app around [opened]. If that fails, the vault is closed
+  /// again: its key dropped and its single-instance lock given up (S002),
+  /// so the next try here, or another window, can open it.
+  Future<AppServices> _openApp(OpenedVault opened) async {
+    try {
+      return await widget.gate.open(opened);
+    } catch (_) {
+      opened.sink.close();
+      await opened.sink.lockReleased;
+      rethrow;
+    }
+  }
+
+  /// "Try again" on the in-use step: inspects the vault afresh (reads
+  /// only) and moves on when no other window holds it.
+  Future<void> _retryInUse() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    VaultInspection next;
+    try {
+      next = await _vault.inspect();
+    } catch (_) {
+      next = const VaultInspection(VaultAccess.unreadable, 'VAULT_READ_FAILED');
+    }
+    if (!mounted) return;
+    logEvent('vault_in_use_retry', fields: {'access': next.access.name});
+    if (next.access == VaultAccess.inUse) {
+      setState(() {
+        _checking = false;
+        _stillInUse = true;
+      });
+      return;
+    }
+    _access = next.access;
+    _unreadableCode = next.code;
+    _checking = false;
+    _go(_modeFor(next.access));
   }
 
   Future<bool> _vaultExistsNow() async {
@@ -307,8 +369,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         unreadable ? StorageReason.vaultUnreadable : StorageReason.sessionOnly,
         detail: unreadable
             ? _unreadableCode
-            : (widget.gate.inspection.access == VaultAccess.unlock &&
-                      _keptAt == null
+            : (_access == VaultAccess.unlock && _keptAt == null
                   ? 'LOCKED_VAULT_KEPT'
                   : null),
       ),
@@ -593,7 +654,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
 
   List<Widget> _unlock(S s, TextTheme text) {
     void go() => _run(
-      () async => widget.gate.open(await _vault.unlock(_pass.text)),
+      () async => _openApp(await _vault.unlock(_pass.text)),
       s,
       done: 'vault_unlocked',
       failed: 'vault_unlock_failed',
@@ -706,11 +767,49 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     ];
   }
 
-  Widget _title(String t, TextTheme text) => Padding(
+  /// Open in another window (S002, G-40). Plain words in the page's usual
+  /// colours (not an error: nothing is wrong with the data); no unlock, no
+  /// other way in, only "Try again".
+  List<Widget> _inUse(S s, TextTheme text) => [
+    _title(s.inUseTitle, text, icon: Icons.filter_none_outlined),
+    Text(
+      s.inUseBody,
+      key: const ValueKey('gate-in-use-body'),
+      style: text.bodyLarge,
+    ),
+    if (_stillInUse)
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            s.inUseStill,
+            key: const ValueKey('gate-in-use-still'),
+            style: text.bodyMedium,
+          ),
+        ),
+      )
+    else
+      const SizedBox(height: 12),
+    Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: FilledButton(
+        key: const ValueKey('gate-try-again'),
+        onPressed: _checking ? null : _retryInUse,
+        child: Text(s.tryAgain, textAlign: TextAlign.center),
+      ),
+    ),
+  ];
+
+  Widget _title(
+    String t,
+    TextTheme text, {
+    IconData icon = Icons.lock_outline,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Row(
       children: [
-        const Icon(Icons.lock_outline),
+        Icon(icon),
         const SizedBox(width: 12),
         Expanded(
           child: Semantics(
@@ -769,6 +868,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       _Mode.recover => _recover(s, text),
       _Mode.keyLost => _keyLost(s, text),
       _Mode.unreadable => _unreadable(s, text),
+      _Mode.inUse => _inUse(s, text),
     };
     return Scaffold(
       key: ValueKey('vault-gate-${_mode.name}'),

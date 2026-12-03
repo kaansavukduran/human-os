@@ -111,10 +111,15 @@ void main() {
       executablePath: '${tmp.path}/bin/human_health_os',
     );
     final vault = choice.vault!;
-    await vault.create(
+    final opened = await vault.create(
       passphrase: 'a long enough passphrase',
       recoveryKey: 'K7QM-2XRA-PLMN-B3DE-ZZ4H-QW5T-RT6Y-HJ7U',
     );
+    // The gate sets a vault aside only while it is closed; an open one
+    // holds the single-instance lock (S002) and inspects as in use.
+    expect((await vault.inspect()).access, VaultAccess.inUse);
+    opened.sink.close();
+    await opened.sink.lockReleased;
     final file = File('${tmp.path}/data/vault.hhosvault');
     final bytes = file.readAsBytesSync();
     final kept = await vault.setAside();

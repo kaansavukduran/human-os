@@ -3397,6 +3397,16 @@ class S {
     'The previous vault was kept as $path.',
     'Önceki kasa şu adla saklandı: $path.',
   );
+  String get inUseTitle =>
+      _t('Open in another window', 'Başka bir pencerede açık');
+  String get inUseBody => _t(
+    'Your data is already open in another Human OS window. Only one window can open it at a time. Close that window, then try again.',
+    'Verilerin başka bir Human OS penceresinde zaten açık. Aynı anda yalnızca bir pencere açabilir. O pencereyi kapat, sonra tekrar dene.',
+  );
+  String get inUseStill => _t(
+    'It is still open in another window. Close that window first.',
+    'Hâlâ başka bir pencerede açık. Önce o pencereyi kapat.',
+  );
   String get unreadableTitle =>
       _t('The saved vault cannot be opened', 'Kayıtlı kasa açılamıyor');
   String unreadableBody(String code) => code == 'VAULT_READ_FAILED'

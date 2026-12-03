@@ -17,20 +17,29 @@ import '../../domain/ports/health_repository.dart';
 import '../backup/data_files.dart' show RestoreTarget, fileStamp;
 import '../backup/data_files_io.dart';
 import '../crypto/vault_crypto.dart';
+import 'directory_sync_io.dart';
 import 'encrypted_vault.dart';
 import 'vault_envelope.dart' show EncryptedLogSink;
 import 'log_repository.dart';
 import 'sealed_preferences.dart';
 import 'storage_status.dart';
+import 'vault_lock_io.dart';
 import 'vault_log.dart' show decodeLogBytes;
 
 export 'storage_status.dart';
 
 class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
-  FileLogSink(this.file, {Future<void> Function(File tmp, String to)? rename})
-    : _rename = rename ?? _renameFile;
+  FileLogSink(
+    this.file, {
+    Future<void> Function(File tmp, String to)? rename,
+    DirectorySync directorySync = syncDirectory,
+  }) : _rename = rename ?? _renameFile,
+       _syncDirectory = directorySync;
 
   final File file;
+
+  /// Flushes the folder after each rename (S002, F-3); tests inject it.
+  final DirectorySync _syncDirectory;
 
   static Future<void> _renameFile(File tmp, String to) => tmp.rename(to);
 
@@ -53,6 +62,7 @@ class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
     final tmp = File('${file.path}.tmp');
     await tmp.writeAsString('$text\n', flush: true);
     await tmp.rename(file.path);
+    await syncParentOf(file, _syncDirectory);
   }
 
   /// Appends to the existing log only. A vault file that disappeared (moved
@@ -79,7 +89,9 @@ class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
   }
 
   /// Replaces line 1 and keeps every byte after the first newline exactly,
-  /// also bytes that are not valid UTF-8; temp file and rename.
+  /// also bytes that are not valid UTF-8; temp file and rename, then the
+  /// folder is synced where the platform allows it (a failed sync is not a
+  /// failed write: the rename is done).
   @override
   Future<void> replaceFirstLine(String line) async {
     final bytes = await file.readAsBytes();
@@ -91,6 +103,7 @@ class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
     final tmp = File('${file.path}.tmp');
     await tmp.writeAsBytes(out.takeBytes(), flush: true);
     await _rename(tmp, file.path);
+    await syncParentOf(file, _syncDirectory);
   }
 }
 
@@ -237,8 +250,9 @@ DataDirectory resolveDataDirectory({
 /// written through a temporary file and a rename.
 SealedAppearanceStore sealedPreferencesBeside(
   File vault,
-  EncryptedLogSink sink,
-) {
+  EncryptedLogSink sink, {
+  DirectorySync directorySync = syncDirectory,
+}) {
   final file = File('${vault.path}.prefs');
   return SealedAppearanceStore(
     sink: sink,
@@ -247,6 +261,7 @@ SealedAppearanceStore sealedPreferencesBeside(
       final tmp = File('${file.path}.tmp');
       await tmp.writeAsString(text, flush: true);
       await tmp.rename(file.path);
+      await syncParentOf(file, directorySync);
     },
   );
 }
@@ -329,9 +344,12 @@ Future<StorageChoice> createPlatformRepository(
         raw: FileLogSink(file),
         location: file.path,
         derive: deriveInIsolate,
+        // S002 (G-40, D-056): one process at a time opens this vault.
+        lock: FileVaultLock(openLockFileOf(file)),
         setAsideStore: (now) async {
           final kept = '${file.path}.locked-${fileStamp(now)}';
           await file.rename(kept);
+          await syncParentOf(file, syncDirectory);
           return kept;
         },
         filesFor: (sink) => FileDataFiles(

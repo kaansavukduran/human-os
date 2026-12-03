@@ -72,3 +72,9 @@ The review's branch was fast-forwarded from 05b8125 to 989e999 before the fixes;
 - The dev-web localStorage cost of a 10,000-line batch (F-7).
 - Behaviour when the app lock closes the vault while the preview is open, beyond the repository refusing the write (`VAULT_LOCKED`) and the screen saying nothing was saved.
 - Time zones other than UTC and the synthetic offset zones in the tests.
+
+## Follow-up
+
+- `7ab5b66` closes F-1 and F-2 by owner decision: a line with a date and no time is skipped (`ImportSkip.timeMissing`, reason in EN/TR: the file gives no time, a measurement is saved only with the time it was taken, add the time HH:MM), never saved at 12:00. The 12:00 path and `ImportRow.dateOnly` are removed; the guide's date rule and example require a time; D-057 amended, DESIGN "## I001" updated, G-31's open list names day-precision measurements (a calendar-day record kind) for files without times.
+- Mutation: restoring the 12:00 path fails 6 tests (parser, save, and the four EN/TR screen tests).
+- Gates on `7ab5b66`: `dart format` no changes; `flutter analyze` no issues; `TZ=UTC flutter test` 1766 passed, 1 skipped, 0 failed (the three I001 files: 60 passed).

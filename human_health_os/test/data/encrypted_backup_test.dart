@@ -19,6 +19,8 @@ import 'package:human_health_os/src/data/local/storage_io.dart';
 import 'package:human_health_os/src/data/local/vault_envelope.dart';
 import 'package:human_health_os/src/domain/ports/health_repository.dart';
 
+import 'sealed_text.dart';
+
 const pass = 'Mavi-Kedi 7 Ağaç Lamba!';
 const analyte = 'Açlık kan şekeri';
 final t0 = DateTime.utc(2026, 10, 7, 12);
@@ -94,9 +96,7 @@ void main() {
     expect(m['encryption'], 'hhos-vault-enc-v1');
     expect(m['record_count'], 2);
     expect(m['vault_id'], o.repository.description.vaultId);
-    for (final s in [analyte, 'mg/dL', '73,6', '92,4', pass, key]) {
-      expect(bundle, isNot(contains(s)), reason: s);
-    }
+    expectNoPlaintext(bundle, [analyte, '"mg/dL"', '73,6', '92,4', pass, key]);
   });
 
   test('staging needs the key; a wrong key is refused; the right passphrase '

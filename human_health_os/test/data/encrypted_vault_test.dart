@@ -19,6 +19,8 @@ import 'package:human_health_os/src/data/local/vault_log.dart';
 import 'package:human_health_os/src/domain/ports/health_repository.dart';
 import 'package:human_health_os/src/domain/records/health_record.dart';
 
+import 'sealed_text.dart';
+
 const pass = 'Mavi-Kedi 7 Ağaç Lamba!';
 const analyte = 'Açlık kan şekeri';
 const lab = 'Örnek Laboratuvarı';
@@ -271,7 +273,7 @@ void main() {
         input: const MeasurementInput(value: '57'),
       );
       final text = raw.text!;
-      for (final s in [
+      expectNoPlaintext(text, [
         'vital.blood_pressure',
         'vital.resting_heart_rate',
         'body.waist_circumference',
@@ -279,10 +281,8 @@ void main() {
         'systolic_text',
         'sitting, left arm',
         '84,75',
-        'mmHg',
-      ]) {
-        expect(text, isNot(contains(s)), reason: s);
-      }
+        '"mmHg"',
+      ]);
       final again = await vaultOn(raw).unlock(pass);
       expect(again.report.warnings, isEmpty);
       expect(await again.repository.records(me), hasLength(6));
@@ -293,7 +293,7 @@ void main() {
       final raw = MemoryLogSink();
       final (_, key) = await seed(vaultOn(raw));
       final text = raw.text!;
-      for (final s in [
+      expectNoPlaintext(text, [
         analyte,
         'kan şekeri',
         lab,
@@ -302,16 +302,14 @@ void main() {
         'profile.put',
         'lab.result',
         'body.weight',
-        'mg/dL',
+        '"mg/dL"',
         '73,6',
         '92,4',
         pass,
         key,
         key.replaceAll('-', ''),
         'hhos-vault-log',
-      ]) {
-        expect(text, isNot(contains(s)), reason: s);
-      }
+      ]);
       final header = jsonDecode(lines(text).first) as Map<String, Object?>;
       expect(header.keys.toSet(), {
         'format',

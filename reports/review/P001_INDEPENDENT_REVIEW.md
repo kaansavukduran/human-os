@@ -56,3 +56,13 @@ Checks before commit: `dart format` (no changes), `flutter analyze` (no issues),
 - Web builds (none run here, disk). On web, `compute` runs on the UI thread.
 - The `pages`, `snack_bars` and `gate` lock steps failing (only `detachStore` and `pendingSaves` are injected), and P-8's consequences in the real app with a sealed preference store.
 - A real second window or slow disk for the pending close.
+
+## Gate failure follow-up
+
+The P001 full-suite gate run failed one test once (1825 passed, 1 skipped, 1 failed): `i001_import_save_test.dart`, "encrypted vault imported records are sealed ...". The failure message was `Expected: false, Actual: true` with reason `128`.
+
+- Cause: a test defect, not an app defect. The leak check searched the sealed file for a bare `128` (the systolic value). A sealed file is mostly random text: a version 4 vault id (hex digits and hyphens) and base64. `128` turns up there by chance in about 1 run of 40, so the check reported a leak that was not there. No plain text was ever written. The vault, the import and the S002 lock are not involved: the test uses a memory sink and no `VaultLock`, and the import reads a fixed clock, so the time of day plays no part.
+- Reproduced: a loop of the test's own steps found `128` in 6 of 200, 4 of 200 and 9 of 400 sealed files, each time inside the vault id or a base64 field.
+- Fix: a shared helper `test/data/sealed_text.dart` (`expectNoPlaintext`) refuses a needle short enough to match random base64 or id text by chance (fewer than 7 characters, all from that alphabet). The I001 needles are now written as the plain record writes them (`"128"`, `128.0`, `"mg/dL"`, `"imported"`). A positive control checks that a development log of the same import holds every needle. The same latent problem, at lower odds, is fixed for `mmHg` and `mg/dL` in `encrypted_vault_test.dart` and `encrypted_backup_test.dart`.
+- Regression: `test/data/p001_sealed_leak_check_test.dart` pins this down without chance. It uses sealed lines that held `128`, checks that short needles are refused and that a real leak is still caught.
+- Checks: `dart format` (no changes), `flutter analyze` (no issues), `TZ=UTC flutter test` twice in a row: 1831 passed, 1 skipped, 0 failed each time. The new needle set gave 0 false hits in 400 sealed files where the old check gave 9.

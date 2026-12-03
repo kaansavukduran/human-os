@@ -16,6 +16,7 @@ import 'package:human_health_os/src/domain/records/health_record.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'encrypted_vault_test.dart' show cheap, pass;
+import 'sealed_text.dart';
 
 final names = importKindNames([
   for (final lang in AppLang.values)
@@ -351,19 +352,38 @@ void main() {
         fileName: 'ozel-olcumler.csv',
       );
       expect(out.added, 4);
-      final stored = raw.text!;
-      for (final plain in [
+      // Each needle as the plain record writes it: a bare `128` or `mg/dL`
+      // also turns up in random base64 or the vault id (P001 gate failure).
+      final needles = [
         'ozel-olcumler',
-        'imported',
+        '"imported"',
         'body.weight',
         'glucose',
-        'mg/dL',
+        '"mg/dL"',
         '72,4',
-        '128',
+        '"128"',
+        '128.0',
         measurementsCsvFormat,
-      ]) {
-        expect(stored.contains(plain), isFalse, reason: plain);
+      ];
+      // The needles are real: a development log of the same import holds
+      // every one of them.
+      final plainSink = MemoryLogSink();
+      final (plainSvc, plainMe) = await service(
+        LogRepository(
+          sink: plainSink,
+          durability: StorageDurability.localFile,
+          location: 'dev',
+        ),
+      );
+      await plainSvc.saveMeasurementImport(
+        profileId: plainMe,
+        preview: await preview(plainSvc, plainMe),
+        fileName: 'ozel-olcumler.csv',
+      );
+      for (final n in needles) {
+        expect(plainSink.text, contains(n), reason: n);
       }
+      expectNoPlaintext(raw.text!, needles);
       final again = await vaultOn(raw).unlock(pass);
       expect(again.report.warnings, isEmpty);
       final records = await again.repository.records(me);

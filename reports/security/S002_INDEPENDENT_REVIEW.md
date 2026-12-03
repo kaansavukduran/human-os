@@ -141,3 +141,20 @@ Checks: `dart format`: no changes. `flutter analyze`: no issues. Full `TZ=UTC fl
 - Network file systems (NFS, SMB) and their lock behaviour.
 - A screen reader, and the screen matrix.
 - A real second Human OS window. The cross-process tests use a second Dart process with the same `FileVaultLock` class, not the app.
+
+## Integration gate follow-up
+
+The Linux integration gate (`flutter test integration_test -d linux`) failed 3 of 13 tests in `integration_test/heartbeat_test.dart` after S002. The test side was wrong; the app behaved as designed. Each test simulated a relaunch inside one process but skipped what a real exit does (the vault closes and the process ends, which gives up the lock):
+
+- F006 production gate: the file listing expected only `vault.hhosvault` and `vault.hhosvault.prefs`. S002 adds the empty lock file `vault.hhosvault.open-lock` (DESIGN S002 row 1). The listing now includes it, and a new check asserts the file is 0 bytes (nothing is written into it). The relaunch now waits until the closed app has given up the lock before it starts again.
+- F006 recovery and key loss: the session from `create`, and later the one from `recover`, were never closed. So the unlock with the old passphrase was refused as `VaultInUse` before any key was derived, instead of `CryptoFailure`. The test now closes each session through the app's own `closeVaultOf` before the folder moves and before the old passphrase is tried. New checks: the lock is free after the refused unlock (the failure path gives it up) and after the set-aside.
+- F007 production: the first session was opened directly and never closed, so the relaunched gate showed "Open in another window", with no passphrase field. The test now calls the session's `closeVault` (the app lock's close) and checks the lock is free before the relaunch.
+- F005-S3 passed, but its three relaunches relied on the app's unawaited close on dispose winning a race. They now use the same `exitApp` helper: dispose the app, then wait (bounded, 10 s) for the release.
+
+No assertion was removed or loosened. Real files, a real relaunch through `startApp`, and the no-plaintext checks stay as they were.
+
+Observations, not changed (no person is trapped):
+- After the app lock, the gate shows Unlock at once, and the vault closes right after, once any write in flight finishes. An unlock sent inside that short window would meet this process's own lock and show the in-use step. "Try again" then opens the vault. A later slice could make the gate wait for the pending close.
+- The in-process register is keyed by path. A vault folder renamed while this process holds it is not recognised under its new path. A second opening in the same process could then succeed, because POSIX locks belong to the process. Across processes the OS lock still refuses it. The app opens one vault at a fixed path per process, so this path is only reachable from tests.
+
+Checks: integration gate 13 of 13 passed (two runs); `dart format`: no changes; `flutter analyze`: no issues; full `TZ=UTC flutter test`: 1706 passed, 1 skipped, 0 failed.

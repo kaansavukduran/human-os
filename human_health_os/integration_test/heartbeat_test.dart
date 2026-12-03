@@ -18,6 +18,7 @@ import 'package:human_health_os/src/data/crypto/vault_crypto.dart';
 import 'package:human_health_os/src/data/local/encrypted_vault.dart';
 import 'package:human_health_os/src/data/local/log_repository.dart';
 import 'package:human_health_os/src/data/local/storage_io.dart';
+import 'package:human_health_os/src/data/local/vault_lock_io.dart';
 import 'package:human_health_os/src/data/local/vault_log.dart';
 import 'package:human_health_os/src/domain/ports/health_repository.dart';
 import 'package:human_health_os/src/domain/records/health_record.dart';
@@ -56,6 +57,23 @@ Future<void> waitFor(
     await tester.pump(const Duration(milliseconds: 100));
   }
   await tester.pumpAndSettle();
+}
+
+/// The app closes, as a real exit does: the app widget goes away, which
+/// closes the open vault and gives up its single-instance lock (S002,
+/// D-056). A real exit also ends the process, which drops the lock at
+/// once; here the process lives on, so wait for the release the app
+/// started (it runs after a write in flight) before the next "launch".
+Future<void> exitApp(WidgetTester tester, File vault) async {
+  await tester.pumpWidget(const SizedBox());
+  final lock = openLockFileOf(vault);
+  final end = DateTime.now().add(const Duration(seconds: 10));
+  while (FileVaultLock.heldHere(lock)) {
+    if (DateTime.now().isAfter(end)) {
+      throw StateError('the closed app still holds ${lock.path}');
+    }
+    await tester.pump(const Duration(milliseconds: 20));
+  }
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
@@ -674,11 +692,17 @@ void main() {
     final file = File('${data.path}/vault.hhosvault');
     expect(
       data.listSync().map((e) => e.path.split('/').last).toList()..sort(),
-      ['vault.hhosvault', 'vault.hhosvault.prefs'],
+      ['vault.hhosvault', 'vault.hhosvault.open-lock', 'vault.hhosvault.prefs'],
       reason:
-          'only the encrypted vault and its sealed display preferences '
-          '(U018), no plaintext log or copy',
+          'only the encrypted vault, its sealed display preferences (U018) '
+          'and its single-instance lock file (S002), no plaintext log or copy',
     );
+    expect(
+      File('${data.path}/vault.hhosvault.open-lock').lengthSync(),
+      0,
+      reason: 'nothing is ever written into the lock file (S002)',
+    );
+    expect(FileVaultLock.heldHere(openLockFileOf(file)), isTrue);
     final prefs = File('${data.path}/vault.hhosvault.prefs').readAsStringSync();
     for (final s in ['language', 'theme', 'font', pass, key]) {
       expect(prefs, isNot(contains(s)), reason: 'sealed: $s');
@@ -701,7 +725,7 @@ void main() {
       containsPair('memory_kib', 19456),
     );
 
-    await tester.pumpWidget(const SizedBox());
+    await exitApp(tester, file);
     await launch(); // relaunch
     expect(find.byKey(const ValueKey('vault-gate-unlock')), findsOneWidget);
     await tester.enterText(
@@ -746,6 +770,15 @@ void main() {
     final me = (await svc.ensureSelfProfile()).id;
     await svc.recordWeightKg(profileId: me, input: '70');
     final vaultId = created.repository.description.vaultId;
+    // The app closes before its folder moves, as a real exit does: the
+    // vault is closed and its single-instance lock given up (S002).
+    await closeVaultOf(created.repository)!();
+    expect(
+      FileVaultLock.heldHere(
+        File('${app.path}/UserData/vault.hhosvault.open-lock'),
+      ),
+      isFalse,
+    );
 
     // The folder moves to another place (another USB port, another PC).
     Directory('${root.path}/Moved').createSync();
@@ -757,9 +790,20 @@ void main() {
     );
     expect(recovered.repository.description.vaultId, vaultId);
     expect((await recovered.repository.records(me)).length, 1);
+    // That session ends (a relaunch) before the old passphrase is tried.
+    await closeVaultOf(recovered.repository)!();
+    final movedLock = File(
+      '${movedApp.path}/UserData/vault.hhosvault.open-lock',
+    );
+    expect(FileVaultLock.heldHere(movedLock), isFalse);
     await expectLater(
       moved.unlock('first long passphrase'),
       throwsA(isA<CryptoFailure>()),
+    );
+    expect(
+      FileVaultLock.heldHere(movedLock),
+      isFalse,
+      reason: 'a refused unlock gives the lock up again',
     );
 
     // Both secrets lost: the vault is kept aside, never deleted.
@@ -768,6 +812,7 @@ void main() {
     final kept = await moved.setAside();
     expect(File(kept).readAsBytesSync(), bytes);
     expect(file.existsSync(), isFalse);
+    expect(FileVaultLock.heldHere(movedLock), isFalse);
     expect((await moved.inspect()).access, VaultAccess.create);
     root.deleteSync(recursive: true);
   });
@@ -1053,7 +1098,11 @@ void main() {
       ]),
     );
 
-    // Relaunch: the gate first, then the same readings.
+    // The first session ends as a real exit does: the vault is closed and
+    // its single-instance lock given up (S002). Then relaunch: the gate
+    // first, then the same readings.
+    await s1.closeVault!();
+    expect(FileVaultLock.heldHere(openLockFileOf(file)), isFalse);
     final startup = await startApp(prod, HostPlatform.linux, env: env);
     expect(startup.gate, isNotNull);
     await tester.pumpWidget(HumanOsApp.start(startup, appearance: english()));
@@ -1210,7 +1259,7 @@ void main() {
     );
 
     // 4. Relaunch the real start path, unlock, see the records.
-    await tester.pumpWidget(const SizedBox());
+    await exitApp(tester, file);
     final startup = await startApp(prod, HostPlatform.linux, env: encEnv);
     expect(startup.gate, isNotNull);
     await tester.pumpWidget(HumanOsApp.start(startup, appearance: english()));
@@ -1247,7 +1296,7 @@ void main() {
 
     // 6. Unlock through a gate whose chooser hands over the second file,
     // bring it in through the screens.
-    await tester.pumpWidget(const SizedBox());
+    await exitApp(tester, file);
     final picker2 = SystemBackupFilePicker(
       choose: (_) async => _RealFile(File(backup2)),
     );
@@ -1324,7 +1373,7 @@ void main() {
     expect(File(backup2).readAsStringSync(), backup2Bytes);
 
     // 8. Relaunch, unlock: the union, each record byte for byte.
-    await tester.pumpWidget(const SizedBox());
+    await exitApp(tester, file);
     final startup2 = await startApp(prod, HostPlatform.linux, env: encEnv);
     await tester.pumpWidget(HumanOsApp.start(startup2, appearance: english()));
     await tester.pumpAndSettle();

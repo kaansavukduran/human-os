@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-03 · Q011@v0.32 closed (import screen matrix 82 cells PASS, whole words on the import page, TR kind names on skipped lines, TR Genetics glosses verified in Chromium); 14 gates PASS (EV-*-F007-1776…1789). I001, S002 and S001 closed before it.
+- CONFIRMED · 2026-12-03 · U047@v0.32 closed (vault close in finally, gate waits for a pending close, whole import file name, Genetics without a top frame and lazy below its top); 14 gates PASS (EV-*-F007-1790…1803). Q011, I001, S002 and S001 closed before it.
 
 ## Next step
-- PLANNED · U047@v0.32: small open points (vault gate waits for a pending close, close in try/finally, whole import file name, Genetics one-frame jump).
+- PLANNED · P001@v0.32: Genetics lookup maps built once per file, app lock close in try/finally, busy line on Try again, list size for screen readers.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

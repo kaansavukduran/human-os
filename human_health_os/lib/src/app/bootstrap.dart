@@ -102,6 +102,7 @@ Future<AppStartup> startApp(
         files: opened.files,
         derive: choice.derive,
         preferences: opened.preferences,
+        changePassphrase: opened.changePassphrase,
       ),
       memoryOnly: (reason, {detail}) async {
         final repo = inMemoryRepository();
@@ -196,6 +197,7 @@ Future<AppServices> servicesFor(
   KeyDeriver derive = deriveInline,
   SealedAppearanceStore? preferences,
   Clock clock = const SystemClock(),
+  PassphraseChanger? changePassphrase,
 }) async {
   final heartbeat = HeartbeatService(repo, clock: clock);
   final self = await heartbeat.ensureSelfProfile();
@@ -308,6 +310,10 @@ Future<AppServices> servicesFor(
     closeVault: closeVaultOf(repo),
     planDevelopmentImport: _importPlanner(repo, files),
     stageDevelopmentImport: _importStager(repo, files, config),
+    // Only for the encrypted vault this repository writes through.
+    changePassphrase: repo is LogRepository && repo.sink is EncryptedLogSink
+        ? changePassphrase
+        : null,
   );
 }
 

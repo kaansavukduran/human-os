@@ -9,6 +9,7 @@ import '../config/app_config.dart';
 import '../data/backup/backup_bundle.dart' show StagedRestore;
 import '../data/backup/data_files.dart';
 import '../data/backup/dev_import.dart' show ImportPlan, StagedImport;
+import '../data/local/encrypted_vault.dart' show PassphraseChanger;
 import '../data/local/vault_envelope.dart' show KeyDeriver, deriveInline;
 import '../core/capabilities.dart';
 import '../domain/ports/health_repository.dart';
@@ -47,6 +48,7 @@ class AppServices {
     this.closeVault,
     this.planDevelopmentImport,
     this.stageDevelopmentImport,
+    this.changePassphrase,
   });
 
   final AppConfig config;
@@ -147,4 +149,11 @@ class AppServices {
   /// can replace (development builds, memory-only sessions, the browser).
   final Future<StagedRestore> Function(ImportPlan plan, DateTime now)?
   stageDevelopmentImport;
+
+  /// Changes the passphrase of the open encrypted vault (S001, G-33 first
+  /// slice). Null wherever no encrypted vault is open: development builds
+  /// (a plaintext log), memory-only sessions and non-development web
+  /// builds (memory only, G-32). Settings shows "Change passphrase" only
+  /// when it is set.
+  final PassphraseChanger? changePassphrase;
 }

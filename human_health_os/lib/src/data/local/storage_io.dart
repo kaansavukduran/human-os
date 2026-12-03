@@ -27,9 +27,17 @@ import 'vault_log.dart' show decodeLogBytes;
 export 'storage_status.dart';
 
 class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
-  FileLogSink(this.file);
+  FileLogSink(this.file, {Future<void> Function(File tmp, String to)? rename})
+    : _rename = rename ?? _renameFile;
 
   final File file;
+
+  static Future<void> _renameFile(File tmp, String to) => tmp.rename(to);
+
+  /// Moves the temp file over the vault in one step (POSIX rename(2); on
+  /// Windows Dart's rename replaces an existing file). Tests replace it to
+  /// simulate a crash before the move.
+  final Future<void> Function(File tmp, String to) _rename;
 
   @override
   Future<String?> read() async =>
@@ -82,7 +90,7 @@ class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
     if (cut >= 0) out.add(Uint8List.sublistView(bytes, cut + 1));
     final tmp = File('${file.path}.tmp');
     await tmp.writeAsBytes(out.takeBytes(), flush: true);
-    await tmp.rename(file.path);
+    await _rename(tmp, file.path);
   }
 }
 

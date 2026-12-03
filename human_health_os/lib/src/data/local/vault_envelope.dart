@@ -659,6 +659,79 @@ class EncryptedLogSink implements LogSink {
       kdf: newKdf(),
     );
     final updated = header.withSlot(slot);
+    await _writeHeader(updated);
+    _header = updated;
+    _size = await _storedSize();
+  }
+
+  /// Changes the passphrase of this open vault (S001, G-33 first slice):
+  /// [current] must open the passphrase slot stored in the file now and
+  /// give this session's data key; then the same data key is wrapped under
+  /// [next] in that slot. The recovery slot and every sealed line stay byte
+  /// for byte. Records are not re-encrypted (no key rotation), so copies
+  /// and backups made earlier still open with the old passphrase.
+  ///
+  /// Throws [CryptoFailure] `NOT_AUTHENTIC` when [current] is wrong,
+  /// [VaultEnvelopeError] `NO_SUCH_KEY` when the file has no passphrase
+  /// slot, [StorageWriteRefused] `VAULT_CHANGED` / `VAULT_MISSING` when the
+  /// stored file is no longer this vault, or `VAULT_LOCKED` after [close];
+  /// in each of these cases nothing is written. Line 1 is replaced in one
+  /// atomic step (temp file and rename): a crash leaves a file that opens
+  /// with [current] or with [next], never neither.
+  Future<void> replacePassphrase({
+    required String current,
+    required String next,
+    required KdfParams Function() newKdf,
+  }) async {
+    if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
+    final text = await raw.read();
+    if (text == null || text.trim().isEmpty) {
+      throw const StorageWriteRefused('VAULT_MISSING');
+    }
+    final EnvelopeHeader stored;
+    try {
+      stored = EnvelopeHeader.parse(_firstLine(text));
+    } on Object {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    if (stored.vaultId != vaultId) {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    final slot = stored.slot(KeyKind.passphrase);
+    if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
+    final opened = await slot.unwrap(current, vaultId, _derive);
+    try {
+      // The stored slot must hold this session's key: a slot from another
+      // key is never replaced by one wrapping this key.
+      if (!_sameBytes(opened, _key)) {
+        throw const StorageWriteRefused('VAULT_CHANGED');
+      }
+    } finally {
+      opened.fillRange(0, opened.length, 0);
+    }
+    final replacement = await KeySlot.wrap(
+      KeyKind.passphrase,
+      next,
+      _key,
+      vaultId,
+      derive: _derive,
+      kdf: newKdf(),
+    );
+    // The slots as stored now: the recovery slot is kept as it is.
+    final updated = stored.withSlot(replacement);
+    try {
+      await _writeHeader(updated);
+      _header = updated;
+    } finally {
+      // Whatever happened, the next append reads the file again (its size
+      // and next sequence number) before it numbers a line.
+      _stale = true;
+    }
+  }
+
+  /// Writes [updated] as line 1 in one atomic step where the store allows
+  /// it; every byte after line 1 is kept.
+  Future<void> _writeHeader(EnvelopeHeader updated) async {
     final store = raw;
     if (store is FirstLineReplaceable) {
       // Byte for byte after line 1: a damaged line keeps its exact bytes
@@ -673,7 +746,15 @@ class EncryptedLogSink implements LogSink {
         rest.isEmpty ? updated.encode() : '${updated.encode()}\n$rest',
       );
     }
-    _header = updated;
-    _size = await _storedSize();
   }
+}
+
+/// Compares two keys in a time that does not depend on where they differ.
+bool _sameBytes(Uint8List a, Uint8List b) {
+  if (a.length != b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff == 0;
 }

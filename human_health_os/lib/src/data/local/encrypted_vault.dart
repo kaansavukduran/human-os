@@ -19,6 +19,7 @@
 library;
 
 import '../../core/ids.dart';
+import '../../domain/errors.dart';
 import '../../domain/ports/health_repository.dart';
 import '../backup/data_files.dart';
 import '../crypto/vault_crypto.dart';
@@ -55,6 +56,7 @@ class OpenedVault {
     required this.sink,
     this.files,
     this.preferences,
+    this.changePassphrase,
   });
 
   final LogRepository repository;
@@ -66,6 +68,30 @@ class OpenedVault {
 
   /// Display preferences sealed beside the vault; null when none can be kept.
   final SealedAppearanceStore? preferences;
+
+  /// Changes the passphrase while the vault is open (S001); see
+  /// [EncryptedVault.changePassphraseOf].
+  final PassphraseChanger? changePassphrase;
+}
+
+/// Changes the passphrase of an open vault: [current] is checked against
+/// the stored passphrase slot, then [next] replaces it.
+typedef PassphraseChanger = Future<void> Function({
+  required String current,
+  required String next,
+});
+
+/// A new passphrase refused before any key is derived or anything written.
+class PassphraseChangeRefused implements Exception, CodedError {
+  const PassphraseChangeRefused(this.code);
+
+  /// `PASSPHRASE_TOO_SHORT` (the rule of first setup and recovery) ·
+  /// `PASSPHRASE_UNCHANGED` (the new one is the current one).
+  @override
+  final String code;
+
+  @override
+  String toString() => 'PassphraseChangeRefused($code)';
 }
 
 /// Minimum passphrase length in characters (Unicode code points). No
@@ -224,6 +250,31 @@ class EncryptedVault {
       sink: sink,
       files: filesFor?.call(sink),
       preferences: preferencesFor?.call(sink),
+      changePassphrase: changePassphraseOf(repository, sink),
     );
   }
+
+  /// How the passphrase of the open vault ([repository] over [sink]) is
+  /// changed (S001, G-33 first slice). The new passphrase follows the rule
+  /// of first setup and recovery ([passphraseLongEnough]) and must differ
+  /// from [current]; the change runs after the record writes in flight and
+  /// before later ones, and is refused once the session stopped writing
+  /// (a restore replaced the file, or the app lock closed the vault).
+  /// Only line 1 changes: the data key, the recovery slot and every sealed
+  /// line stay as they are (no key rotation).
+  PassphraseChanger changePassphraseOf(
+    LogRepository repository,
+    EncryptedLogSink sink,
+  ) => ({required String current, required String next}) async {
+    if (!passphraseLongEnough(next)) {
+      throw const PassphraseChangeRefused('PASSPHRASE_TOO_SHORT');
+    }
+    if (next == current) {
+      throw const PassphraseChangeRefused('PASSPHRASE_UNCHANGED');
+    }
+    await repository.exclusive(
+      () =>
+          sink.replacePassphrase(current: current, next: next, newKdf: newKdf),
+    );
+  };
 }

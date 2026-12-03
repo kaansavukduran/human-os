@@ -138,6 +138,18 @@ class LogRepository implements HealthRepository {
     _state = null;
   }
 
+  /// Runs [task], a change to the store outside the log itself (S001: a
+  /// new passphrase slot on line 1), after the writes already in flight
+  /// and before any later one, so no append lands while it rewrites the
+  /// file. Refused with the lock's code once this session stopped writing
+  /// ([lock], [lockAndDrain], [close]). A vault opened read-only (through
+  /// a migration) still allows it: its log is not touched.
+  Future<void> exclusive(Future<void> Function() task) => _serial(() async {
+    final locked = _lockedCode;
+    if (locked != null) throw StorageWriteRefused(locked);
+    await task();
+  });
+
   void _checkWritable() {
     final locked = _lockedCode;
     if (locked != null) throw StorageWriteRefused(locked);

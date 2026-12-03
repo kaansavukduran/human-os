@@ -1,9 +1,9 @@
 {
-  "ran_at": "2026-12-03T12:13:25.689Z",
-  "git_head": "20a74fe74ed216c88eee930060d371493c3c1cdd",
+  "ran_at": "2026-12-03T13:54:10.000Z",
+  "git_head": "4a8881534c3022fd0036f7193a847e9e4f0c7b0a",
   "working_tree_dirty": false,
   "build": "/home/user/claudereponewscience/human_health_os/build/web",
-  "main_dart_js_sha256": "7f36ba54b02854d614a06ed8ee0799b7840ed0574e600db0b51aef917f01e7bd",
+  "main_dart_js_sha256": "30db264fb64be5315a397e379765f26f50ba5b41594ddeef404439ab581b346b",
   "browser": "chromium 153.0.8010.12",
   "runs": [
     {
@@ -220,7 +220,7 @@
     {
       "name": "desktop-en: backup downloads with a matching checksum",
       "status": "PASS",
-      "detail": "human-os-backup-404e91e9-20261203T121024Z.hhosbackup.json"
+      "detail": "human-os-backup-d617f1ed-20261203T135109Z.hhosbackup.json"
     },
     {
       "name": "desktop-en: backup holds the saved weight and lab result",
@@ -565,7 +565,7 @@
     {
       "name": "phone-en: backup downloads with a matching checksum",
       "status": "PASS",
-      "detail": "human-os-backup-28dab06c-20261203T121253Z.hhosbackup.json"
+      "detail": "human-os-backup-2c88e0cf-20261203T135337Z.hhosbackup.json"
     },
     {
       "name": "phone-en: backup holds the saved weight and lab result",

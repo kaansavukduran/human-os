@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-03 · Q010@v0.32 closed (full screen matrix 492 cells, loaded-file line in view, whole variant calls and rsIDs, TR Genetics outside-site labels quoted and glossed); 14 gates PASS (EV-*-F007-1720…1733). U046 closed before it.
+- CONFIRMED · 2026-12-03 · S001@v0.32 closed (passphrase change while the encrypted vault is open, same data key rewrapped, recovery slot unchanged, wrapping key zeroed; G-33 PARTIAL); 14 gates PASS (EV-*-F007-1734…1747). Q010 closed before it.
 
 ## Next step
-- PLANNED · S001@v0.32: passphrase change while unlocked (G-33 first slice; older copies and backups still open with the old passphrase).
+- PLANNED · S002@v0.32: single-instance vault lock on desktop (G-40) and directory sync after the line-1 rename.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

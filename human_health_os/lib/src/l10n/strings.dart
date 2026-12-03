@@ -2821,11 +2821,11 @@ class S {
         '“CSV UTF-8” diye geçer). Boş satırlar yok sayılır.',
   );
   String fileImportLimitRule(int rows) => _t(
-    'Up to ${_count(rows)} lines and 2 MB per file. Lines after the '
+    'Up to ${_count(rows)} lines and 2\u00A0MB per file. Lines after the '
         '${_count(rows)}th are not read: split a larger file and import the '
         'parts one after another. A line that is already saved is skipped, '
         'so importing a file twice never adds a measurement twice.',
-    'Bir dosyada en çok ${_count(rows)} satır ve 2 MB. ${_count(rows)}. '
+    'Bir dosyada en çok ${_count(rows)} satır ve 2\u00A0MB. ${_count(rows)}. '
         'satırdan sonrası okunmaz: büyük bir dosyayı böl ve parçaları '
         'sırayla içe aktar. Zaten kayıtlı bir satır atlanır; bu yüzden bir '
         'dosyayı iki kez içe aktarmak hiçbir ölçümü iki kez eklemez.',
@@ -2851,12 +2851,19 @@ class S {
   );
   String get fileImportKindsTitle =>
       _t('Kinds and units it accepts', 'Kabul edilen türler ve birimler');
-  String fileImportKindDetails(String code, List<String> units) => _t(
-    'Code: $code · Unit: ${units.join(' or ')}'
-        '${units.length > 1 ? ' (as your meter shows it)' : ''}',
-    'Kod: $code · Birim: ${units.join(' ya da ')}'
-        '${units.length > 1 ? ' (ölçüm cihazının gösterdiği gibi)' : ''}',
-  );
+
+  /// Q011: a unit is never broken at its slash ("breaths/min"), and the
+  /// "·" between the code and the unit stays at the end of the code's line.
+  String fileImportKindDetails(String code, List<String> units) {
+    final u = [for (final unit in units) unit.replaceAll('/', '/\u2060')];
+    return _t(
+      'Code: $code\u00A0· Unit: ${u.join(' or ')}'
+          '${units.length > 1 ? ' (as your meter shows it)' : ''}',
+      'Kod: $code\u00A0· Birim: ${u.join(' ya da ')}'
+          '${units.length > 1 ? ' (ölçüm cihazının gösterdiği gibi)' : ''}',
+    );
+  }
+
   String fileImportKindOtherName(String name) =>
       _t('Also accepted: $name', 'Bu ad da olur: $name');
   String get fileImportReading => _t('Reading the file…', 'Dosya okunuyor…');
@@ -2871,9 +2878,9 @@ class S {
   );
   String fileImportFileRefused(String code, String? detail) => switch (code) {
     'IMPORT_FILE_TOO_LARGE' => _t(
-      'This file is larger than 2 MB. Split it into smaller files. '
+      'This file is larger than 2\u00A0MB. Split it into smaller files. '
           'Nothing was saved.',
-      'Bu dosya 2 MB\'tan büyük. Daha küçük dosyalara böl. Hiçbir şey '
+      'Bu dosya 2\u00A0MB\'tan büyük. Daha küçük dosyalara böl. Hiçbir şey '
           'kaydedilmedi.',
     ),
     'BACKUP_UNREADABLE' => _t(

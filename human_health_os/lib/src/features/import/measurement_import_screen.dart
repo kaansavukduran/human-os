@@ -16,6 +16,7 @@ import '../../domain/records/health_record.dart';
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 import '../../presentation/widgets/wrapping_title_bar.dart';
 import '../today/backup_file_picker.dart';
 
@@ -312,9 +313,14 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
           border: Border.all(color: scheme.outlineVariant),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(
-          // A line never breaks inside a date (U045).
-          unbrokenId(s.fileImportExample),
+        // A line never breaks inside a date (U045) and, at a large text
+        // size, breaks after a separator, never inside a word; a part
+        // wider than the box draws the example just small enough (Q011).
+        child: WholeWordText(
+          importExampleShown(
+            s.fileImportExample,
+            s.lang == AppLang.tr ? ';' : ',',
+          ),
           style: t.bodyMedium?.copyWith(height: 1.6),
         ),
       ),
@@ -477,7 +483,9 @@ class _KindLine extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(s.recordKind(kind), style: t.titleSmall),
-            Text(s.fileImportKindDetails(kind.code, kind.units)),
+            // A code is never broken inside (Q011): drawn just small
+            // enough when it is wider than the line.
+            WholeWordText(s.fileImportKindDetails(kind.code, kind.units)),
             Text(
               s.fileImportKindOtherName(other.recordKind(kind)),
               style: t.bodySmall,
@@ -511,7 +519,8 @@ class _RowTile extends StatelessWidget {
             kind == null
                 ? '"${importShownText(row.kindText)}"'
                 : s.recordKind(kind),
-            importShownText('${row.value} ${row.unitText}'.trim()),
+            // A value and its unit stay on one line (Q011).
+            importShownText('${row.value}\u00A0${row.unitText}'.trim()),
           ].where((p) => p.isNotEmpty).join(' · ');
     final status = row.willBeAdded
         ? s.fileImportWillAdd
@@ -552,6 +561,13 @@ class _RowTile extends StatelessWidget {
     );
   }
 }
+
+/// The guide's example as shown (Q011): word joiners after each hyphen
+/// (U045: a date is never broken) and a break opportunity (U+200B) after
+/// each [separator], so a line breaks between its parts, never inside a
+/// word. [WholeWordText] counts U+200B as a place between words.
+String importExampleShown(String example, String separator) =>
+    unbrokenId(example).replaceAll(separator, '$separator\u200B');
 
 String _reason(S s, ImportRow row) {
   final kind = row.kind;

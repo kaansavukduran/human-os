@@ -18,7 +18,8 @@ TextScaler wholeWordScaler({
   int? maxLines,
 }) {
   final words = text
-      .split(RegExp(r'[ \t\n\r]+'))
+      // A zero-width space is a place between words too (Q011).
+      .split(RegExp('[ \t\n\r\u200B]+'))
       .where((w) => w.isNotEmpty)
       .toList(growable: false);
   if (words.isEmpty || !maxWidth.isFinite || maxWidth <= 0) return base;

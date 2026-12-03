@@ -179,7 +179,13 @@ void main() {
           isTrue,
         );
         expect(
-          anyContains(guide, unbrokenId(s.fileImportExample.split('\n').first)),
+          anyContains(
+            guide,
+            importExampleShown(
+              s.fileImportExample,
+              lang == AppLang.tr ? ';' : ',',
+            ).split('\n').first,
+          ),
           isTrue,
         );
         for (final k in importableKinds) {

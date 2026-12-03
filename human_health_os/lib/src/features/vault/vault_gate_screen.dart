@@ -88,6 +88,12 @@ const Set<String> newerVaultCodes = {
 /// perfectly healthy.
 const Set<String> keepInPlaceCodes = {...newerVaultCodes, 'VAULT_READ_FAILED'};
 
+/// How long a gate step waits for the close of the session the app lock
+/// just ended (U047, S002 R-4): a record write in flight finishes, then the
+/// lock is given up. After it the step goes on; if the lock is still held,
+/// the honest in-use step with "Try again" follows. Never longer.
+const Duration pendingCloseWait = Duration(seconds: 5);
+
 class VaultGateScreen extends StatefulWidget {
   const VaultGateScreen({
     super.key,
@@ -230,6 +236,8 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       _busy = true;
       _error = null;
     });
+    await _afterPendingClose();
+    if (!mounted) return;
     try {
       final services = await action();
       logEvent(done, fields: {'warnings': services.loadWarnings.length});
@@ -306,6 +314,20 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Waits, at most [pendingCloseWait], for the session the app lock ended
+  /// to close and give up its lock (U047, S002 R-4), so a step that takes
+  /// the lock does not meet this process's own one. Returns at once when
+  /// nothing closes behind this gate.
+  Future<void> _afterPendingClose() async {
+    final pending = widget.gate.pendingClose;
+    if (pending == null) return;
+    try {
+      await pending.timeout(pendingCloseWait);
+    } catch (_) {
+      // Timed out: the step goes on and meets the lock as it is.
+    }
+  }
+
   /// Opens the app on a vault that [wrote] has just changed.
   Future<AppServices> _openAfterWrite(OpenedVault opened, _Wrote wrote) async {
     try {
@@ -333,6 +355,8 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   Future<void> _retryInUse() async {
     if (_checking) return;
     setState(() => _checking = true);
+    await _afterPendingClose();
+    if (!mounted) return;
     VaultInspection next;
     try {
       next = await _vault.inspect();
@@ -400,6 +424,8 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
+    await _afterPendingClose();
+    if (!mounted) return;
     try {
       final kept = await _vault.setAside();
       logEvent('vault_set_aside');

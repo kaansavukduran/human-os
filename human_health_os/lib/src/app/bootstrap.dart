@@ -42,9 +42,16 @@ class VaultGate {
     required this.inspection,
     required this.open,
     required this.memoryOnly,
+    this.pendingClose,
   });
 
   final EncryptedVault vault;
+
+  /// Completes once the session this gate replaced is closed and its
+  /// single-instance lock given up (the app lock, U047, S002 R-4); null
+  /// when no session closes behind it. Never fails. The gate waits for it,
+  /// for a bounded time, before a step that takes the lock.
+  final Future<void>? pendingClose;
 
   /// What was stored when the app started (read only).
   final VaultInspection inspection;
@@ -59,12 +66,16 @@ class VaultGate {
 
   /// The same gate for a vault that is now [next] (after the app lock, the
   /// vault exists and is locked: G-36). A new object, so the gate screen
-  /// starts afresh.
-  VaultGate withInspection(VaultInspection next) => VaultGate(
+  /// starts afresh. [pendingClose] is the close still running behind it.
+  VaultGate withInspection(
+    VaultInspection next, {
+    Future<void>? pendingClose,
+  }) => VaultGate(
     vault: vault,
     inspection: next,
     open: open,
     memoryOnly: memoryOnly,
+    pendingClose: pendingClose,
   );
 }
 

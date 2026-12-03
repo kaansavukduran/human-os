@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -123,6 +123,10 @@ class _HumanOsAppState extends State<HumanOsApp> {
     final close = s?.closeVault;
     if (_locking || s == null || gate == null || close == null) return;
     _locking = true;
+    // The gate shows at once; an Unlock pressed before the close below has
+    // given the lock up waits for it (U047, S002 R-4), instead of meeting
+    // this process's own lock as "Open in another window".
+    final closed = Completer<void>();
     try {
       _navigator.currentState?.popUntil((r) => r.isFirst);
       _messenger.currentState?.clearSnackBars();
@@ -131,7 +135,10 @@ class _HumanOsAppState extends State<HumanOsApp> {
       _appearance.detachStore();
       setState(() {
         _use(null);
-        _gate = gate.withInspection(const VaultInspection(VaultAccess.unlock));
+        _gate = gate.withInspection(
+          const VaultInspection(VaultAccess.unlock),
+          pendingClose: closed.future,
+        );
         _lockedNotice = true;
       });
       await _appearance.pendingSaves;
@@ -141,6 +148,7 @@ class _HumanOsAppState extends State<HumanOsApp> {
       logEvent('app_lock_failed', error: e);
     } finally {
       _locking = false;
+      closed.complete();
     }
   }
 

@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-11-26 · U046@v0.32 closed (plain Derived names, body-guide parts as text, reading column for Genetics and Plant chemicals, localised version fallback, palette theme note, disclosure semantics, glossed USDA label); 14 gates PASS (EV-*-F007-1706…1719). Q009 closed before it.
+- CONFIRMED · 2026-12-03 · Q010@v0.32 closed (full screen matrix 492 cells, loaded-file line in view, whole variant calls and rsIDs, TR Genetics outside-site labels quoted and glossed); 14 gates PASS (EV-*-F007-1720…1733). U046 closed before it.
 
 ## Next step
-- PLANNED · Q010@v0.32: full screen matrix after U046 in Chromium (per-line 2x check everywhere, palette note under every palette, aria-expanded read back, synthetic Genetics and Plant chemicals files).
+- PLANNED · S001@v0.32: passphrase change while unlocked (G-33 first slice; older copies and backups still open with the old passphrase).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

@@ -3,9 +3,50 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U047",
+    "contract": "v0.32",
+    "run_id": "U047@v0.32",
+    "slice": "Small open points after S002, I001 and Q011: the vault gate waits for a pending close so Unlock right after the app lock never shows in-use (S002 R-4); closeVaultOf drops the key and releases the lock in try/finally (R-5); the import file name kept whole on its line (Q011 FU-2) with the matrix texts updated; Genetics no longer shows its top for one frame before jumping to the loaded line (Q010 review); each with EN/TR tests that fail on the old code",
+    "goal": "Small open points after S002, I001 and Q011: the vault gate waits for a pending close so Unlock right after the app lock never shows in-use (S002 R-4); closeVaultOf drops the key and releases the lock in try/finally (R-5); the import file name kept whole on its line (Q011 FU-2) with the matrix texts updated; Genetics no longer shows its top for one frame before jumping to the loaded line (Q010 review); each with EN/TR tests that fail on the old code",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "d7dfa25",
+    "app_revision": null,
+    "started_at": "2026-12-03T21:46:57Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os/lib/src/app",
+      "human_health_os/lib/src/features/vault",
+      "human_health_os/lib/src/features/genetics",
+      "human_health_os/lib/src/features/import",
+      "tools/flutter_screen_matrix.mjs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 7e8b542 822bef9 419e558 a06273a 13cedd3 d9c7230 14654ff"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "Q011"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

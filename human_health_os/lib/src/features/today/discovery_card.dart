@@ -4,6 +4,7 @@ import '../../app/app_services.dart';
 import '../../app/appearance_scope.dart';
 import '../../domain/settings/appearance.dart';
 import '../../l10n/strings.dart';
+import '../../presentation/widgets/whole_words.dart';
 import '../guide/glossary_screen.dart';
 import '../help/how_to_screen.dart';
 import '../settings/settings_screen.dart';
@@ -59,9 +60,12 @@ class DiscoveryCard extends StatelessWidget {
                       ? Icons.check_circle_outline
                       : Icons.circle_outlined,
                 ),
-                title: Text(s.discoveryStep(step)),
+                // Q014: the icons beside it grow with the text (U050), so
+                // at 2× the title's line is narrow; its words stay whole
+                // (U042), as in Settings' tiles.
+                title: WholeWordText(s.discoveryStep(step)),
                 subtitle: a.discovered.contains(step)
-                    ? Text(s.discoveryVisited)
+                    ? WholeWordText(s.discoveryVisited)
                     : null,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {

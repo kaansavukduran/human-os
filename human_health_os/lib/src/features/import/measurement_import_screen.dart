@@ -449,6 +449,30 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
   }
 }
 
+/// What a preview line holds, as written. Drawn with [WholeWordText] so a
+/// time such as `2025-11-30T21:15:09+03:00` is never broken inside, but
+/// only while its longest unbroken run is no longer than the longest time
+/// the file may hold: a longer run (a garbled or wrongly separated line,
+/// up to 120 characters) would make the whole row tiny to fit, so it keeps
+/// the person's text size and breaks where it must (I002 review).
+class _WhatText extends StatelessWidget {
+  const _WhatText(this.text);
+
+  final String text;
+
+  /// `2026-11-30T07:45:30.000000000+05:45` is 35 characters.
+  static const int _longestWhole = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final longest = text
+        .replaceAll('⁠', '')
+        .split(RegExp('[ \t\n\r​]+'))
+        .fold(0, (most, w) => w.length > most ? w.length : most);
+    return longest <= _longestWhole ? WholeWordText(text) : Text(text);
+  }
+}
+
 class _Bullet extends StatelessWidget {
   const _Bullet(this.text, {this.whole = false});
 
@@ -551,7 +575,7 @@ class _RowTile extends StatelessWidget {
           children: [
             Text(s.fileImportLine(row.line), style: t.titleSmall),
             // An ISO time is one long word: never broken inside (I002).
-            WholeWordText(unbrokenId(what)),
+            _WhatText(unbrokenId(what)),
             if (zoneNote != null)
               Text(zoneNote, key: ValueKey('import-zone-${row.line}')),
             const SizedBox(height: Space.xs),

@@ -2839,11 +2839,11 @@ class S {
       );
     }
     return _t(
-      'The file gives this time in $w; this device was in $d then. On this '
-          'device\'s clock it is $shown. It is the same moment and is saved '
-          'as that moment.',
-      'Dosya bu saati $w saat dilimine göre veriyor; bu cihaz o tarihte $d '
-          'saat dilimindeydi. Bu cihazın saatiyle $shown. Aynı an; o an olarak '
+      'The file gives this time in $w; at that moment this device\'s time '
+          'zone is $d. On this device\'s clock it is $shown. It is the same '
+          'moment and is saved as that moment.',
+      'Dosya bu saati $w saat dilimine göre veriyor; o anda bu cihazın saat '
+          'dilimi $d. Bu cihazın saatiyle $shown. Aynı an; o an olarak '
           'kaydedilir.',
     );
   }

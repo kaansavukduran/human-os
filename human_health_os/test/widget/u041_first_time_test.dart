@@ -35,6 +35,7 @@ import 'u033_record_area_test.dart' show areas, host, reveal;
 import 'u035_text_fit_test.dart' show cutTexts, mainScroll, small, sweep;
 import 'u042_headings_titles_test.dart'
     show expectFittingScale, expectWholeWords;
+import 'u051_word_floor_test.dart' show asWritten, findWritten;
 
 const _en = Locale('en', 'US');
 const _tr = Locale('tr', 'TR');
@@ -70,7 +71,7 @@ Future<void> _scrollTo(WidgetTester tester, String screen, String key) async {
 void _expectWholeTitle(WidgetTester tester, String title) {
   final text = find.descendant(
     of: find.byType(AppBar),
-    matching: find.text(title),
+    matching: findWritten(title),
   );
   expect(text, findsOneWidget);
   final paragraph = tester.renderObject<RenderParagraph>(
@@ -177,9 +178,14 @@ void main() {
           final words = S(
             locale.languageCode == 'tr' ? AppLang.tr : AppLang.en,
           );
-          expect(
-            tester.widget<Text>(find.byKey(ValueKey('${a.id}-none'))).data,
-            a.none(words),
+          final none = find.byKey(ValueKey('${a.id}-none'));
+          expect(asWritten(tester.widget<Text>(none).data!), a.none(words));
+          expectFittingScale(
+            tester,
+            tester.renderObject<RenderParagraph>(
+              find.descendant(of: none, matching: find.byType(RichText)),
+            ),
+            2.0,
           );
           expect(
             find.descendant(
@@ -202,7 +208,10 @@ void main() {
         final empty = find.byKey(const ValueKey('summary-empty'));
         await tester.ensureVisible(empty);
         await tester.pumpAndSettle();
-        expect(tester.widget<Text>(empty).data, S(lang).summaryEmpty);
+        expect(
+          asWritten(tester.widget<Text>(empty).data!),
+          S(lang).summaryEmpty,
+        );
         // The title too: whole, at the chosen text size.
         expect(cutTexts(tester), isEmpty);
         expect(tester.takeException(), isNull);
@@ -329,7 +338,17 @@ void main() {
         final help = find.byKey(const ValueKey('timeline-show-hidden-help'));
         await reveal(tester, help);
         final words = S(lang);
-        expect(tester.widget<Text>(help).data, words.showHiddenHelp);
+        expect(
+          asWritten(tester.widget<Text>(help).data!),
+          words.showHiddenHelp,
+        );
+        expectFittingScale(
+          tester,
+          tester.renderObject<RenderParagraph>(
+            find.descendant(of: help, matching: find.byType(RichText)),
+          ),
+          2.0,
+        );
         // It ends by saying what the switch does.
         expect(
           words.showHiddenHelp,

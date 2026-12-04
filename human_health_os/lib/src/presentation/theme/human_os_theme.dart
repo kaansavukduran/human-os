@@ -206,14 +206,18 @@ ThemeData buildHumanOsTheme(
   final styled = base.textTheme
       .apply(bodyColor: ink, displayColor: ink, fontFamily: fontFamily)
       .copyWith(
+        // The chosen font too (U051): rebuilt from the base theme, these
+        // lost it, so headings and "Read from …" lines stayed in Roboto.
         headlineSmall: base.textTheme.headlineSmall?.copyWith(
           fontWeight: FontWeight.w600,
           letterSpacing: -0.2,
           color: ink,
+          fontFamily: fontFamily,
         ),
         titleMedium: base.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w600,
           color: ink,
+          fontFamily: fontFamily,
         ),
         titleSmall: base.textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w600,

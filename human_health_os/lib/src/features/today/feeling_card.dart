@@ -8,6 +8,7 @@ import '../../presentation/widgets/read_failed_note.dart';
 import '../../presentation/widgets/sheet_parts.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 /// How the person feels on Today (F007 slice 4): energy, mood and stress as
 /// their own levels, each optional. Self-report: nothing is scored, judged,
@@ -125,7 +126,7 @@ class _FeelingCardState extends State<FeelingCard> {
               key: const ValueKey('feel-open'),
               onPressed: _open,
               icon: const Icon(Icons.edit_note_outlined),
-              label: Text(s.feelOpen),
+              label: WholeWordText(s.feelOpen),
             ),
           ],
         ),

@@ -7,6 +7,7 @@ import '../../domain/settings/appearance.dart';
 import '../../features/guide/glossary_screen.dart';
 import '../../l10n/strings.dart';
 import 'text_icon.dart';
+import 'whole_words.dart';
 
 String _pick(S s, Bilingual b) => s.lang == AppLang.tr ? b.$2 : b.$1;
 
@@ -46,7 +47,9 @@ class TermLink extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    child: Text(
+                    // U051: beside the "?" that grows with the text (U050);
+                    // words stay whole.
+                    child: WholeWordText(
                       term,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: color,
@@ -121,7 +124,7 @@ class _TermSheet extends StatelessWidget {
               key: ValueKey('term-open-${entry.id}'),
               onPressed: () => Navigator.of(context).pop(true),
               icon: const Icon(Icons.menu_book_outlined),
-              label: Text(s.termOpenGlossary),
+              label: WholeWordText(s.termOpenGlossary),
             ),
           ],
         ),

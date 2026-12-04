@@ -31,6 +31,7 @@ import 'package:human_health_os/src/presentation/widgets/whole_chip.dart';
 import 'f007_measurements_test.dart' show dev, settle, tapKey;
 import 'u042_headings_titles_test.dart'
     show expectFittingScale, expectWholeWords;
+import 'u051_word_floor_test.dart' show asWritten, findWritten;
 
 const _en = Locale('en', 'US');
 const _tr = Locale('tr', 'TR');
@@ -158,7 +159,7 @@ Set<String> _checkParts(WidgetTester tester, Finder root, double scale) {
         lessThanOrEqualTo(partRect.right + 0.5),
         reason: '"${p.text.toPlainText()}" runs past its part',
       );
-      seen.add(p.text.toPlainText());
+      seen.add(asWritten(p.text.toPlainText()));
     }
   }
   return seen;
@@ -196,7 +197,7 @@ RenderParagraph _paragraph(WidgetTester tester, String key, String text) =>
       find.descendant(
         of: find.descendant(
           of: find.byKey(ValueKey(key)),
-          matching: find.text(text),
+          matching: findWritten(text),
         ),
         matching: find.byType(RichText),
       ),

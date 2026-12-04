@@ -25,6 +25,7 @@ import 'package:human_health_os/src/navigation/app_shell.dart'
     show openSettingsOn;
 
 import 'f006_vault_gate_test.dart' show cheap, dev, pass, prod, settle;
+import 'u051_word_floor_test.dart' show findWritten;
 
 const next = 'Yeşil Bulut 4 Kapı Defter';
 const recoveryKey = 'ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567';
@@ -334,7 +335,7 @@ void main() {
         ]) {
           final f = await reveal(tester, 'screen-change-passphrase', key);
           expect(
-            find.descendant(of: f, matching: find.text(text)),
+            find.descendant(of: f, matching: findWritten(text)),
             findsOneWidget,
           );
           expectWhole(tester, f);

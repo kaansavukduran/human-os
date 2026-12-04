@@ -536,7 +536,11 @@ class _CompactBar extends StatelessWidget {
                     // by colour alone (audit UX-5).
                     leading: Icon(d.id == current ? d.selectedIcon : d.icon),
                     trailing: d.id == current ? const Icon(Icons.check) : null,
-                    title: Text(d.label(s.lang)),
+                    // U051: the icon before it and the check after it
+                    // grow with the text (U050), so at 2× the title's
+                    // line is narrow; its words stay whole, as on Today's
+                    // discovery steps (Q014).
+                    title: WholeWordText(d.label(s.lang)),
                     selected: d.id == current,
                     onTap: () => Navigator.of(context).pop(d.id),
                   ),
@@ -545,7 +549,7 @@ class _CompactBar extends StatelessWidget {
                 ListTile(
                   key: const ValueKey('more-settings'),
                   leading: const Icon(Icons.tune),
-                  title: Text(s.settingsTitle),
+                  title: WholeWordText(s.settingsTitle),
                   onTap: () {
                     final nav = Navigator.of(context);
                     nav.pop();

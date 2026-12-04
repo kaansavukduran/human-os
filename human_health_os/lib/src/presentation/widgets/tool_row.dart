@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'whole_words.dart';
+
 /// A way into a tool or page that is not a daily number (G001): a plain row
 /// with its title and one line on what it is for, under its group's heading
 /// (Today's tools, the entries of Learn).
@@ -46,9 +48,11 @@ class ToolRow extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: text.titleMedium),
+                        // U051: the chevron grows with the text (U050);
+                        // words stay whole.
+                        WholeWordText(title, style: text.titleMedium),
                         if (hint case final hint?)
-                          Text(
+                          WholeWordText(
                             hint,
                             style: text.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,

@@ -117,7 +117,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
   /// the buttons go to the top and the line into view in one step: no
   /// frame of the page's top or of any place between is painted (U047,
   /// Q010 review 1a).
-  void _showLoaded() {
+  void _showLoaded([int tries = 3]) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final c = _loadedKey.currentContext;
       if (!mounted || c == null || !c.mounted) return;
@@ -135,6 +135,17 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         c,
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
       );
+      // The lazy list can still correct its offset on the next frame
+      // (rows above laid out at last in a new font, U051): look again.
+      if (tries > 1 && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final c = _loadedKey.currentContext;
+          if (mounted && c != null && c.mounted && _outOfWindow(c)) {
+            _showLoaded(tries - 1);
+          }
+        });
+        WidgetsBinding.instance.scheduleFrame();
+      }
     });
   }
 
@@ -613,12 +624,17 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       const SizedBox(height: 20),
       KeyedSubtree(
         key: _loadedKey,
-        child: Text(
+        // The file's name, shown whole on its line, or broken at its own
+        // `_ - .` and spaces when wider than the line at 0.8 of the
+        // person's size; never smaller (U051, U050 FU-2). Display only.
+        child: WholeWordText(
           _isSample
               ? s.geneticsSampleLoaded
               : s.geneticsLoadedFrom(_name ?? ''),
-          key: const ValueKey('genetics-loaded-from'),
+          textKey: const ValueKey('genetics-loaded-from'),
           style: text.titleMedium,
+          codes: true,
+          isCode: fileNameWords(_isSample ? '' : _name ?? ''),
         ),
       ),
       const SizedBox(height: 4),

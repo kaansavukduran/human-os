@@ -3,7 +3,9 @@
 // details ("From the file “…”"). A word joiner follows each hyphen and a
 // space is a no-break space, for display only: the record's provenance
 // keeps the plain name. EN and TR at 320x640; at 2× text the name is wider
-// than the line and still breaks, nothing cut. Synthetic data only.
+// than the line and still breaks, nothing cut: since U051 (U050 FU-2) at
+// 0.8 of the person's size, only after its own punctuation and at its
+// space (the U050 rule for codes). Synthetic data only.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,7 +17,9 @@ import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'f005s2_web_restore_test.dart' show FakePicker;
 import 'i001_import_screen_test.dart'
-    show boot, choose, file, host, small, sweep, tap;
+    show anyContains, boot, choose, file, host, small, sweep, tap;
+import 'q011_import_whole_words_test.dart' show reveal;
+import 'u050_code_floor_test.dart' show expectCodeShown;
 
 /// A synthetic file name: shorter than a line at 1×, but not with the
 /// words before it, so a line would break at its hyphen or its space.
@@ -147,17 +151,25 @@ void main() {
       await tap(tester, 'open-import');
       await choose(tester);
       final preview = await sweep(tester);
-      // Shown joined (literal: a joiner after the hyphen, a no-break
-      // space), so it breaks only where it must.
-      const joined = 'tansiyon-\u2060kas\u00A02.csv';
-      expect(preview.any((t) => t.contains(joined)), isTrue);
-      expect(preview.any((t) => t.contains(s.fileImportFileLine(shown))), true);
-      await tap(tester, 'import-confirm');
-      final done = await sweep(tester);
-      expect(
-        done.any((t) => t.contains(s.fileImportSummaryWhere(shown))),
-        true,
-      );
+      expect(anyContains(preview, s.fileImportFileLine(shown)), isTrue);
+      // Wider than the line at 0.8 of the person's size: drawn there and
+      // broken only after its own hyphen, dot or at its space.
+      for (final key in ['import-file-line', 'import-summary-where']) {
+        if (key == 'import-summary-where') {
+          await tap(tester, 'import-confirm');
+          final done = await sweep(tester);
+          expect(anyContains(done, s.fileImportSummaryWhere(shown)), isTrue);
+        }
+        final line = find.byKey(ValueKey(key));
+        await reveal(tester, line);
+        expectCodeShown(
+          tester.renderObject<RenderParagraph>(
+            find.descendant(of: line, matching: find.byType(RichText)),
+          ),
+          shown,
+          person: 2,
+        );
+      }
       expect(tester.takeException(), isNull);
     });
   }

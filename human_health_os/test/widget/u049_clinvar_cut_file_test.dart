@@ -25,6 +25,7 @@ import 'g001_genetics_test.dart' show open, tap, reveal, settle;
 import 'q012_clinvar_byte_stream_test.dart' show StreamingPicker;
 import 'u048_genetics_clinvar_new_file_test.dart'
     show loadBundledFonts, syntheticClinVar, syntheticDna;
+import 'u051_word_floor_test.dart' show asWritten, expectReadableWords;
 
 const a = 7500000;
 
@@ -162,24 +163,14 @@ void main() {
         final p = tester.renderObject<RenderParagraph>(
           find.descendant(of: refusal, matching: find.byType(RichText)),
         );
-        expect(p.text.toPlainText(), words);
+        expect(asWritten(p.text.toPlainText()), words);
         final family = fontFamilyFor(font);
         if (family != null) expect(p.text.style?.fontFamily, family);
         expect(p.maxLines, isNull);
         expect(p.didExceedMaxLines, isFalse);
-        var from = 0;
-        for (final w in words.split(' ')) {
-          final i = words.indexOf(w, from);
-          from = i + w.length;
-          final boxes = p.getBoxesForSelection(
-            TextSelection(baseOffset: i, extentOffset: from),
-          );
-          expect(
-            {for (final b in boxes) b.top.round()},
-            hasLength(1),
-            reason: '${font.name}: "$w" stays on one line',
-          );
-        }
+        // Each word on one line; since U051 one wider than the line at 0.8
+        // of the person's size is broken between syllables at that size.
+        expectReadableWords(p, words, 2.0);
         expect(tester.getRect(refusal).right, lessThanOrEqualTo(320));
         expect(tester.takeException(), isNull);
       }

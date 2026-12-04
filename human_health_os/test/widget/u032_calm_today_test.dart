@@ -13,6 +13,7 @@ import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'about_helper.dart';
 import 'shell_test.dart' show pumpApp, desktopTall;
+import 'u051_word_floor_test.dart' show findWritten;
 
 const _config = AppConfig(
   profile: BuildProfile.development,
@@ -115,7 +116,7 @@ void main() {
       await openAbout(tester);
       expect(find.text(s.aboutTitle), findsWidgets);
       for (final t in _facts(s)) {
-        await scrollAboutTo(tester, find.text(t));
+        await scrollAboutTo(tester, findWritten(t));
         expect(find.text(t), findsWidgets, reason: '$lang About: "$t"');
       }
       expect(find.text(s.notImplemented), findsWidgets);
@@ -135,7 +136,7 @@ void main() {
       );
       await openAbout(tester);
       for (final t in _facts(s)) {
-        await scrollAboutTo(tester, find.text(t));
+        await scrollAboutTo(tester, findWritten(t));
         expect(tester.takeException(), isNull, reason: '$lang 320/2x: "$t"');
       }
     });

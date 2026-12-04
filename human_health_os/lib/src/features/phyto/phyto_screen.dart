@@ -160,10 +160,15 @@ class _PhytoScreenState extends State<PhytoScreen> {
               const SizedBox(height: 16),
               KeyedSubtree(
                 key: _loadedKey,
-                child: Text(
+                // The file's name breaks at its own `_ - .` and spaces
+                // when wider than the line, never drawn below 0.8 of the
+                // person's size (U051, U050 FU-2).
+                child: WholeWordText(
                   s.phytoLoaded(_name ?? '', t.rows.length),
-                  key: const ValueKey('phyto-loaded'),
+                  textKey: const ValueKey('phyto-loaded'),
                   style: text.titleSmall,
+                  codes: true,
+                  isCode: fileNameWords(_name ?? ''),
                 ),
               ),
               if (t.skipped > 0)

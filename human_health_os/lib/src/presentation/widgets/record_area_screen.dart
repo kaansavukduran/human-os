@@ -8,6 +8,7 @@ import 'entry_list.dart';
 import 'first_step.dart';
 import 'loading_line.dart';
 import 'read_failed_note.dart';
+import 'whole_words.dart';
 
 /// What a row can ask of the area it is shown in.
 abstract interface class RecordArea {
@@ -128,7 +129,7 @@ class _RecordAreaScreenState<T> extends State<RecordAreaScreen<T>>
         key: ValueKey('${w.id}-add'),
         onPressed: () => openSheet(w.addSheet),
         icon: const Icon(Icons.add),
-        label: Text(w.addLabel),
+        label: WholeWordText(w.addLabel),
       ),
     );
     return EntryList(

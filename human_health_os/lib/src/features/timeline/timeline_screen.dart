@@ -24,6 +24,7 @@ import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/status_chip.dart';
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 /// Timeline (ladder F003): every fact once, newest first, with its versions.
 /// Corrections add versions; "entered in error" withdraws a version; delete
@@ -114,12 +115,12 @@ class _TimelineScreenState extends State<TimelineScreen>
         SwitchListTile(
           key: const ValueKey('timeline-show-hidden'),
           contentPadding: EdgeInsets.zero,
-          title: Text(s.showHidden),
+          title: WholeWordText(s.showHidden),
           // The two words in plain terms, for someone who has never
           // deleted anything yet (U041).
-          subtitle: Text(
+          subtitle: WholeWordText(
             s.showHiddenHelp,
-            key: const ValueKey('timeline-show-hidden-help'),
+            textKey: const ValueKey('timeline-show-hidden-help'),
           ),
           value: _showHidden,
           onChanged: (v) {
@@ -143,7 +144,7 @@ class _TimelineScreenState extends State<TimelineScreen>
                       key: const ValueKey('timeline-go-today'),
                       onPressed: () => go(DestinationId.today),
                       icon: const Icon(Icons.wb_sunny_outlined),
-                      label: Text(s.goToToday),
+                      label: WholeWordText(s.goToToday),
                     ),
             ),
           ),
@@ -829,6 +830,9 @@ class _EntryDetailState extends State<_EntryDetail> {
                                 s.importedFromFile(
                                   unbrokenFileName(v.provenance.sourceId!),
                                 ),
+                                fileName: unbrokenFileName(
+                                  v.provenance.sourceId!,
+                                ),
                               ),
                             if (v.lab case final lab?)
                               for (final line in labReportLines(
@@ -910,7 +914,9 @@ class _EntryDetailState extends State<_EntryDetail> {
                               ? null
                               : () => _startCorrecting(head),
                           icon: const Icon(Icons.edit_outlined),
-                          label: Text(s.amendAction(AmendReason.correction)),
+                          label: WholeWordText(
+                            s.amendAction(AmendReason.correction),
+                          ),
                         ),
                       OutlinedButton.icon(
                         key: ValueKey('action-error-${head.id}'),
@@ -921,7 +927,9 @@ class _EntryDetailState extends State<_EntryDetail> {
                                 AmendReason.enteredInError,
                               ),
                         icon: const Icon(Icons.block_outlined),
-                        label: Text(s.amendAction(AmendReason.enteredInError)),
+                        label: WholeWordText(
+                          s.amendAction(AmendReason.enteredInError),
+                        ),
                       ),
                       OutlinedButton.icon(
                         key: ValueKey('action-delete-${head.id}'),
@@ -929,7 +937,9 @@ class _EntryDetailState extends State<_EntryDetail> {
                             ? null
                             : () => _confirmAmend(head, AmendReason.deleted),
                         icon: const Icon(Icons.delete_outline),
-                        label: Text(s.amendAction(AmendReason.deleted)),
+                        label: WholeWordText(
+                          s.amendAction(AmendReason.deleted),
+                        ),
                       ),
                     ],
                   ),

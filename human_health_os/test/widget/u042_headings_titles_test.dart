@@ -24,6 +24,7 @@ import 'package:human_health_os/src/l10n/strings.dart';
 import 'package:human_health_os/src/presentation/widgets/whole_words.dart';
 
 import 'f007_measurements_test.dart' show dev, settle, tapKey;
+import 'u051_word_floor_test.dart' show asWritten, findWritten;
 
 const _en = Locale('en', 'US');
 const _tr = Locale('tr', 'TR');
@@ -181,9 +182,9 @@ List<double?> _lineTops(RenderParagraph p) {
   ];
 }
 
-/// The paragraph of [text] inside [of].
+/// The paragraph of [text] (as written) inside [of].
 RenderParagraph paragraphOf(WidgetTester tester, Finder of, String text) {
-  final t = find.descendant(of: of, matching: find.text(text));
+  final t = find.descendant(of: of, matching: findWritten(text));
   expect(t, findsOneWidget, reason: text);
   return tester.renderObject<RenderParagraph>(
     find.descendant(of: t, matching: find.byType(RichText)),
@@ -191,12 +192,17 @@ RenderParagraph paragraphOf(WidgetTester tester, Finder of, String text) {
 }
 
 /// [p] breaks only between words: two letters of one word are always on
-/// the same line, and the longest word is drawn on one line.
+/// the same line, and the longest word is drawn on one line. The one
+/// exception is U051's: a word wider than the line at 0.8 of the person's
+/// size is broken by the layout itself, after a hyphen it adds ("-" and a
+/// line break) or after the word's own hyphen (a break point, U+200B);
+/// [expectFittingScale] checks that this happens only at that size.
 void expectWholeWords(RenderParagraph p) {
   final text = p.text.toPlainText();
   final tops = _lineTops(p);
+  bool gap(String c) => c.trim().isEmpty || c == '\u200B';
   for (var i = 0; i + 1 < text.length; i++) {
-    if (text[i].trim().isEmpty || text[i + 1].trim().isEmpty) continue;
+    if (gap(text[i]) || gap(text[i + 1])) continue;
     expect(
       (tops[i]! - tops[i + 1]!).abs(),
       lessThan(0.5),
@@ -213,13 +219,18 @@ double _scaleOf(RenderParagraph p) => p.textScaler.scale(10) / 10;
 
 /// [p]'s text size: the person's [chosen] size when its longest word fits
 /// on a line of [p]'s width at that size, else just enough smaller for the
-/// longest word to fit (within 3 %).
+/// longest word to fit (within 3 %). Since U051 never below [wordFloor]
+/// of [chosen] (but for a text with a line limit, the rail's): when the
+/// longest word does not fit there, the text is drawn at the floor and
+/// only a word wider than the line is broken, every line of it fitting.
 void expectFittingScale(WidgetTester tester, RenderParagraph p, double chosen) {
   final style = p.text.style;
   final width = p.constraints.maxWidth;
-  double widest(double scale) {
+  final drawn = p.text.toPlainText();
+  final written = asWritten(drawn);
+  double widestOf(Iterable<String> words, double scale) {
     var most = 0.0;
-    for (final w in p.text.toPlainText().split(RegExp(r'\s+'))) {
+    for (final w in words) {
       final painter = TextPainter(
         text: TextSpan(text: w, style: style),
         textDirection: TextDirection.ltr,
@@ -231,13 +242,38 @@ void expectFittingScale(WidgetTester tester, RenderParagraph p, double chosen) {
     return most;
   }
 
+  double widest(double scale) => widestOf(written.split(RegExp(r'\s+')), scale);
+
   final scale = _scaleOf(p);
+  final floor = chosen * wordFloor;
   if (widest(chosen) <= width) {
-    expect(scale, closeTo(chosen, 0.001), reason: p.text.toPlainText());
-  } else {
+    expect(scale, closeTo(chosen, 0.001), reason: drawn);
+    expect(drawn, written, reason: 'nothing is broken at the person\'s size');
+  } else if (scale > floor + 0.001 || p.maxLines != null) {
     expect(scale, lessThan(chosen));
     expect(widest(scale), lessThanOrEqualTo(width + 0.01));
     expect(widest(scale * 1.03), greaterThan(width));
+    expect(drawn, written, reason: 'shrunk to fit whole, not broken');
+  } else {
+    // At the floor: not smaller, and a word is broken only when it is
+    // wider than the line there; each line of it fits.
+    expect(scale, closeTo(floor, 0.001), reason: drawn);
+    expect(widest(scale * 1.03), greaterThan(width), reason: drawn);
+    // Each piece of a line: the line breaker may also break after a
+    // word's own hyphen or slash ("check-" "up.").
+    final pieces = [
+      for (final w in drawn.split(RegExp('[\\s\u200B]+')))
+        for (final m in RegExp('[^-/]+[-/]*|[-/]+').allMatches(w)) m[0]!,
+    ];
+    expect(
+      widestOf(pieces, scale),
+      lessThanOrEqualTo(width + 0.01),
+      reason: drawn,
+    );
+    for (final m in RegExp('(\\S+)-\n(\\S+)').allMatches(drawn)) {
+      final word = asWritten(m[0]!);
+      expect(widestOf([word], scale), greaterThan(width * 0.97), reason: word);
+    }
   }
 }
 

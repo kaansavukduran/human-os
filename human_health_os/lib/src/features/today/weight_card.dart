@@ -18,6 +18,7 @@ import '../../domain/records/health_record.dart';
 import '../../l10n/strings.dart';
 import '../measurements/measurement_format.dart';
 import '../../presentation/widgets/status_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 /// Persistence heartbeat: one canonical record type, saved through the
 /// repository port and read back after restart. Each row shows the record's
@@ -296,7 +297,7 @@ class _WeightCardState extends State<WeightCard> {
                 TextButton.icon(
                   key: const ValueKey('weight-trend'),
                   icon: const Icon(Icons.show_chart_outlined),
-                  label: Text(s.seeOverTime),
+                  label: WholeWordText(s.seeOverTime),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => TrendScreen(
@@ -309,7 +310,9 @@ class _WeightCardState extends State<WeightCard> {
                 TextButton(
                   key: const ValueKey('weight-pad-toggle'),
                   onPressed: () => setState(() => _padChoice = !_pad),
-                  child: Text(_pad ? s.numberPadHide : s.numberPadShow),
+                  child: WholeWordText(
+                    _pad ? s.numberPadHide : s.numberPadShow,
+                  ),
                 ),
               ],
             ),

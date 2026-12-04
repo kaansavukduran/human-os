@@ -20,6 +20,7 @@ import '../measurements/measurement_format.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 /// Measurements typed by hand (ladder F007): a quiet grid of tiles that show
 /// the latest value of each kind, and one entry sheet per kind. Each save is
@@ -296,7 +297,7 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
               key: const ValueKey('measurements-more'),
               onPressed: () => _toggleMore(!open),
               icon: Icon(open ? Icons.expand_less : Icons.expand_more),
-              label: Text(
+              label: WholeWordText(
                 open
                     ? s.fewerMeasurements
                     : s.moreMeasurements(split.more.length),
@@ -392,8 +393,10 @@ class _Tile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      // U051: beside the "+" that grows with the text.
+                      child: WholeWordText(
                         s.recordKind(kind),
+                        textKey: ValueKey('measure-name-$code'),
                         style: text.bodyMedium?.copyWith(color: scheme.outline),
                       ),
                     ),
@@ -861,7 +864,9 @@ class _EntrySheetState extends State<_EntrySheet> {
                 child: TextButton(
                   key: const ValueKey('measure-pad-toggle'),
                   onPressed: () => setState(() => _padChoice = !_pad),
-                  child: Text(_pad ? s.numberPadHide : s.numberPadShow),
+                  child: WholeWordText(
+                    _pad ? s.numberPadHide : s.numberPadShow,
+                  ),
                 ),
               ),
             if (_pad && !_notMeasured)

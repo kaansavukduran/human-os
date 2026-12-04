@@ -35,6 +35,7 @@ import 'f007_measurements_test.dart' show dev, settle;
 import 'about_helper.dart' show openAbout, scrollAboutTo;
 import 'u042_headings_titles_test.dart' show expectWholeWords;
 import 'u048_genetics_clinvar_new_file_test.dart' show loadBundledFonts;
+import 'u051_word_floor_test.dart' show asWritten;
 
 Future<void> _launch(
   WidgetTester tester, {
@@ -158,13 +159,14 @@ void _expectTextInsideOutline(WidgetTester tester, Finder chip) {
   }
 }
 
-/// [p] is drawn at the person's [chosen] size when its longest word fits
-/// its line at that size; else smaller.
+/// [p] is drawn at the person's [chosen] size when its longest word (as
+/// written) fits its line at that size; else smaller, but never below
+/// 0.8 of it (U051).
 void _expectPersonSize(RenderParagraph p, double chosen) {
   final width = p.constraints.maxWidth;
   double widest(double scale) {
     var most = 0.0;
-    for (final w in p.text.toPlainText().split(RegExp(r'\s+'))) {
+    for (final w in asWritten(p.text.toPlainText()).split(RegExp(r'\s+'))) {
       final painter = TextPainter(
         text: TextSpan(text: w, style: p.text.style),
         textDirection: TextDirection.ltr,
@@ -184,13 +186,14 @@ void _expectPersonSize(RenderParagraph p, double chosen) {
     // Smaller only because a word is wider than the line; that it is
     // then drawn whole is expectWholeWords' part.
     expect(scale, lessThan(chosen), reason: text);
+    expect(scale, greaterThanOrEqualTo(chosen * 0.8 - 0.001), reason: text);
   }
 }
 
-/// The widest word of [p]'s text at text size [scale].
+/// The widest word of [p]'s text (as written) at text size [scale].
 double _widestWord(RenderParagraph p, double scale) {
   var most = 0.0;
-  for (final w in p.text.toPlainText().split(RegExp(r'\s+'))) {
+  for (final w in asWritten(p.text.toPlainText()).split(RegExp(r'\s+'))) {
     final painter = TextPainter(
       text: TextSpan(text: w, style: p.text.style),
       textDirection: TextDirection.ltr,

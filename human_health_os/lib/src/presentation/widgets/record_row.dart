@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/strings.dart';
 import '../theme/spacing.dart';
 import 'text_icon.dart';
+import 'whole_words.dart';
 
 /// "Details" / "Ayrıntılar" (U038): a quiet toggle for a record's
 /// machinery (where it came from, when it was saved, what else the report
@@ -154,21 +155,36 @@ class _DetailsDisclosureState extends State<DetailsDisclosure> {
 
 /// A quiet line of a record's details (secondary colour, small).
 class DetailLine extends StatelessWidget {
-  const DetailLine(this.text, {super.key});
+  const DetailLine(this.text, {super.key, this.fileName});
 
   final String text;
+
+  /// The file name [text] shows, as [unbrokenFileName] gives it: it breaks
+  /// at its own `_ - .` and spaces when wider than the line, never drawn
+  /// below 0.8 of the person's size (U051, U050 FU-2).
+  final String? fileName;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.xs),
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
+      child: switch (fileName) {
+        final name? => WholeWordText(
+          text,
+          codes: true,
+          isCode: fileNameWords(name),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
-      ),
+        null => Text(
+          text,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      },
     );
   }
 }

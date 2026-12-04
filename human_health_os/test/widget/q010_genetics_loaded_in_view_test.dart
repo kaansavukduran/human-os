@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'g001_genetics_test.dart'
     show FakePicker, open, settle, tap, variantsFile;
+import 'u051_word_floor_test.dart' show findWritten;
 
 /// Plant chemicals (Q010, same matrix run): at 2× text in Turkish the line
 /// naming the loaded table landed 2 px below the window's bottom, with every
@@ -57,7 +58,20 @@ void phytoTests() {
         await tester.tap(tool);
         await settle(tester);
         final load = find.byKey(const ValueKey('phyto-load'));
-        // The button as a person reaches it: scrolled just into view.
+        // The button as a person reaches it: scrolled just into view (at
+        // 2× in Turkish the lazy page builds it only on the way down).
+        if (load.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            load,
+            100,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const ValueKey('screen-phyto')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+        }
         await tester.runAsync(
           () => Scrollable.ensureVisible(
             tester.element(load),
@@ -69,7 +83,7 @@ void phytoTests() {
         await settle(tester);
         final line = find.byKey(const ValueKey('phyto-loaded'));
         expect(line, findsOneWidget);
-        expect(find.text(loaded), findsOneWidget);
+        expect(findWritten(loaded), findsOneWidget);
         final r = tester.getRect(line);
         expect(r.top, greaterThanOrEqualTo(56), reason: 'top $r');
         expect(r.bottom, lessThanOrEqualTo(640), reason: 'bottom $r');
@@ -114,7 +128,7 @@ void main() {
           findsOneWidget,
           reason: 'the line naming the file is built',
         );
-        expect(find.text(loaded), findsOneWidget);
+        expect(findWritten(loaded), findsOneWidget);
         final r = tester.getRect(line);
         // Below the 56 dp top bar and above the window's bottom.
         expect(r.top, greaterThanOrEqualTo(56), reason: 'top $r');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'aion.dart';
+import 'whole_words.dart';
 
 /// An empty area names the next step (U031): Aion, one concrete sentence
 /// and, where it can be done from here, one action.
@@ -25,9 +26,11 @@ class FirstStep extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              // U051: beside Aion the line is narrow at 2×; words stay
+              // whole.
+              WholeWordText(
                 text,
-                key: textKey,
+                textKey: textKey,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               if (action != null) ...[const SizedBox(height: 8), action],

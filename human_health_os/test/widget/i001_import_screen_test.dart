@@ -154,10 +154,13 @@ Future<void> choose(WidgetTester tester) async {
 
 /// Whether a text seen holds [part]. Break points and joiners are set
 /// aside and a no-break space reads as a space: a code drawn at its floor
-/// carries break points (U050).
+/// carries break points (U050), and a word wider than its line at 0.8 of
+/// the person's size is drawn there with a hyphen and a line break (U051).
 bool anyContains(Set<String> texts, String part) {
-  String plain(String t) =>
-      t.replaceAll(RegExp('[\u200B\u2060]'), '').replaceAll('\u00A0', ' ');
+  String plain(String t) => t
+      .replaceAll('-\n', '')
+      .replaceAll(RegExp('[\u200B\u2060]'), '')
+      .replaceAll('\u00A0', ' ');
   return texts.any((t) => plain(t).contains(plain(part)));
 }
 

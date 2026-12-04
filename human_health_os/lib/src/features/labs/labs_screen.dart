@@ -25,6 +25,7 @@ import '../measurements/measurement_format.dart' show labReportLines;
 import '../timeline/timeline_screen.dart' show fmtValue, fmtWhen;
 import 'lab_group_screen.dart';
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 /// Labs (ladder F004): the list of current results first, and a sheet to
 /// enter a result exactly as the report printed it (U030: results before
@@ -317,7 +318,7 @@ class _LabsScreenState extends State<LabsScreen> {
       key: const ValueKey('lab-add'),
       onPressed: _open,
       icon: const Icon(Icons.add),
-      label: Text(s.labAdd),
+      label: WholeWordText(s.labAdd),
     );
     return EntryList(
       key: const ValueKey('screen-labs'),
@@ -942,7 +943,7 @@ class _LabTile extends StatelessWidget {
           key: ValueKey('lab-correct-${record.id}'),
           onPressed: onCorrect,
           icon: const Icon(Icons.edit_outlined),
-          label: Text(s.amendAction(AmendReason.correction)),
+          label: WholeWordText(s.amendAction(AmendReason.correction)),
         ),
         children: [
           if (lab.laboratory != null) DetailLine(lab.laboratory!),

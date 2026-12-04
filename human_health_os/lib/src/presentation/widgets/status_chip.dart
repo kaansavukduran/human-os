@@ -42,8 +42,10 @@ class StatusChip extends StatelessWidget {
           constraints.maxWidth - 2 * 8 - 2 * 1 - grownIcon - 4,
         );
         // Words stay whole (U042): a word wider than the room is drawn
-        // just small enough to fit ("Kullanılabilir" broke inside).
-        final labelScaler = wholeWordScaler(
+        // just small enough to fit ("Kullanılabilir" broke inside), but
+        // never below the word floor; there it breaks between syllables
+        // with a hyphen (U051, Q014 R-2).
+        final (scaler: labelScaler, text: shown) = wholeWordLayout(
           text: label,
           style: style,
           base: scaler,
@@ -52,7 +54,7 @@ class StatusChip extends StatelessWidget {
           locale: Localizations.maybeLocaleOf(context),
         );
         final line = TextPainter(
-          text: TextSpan(text: label, style: style),
+          text: TextSpan(text: shown, style: style),
           textDirection: direction,
           textScaler: labelScaler,
         )..layout(maxWidth: room);
@@ -70,7 +72,12 @@ class StatusChip extends StatelessWidget {
               TextIcon(icon, size: iconSize, color: color),
               const SizedBox(width: 4),
               Flexible(
-                child: Text(label, style: style, textScaler: labelScaler),
+                child: Text(
+                  shown,
+                  semanticsLabel: shown == label ? null : label,
+                  style: style,
+                  textScaler: labelScaler,
+                ),
               ),
             ],
           ),

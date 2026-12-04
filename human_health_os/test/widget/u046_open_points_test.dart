@@ -24,6 +24,7 @@ import 'u002_guide_test.dart' show reveal;
 import 'u029_derived_test.dart' show record;
 import 'u034_learn_test.dart' show openLearn, revealOnLearn;
 import 'u050_code_floor_test.dart' show expectCodeShown;
+import 'u051_word_floor_test.dart' show asWritten, expectReadableWords;
 
 const _langs = [
   (LanguageChoice.en, AppLang.en),
@@ -381,16 +382,17 @@ void main() {
             find.descendant(
               of: find.byKey(const ValueKey('screen-phyto')),
               matching: find.byWidgetPredicate(
-                (w) => w is RichText && w.text.toPlainText() == s.phytoHow,
+                (w) =>
+                    w is RichText &&
+                    asWritten(w.text.toPlainText()) == s.phytoHow,
               ),
             ),
           );
           const url = 'phytochem.nal.usda.gov';
-          final start = s.phytoHow.indexOf(url);
-          final boxes = p.getBoxesForSelection(
-            TextSelection(baseOffset: start, extentOffset: start + url.length),
-          );
-          expect({for (final b in boxes) b.top.round()}.length, 1);
+          // Whole; since U051, when it is wider than the line at 0.8 of the
+          // person's size, drawn there and broken only after its dots (the
+          // U050 rule for codes), never shrunk further.
+          expectCodeShown(p, url, person: scale);
           expect(tester.takeException(), isNull);
         });
       }
@@ -443,14 +445,13 @@ void main() {
         final f = find.descendant(
           of: find.byKey(const ValueKey('screen-about')),
           matching: find.byWidgetPredicate(
-            (w) => w is RichText && w.text.toPlainText() == word,
+            (w) => w is RichText && asWritten(w.text.toPlainText()) == word,
           ),
         );
         final p = tester.renderObject<RenderParagraph>(f);
-        final boxes = p.getBoxesForSelection(
-          TextSelection(baseOffset: 0, extentOffset: word.length),
-        );
-        expect({for (final b in boxes) b.top.round()}.length, 1, reason: word);
+        // Whole; since U051, when wider than the line at 0.8 of the person's
+        // size, drawn there and broken between syllables with a hyphen.
+        expectReadableWords(p, word, 2.0);
         expect(tester.takeException(), isNull);
       });
     }

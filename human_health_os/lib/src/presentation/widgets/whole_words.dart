@@ -55,17 +55,22 @@ TextScaler wholeWordScaler({
 /// text size (U050, Q011 FU-1): below it, a code breaks instead.
 const double codeFloor = 0.8;
 
-/// How a text that holds codes (a machine ID, an rsID, an ISO time, a unit
-/// such as mmol/L) is drawn on a line [maxWidth] wide (U050, Q011 FU-1).
+/// The smallest size a word of prose is drawn at to keep it whole, as a
+/// share of the person's own text size (U051, Q014 R-2), as [codeFloor] for
+/// codes: below it, the word breaks at a syllable instead, with a hyphen
+/// ([hyphenateWide]).
+const double wordFloor = 0.8;
+
+/// How [text] (prose) is drawn on a line [maxWidth] wide (U042, U051).
 ///
-/// Prose words keep [wholeWordScaler]'s rule: never broken, the text drawn
-/// just small enough for the longest to fit. A code is kept whole too,
-/// drawn smaller as needed, but never below [codeFloor] of the person's
-/// size ([base]). When a code does not fit even there, the text stays at
-/// that size and its codes may break at the points [breakableCodes] adds;
-/// the text then comes back with them. A part still wider than the line
-/// breaks where it must.
-({TextScaler scaler, String text}) wholeCodeLayout({
+/// At the person's own size ([base]) when its longest word fits; else just
+/// small enough for that word to fit, so no word breaks inside. Never below
+/// [wordFloor] of the person's size: when a word does not fit even there,
+/// the text stays at that size and that word (only a word that does not
+/// fit) breaks between syllables, a hyphen at the end of the line
+/// ([hyphenateWide]); the text then comes back with those breaks. Show the
+/// returned text with [text] as its screen-reader label.
+({TextScaler scaler, String text}) wholeWordLayout({
   required String text,
   required TextStyle? style,
   required TextScaler base,
@@ -80,33 +85,232 @@ const double codeFloor = 0.8;
   final measure = _Measure(style, textDirection, locale);
   final size = style?.fontSize ?? 14.0;
   final own = base.scale(size) / size;
+  final fit = measure.fit(words, base, own, maxWidth, inText: true);
+  final floor = own * wordFloor;
+  if (fit >= floor) {
+    // [wholeWordScaler]'s size, to the pixel (1× unchanged).
+    return (scaler: fit >= own ? base : TextScaler.linear(fit), text: text);
+  }
+  final scaler = TextScaler.linear(floor);
+  // A code too wide there (a date, a value with its unit) is not a word to
+  // hyphenate: it breaks at its own punctuation, as in [wholeCodeLayout].
+  final out = breakableCodes(
+    text,
+    only: (w) => !measure.onLine(w, scaler, maxWidth),
+  );
+  return (
+    scaler: scaler,
+    text: _hyphenate(out, measure, scaler, maxWidth, isCodeWord),
+  );
+}
+
+/// How a text that holds codes (a machine ID, an rsID, an ISO time, a unit
+/// such as mmol/L) is drawn on a line [maxWidth] wide (U050, Q011 FU-1).
+///
+/// A code is kept whole, drawn smaller as needed, but never below
+/// [codeFloor] of the person's size ([base]). When a code does not fit
+/// even there, the text stays at that size and its codes may break at the
+/// points [breakableCodes] adds; the text then comes back with them. A
+/// part still wider than the line breaks where it must. Prose words keep
+/// [wholeWordLayout]'s rule: whole, the text drawn just small enough for
+/// the longest, never below [wordFloor]; below it a word breaks between
+/// syllables with a hyphen (U051).
+///
+/// [isCode] says which words are codes ([isCodeWord] when null): a file
+/// name is one whatever its letters (U051, U050 FU-2).
+({TextScaler scaler, String text}) wholeCodeLayout({
+  required String text,
+  required TextStyle? style,
+  required TextScaler base,
+  required double maxWidth,
+  required TextDirection textDirection,
+  Locale? locale,
+  bool Function(String word)? isCode,
+}) {
+  final code = isCode ?? isCodeWord;
+  final words = _words(text);
+  if (words.isEmpty || !maxWidth.isFinite || maxWidth <= 0) {
+    return (scaler: base, text: text);
+  }
+  final measure = _Measure(style, textDirection, locale);
+  final size = style?.fontSize ?? 14.0;
+  final own = base.scale(size) / size;
   final prose = [
     for (final w in words)
-      if (!isCodeWord(w)) w,
+      if (!code(w)) w,
   ];
   final codes = [
     for (final w in words)
-      if (isCodeWord(w)) w,
+      if (code(w)) w,
   ];
-  final forProse = measure.fit(prose, base, own, maxWidth);
+  final forProse = measure.fit(prose, base, own, maxWidth, inText: true);
   final forCodes = measure.fit(codes, base, own, maxWidth);
   final floor = own * codeFloor;
   var factor = forCodes < floor ? floor : forCodes;
-  if (forProse < factor) factor = forProse;
+  // Prose has its own floor (U051): it no longer pulls the codes below
+  // theirs.
+  final proseFloor = own * wordFloor;
+  final forWords = forProse < proseFloor ? proseFloor : forProse;
+  if (forWords < factor) factor = forWords;
   if (own < factor) factor = own;
   final scaler = factor >= own ? base : TextScaler.linear(factor);
-  if (measure.widest(codes, scaler) <= maxWidth) {
-    return (scaler: scaler, text: text);
-  }
-  // Only a code that does not fit whole gets break points: one that fits
-  // (a value such as 72.4, a date) stays whole on its line (U050 review).
-  return (
-    scaler: scaler,
-    text: breakableCodes(
-      text,
+  var out = text;
+  if (measure.widest(codes, scaler) > maxWidth) {
+    // Only a code that does not fit whole gets break points: one that fits
+    // (a value such as 72.4, a date) stays whole on its line (U050 review).
+    out = breakableCodes(
+      out,
       only: (w) => measure.widest([w], scaler) > maxWidth,
-    ),
-  );
+      isCode: code,
+    );
+  }
+  if (!measure.allOnLine(prose, scaler, maxWidth)) {
+    out = _hyphenate(out, measure, scaler, maxWidth, code);
+  }
+  return (scaler: scaler, text: out);
+}
+
+/// [text] with each word wider than [max] at [scaler] broken onto lines
+/// that fit (U051, Q014 R-2): between syllables where it can, a hyphen at
+/// the end of each line but the last, and a line break after it. A word
+/// with a hyphen or slash of its own breaks after it first, adding no
+/// hyphen. Only when no syllable fits does the word break between letters,
+/// as the last resort. Words that fit, and those [skip] accepts (codes),
+/// are left as they are.
+String hyphenateWide(
+  String text, {
+  required TextStyle? style,
+  required TextScaler scaler,
+  required double max,
+  TextDirection textDirection = TextDirection.ltr,
+  Locale? locale,
+  bool Function(String word)? skip,
+}) =>
+    _hyphenate(text, _Measure(style, textDirection, locale), scaler, max, skip);
+
+String _hyphenate(
+  String text,
+  _Measure m,
+  TextScaler scaler,
+  double max,
+  bool Function(String word)? skip,
+) => text.replaceAllMapped(RegExp('[^ \t\n\r\u200B]+'), (match) {
+  final word = match[0]!;
+  if (skip != null && skip(word)) return word;
+  if (m.onLine(word, scaler, max)) return word;
+  // After an added hyphen a line break; after the word's own hyphen or
+  // slash only a break point (U+200B): the text as written is the drawn
+  // text without "-\n" and U+200B.
+  return [
+    for (final (:line, :hyphen) in _lines(word, m, scaler, max))
+      hyphen ? '$line\n' : line,
+  ].join('\u200B').replaceAll('\n\u200B', '\n');
+});
+
+/// [word] cut into lines no wider than [max] (see [hyphenateWide]), each
+/// with whether a hyphen was added to it.
+List<({String line, bool hyphen})> _lines(
+  String word,
+  _Measure m,
+  TextScaler scaler,
+  double max,
+) {
+  final points = _breakPoints(word);
+  // Each line as drawn: the piece and its hyphen, whole.
+  bool fits(String s) => m.onLine(s, scaler, max);
+  // A hyphen is added unless the line already ends in one, or a slash.
+  bool adds(int to) =>
+      to < word.length && !'-/\u2010\u2011\u2013'.contains(word[to - 1]);
+  String piece(int from, int to) =>
+      '${word.substring(from, to)}${adds(to) ? '-' : ''}';
+
+  final lines = <({String line, bool hyphen})>[];
+  var from = 0;
+  while (from < word.length) {
+    if (fits(word.substring(from))) {
+      lines.add((line: word.substring(from), hyphen: false));
+      break;
+    }
+    // The furthest syllable break whose line fits.
+    int? to;
+    for (final p in points) {
+      if (p <= from) continue;
+      if (fits(piece(from, p))) {
+        to = p;
+      } else {
+        break;
+      }
+    }
+    // Last resort: the furthest place between letters that fits (never
+    // inside a surrogate pair or before a combining mark); at least one.
+    if (to == null) {
+      for (var p = from + 1; p < word.length; p++) {
+        if (!_canSplit(word, p)) continue;
+        if (fits(piece(from, p))) {
+          to = p;
+        } else {
+          break;
+        }
+      }
+      to ??= _nextSplit(word, from);
+    }
+    lines.add((line: piece(from, to), hyphen: adds(to)));
+    from = to;
+  }
+  return lines;
+}
+
+const _vowels = 'aeıioöuüâîûáéíóúàèìòùäëïæøå';
+
+bool _isVowel(String c) => _vowels.contains(c.toLowerCase());
+
+bool _isLetter(String c) => _letter.hasMatch(c);
+
+/// Where [word] may break between syllables (U051): after a hyphen or a
+/// slash of its own, and before a consonant that is followed by a vowel
+/// and has a vowel before it ("Kay|det|tik|le|rin|den", "Con|di|tions"),
+/// keeping "ch", "sh", "th", "ph", "gh" and "wh" together. At least two
+/// letters stay before a break and three after it ("Pre|ven|tive").
+List<int> _breakPoints(String word) {
+  final out = <int>{};
+  for (var i = 1; i < word.length; i++) {
+    final before = word[i - 1];
+    if ('-/‐‑–'.contains(before)) {
+      if (i < word.length) out.add(i);
+      continue;
+    }
+    if (i < 2 || word.length - i < 3) continue;
+    final c = word[i];
+    if (!_isLetter(c) || _isVowel(c) || !_isLetter(before)) continue;
+    if (i + 1 >= word.length || !_isVowel(word[i + 1])) continue;
+    var at = i;
+    if (c.toLowerCase() == 'h' && 'cstpgw'.contains(before.toLowerCase())) {
+      at = i - 1;
+      if (at < 2 || !_isLetter(word[at - 1])) continue;
+    }
+    var vowelBefore = false;
+    for (var k = 0; k < at; k++) {
+      if (_isVowel(word[k])) vowelBefore = true;
+    }
+    if (vowelBefore) out.add(at);
+  }
+  return out.toList()..sort();
+}
+
+final _mark = RegExp(r'\p{M}', unicode: true);
+
+bool _canSplit(String word, int p) {
+  final u = word.codeUnitAt(p);
+  if (u >= 0xDC00 && u <= 0xDFFF) return false;
+  if (_mark.hasMatch(word[p]) || u == 0x200D || u == 0x2060) return false;
+  return true;
+}
+
+int _nextSplit(String word, int from) {
+  for (var p = from + 1; p < word.length; p++) {
+    if (_canSplit(word, p)) return p;
+  }
+  return word.length;
 }
 
 /// Whether [word] is a code rather than a word of prose (U050): once the
@@ -135,20 +339,23 @@ bool isCodeWord(String word) {
 /// inside. Every other code, or part, that fits a line is held whole on
 /// one (U050 review: "Code: body.weight" broke inside the code, and the
 /// example's "mg/dL" at its slash).
-String breakableCodes(String text, {bool Function(String part)? only}) =>
-    text.replaceAllMapped(RegExp('[^ \t\n\r\u200B]+'), (m) {
-      final word = m[0]!;
-      if (!isCodeWord(word)) return word;
-      if (only == null) return _breakable(word);
-      if (!only(word)) return _joined(word);
-      return [
-        for (final segment in word.split('\u00A0'))
-          [
-            for (final part in RegExp('[^,;]+[,;]*|[,;]+').allMatches(segment))
-              only(part[0]!) ? _breakable(part[0]!) : _joined(part[0]!),
-          ].join('\u200B'),
-      ].join(' ');
-    });
+String breakableCodes(
+  String text, {
+  bool Function(String part)? only,
+  bool Function(String word)? isCode,
+}) => text.replaceAllMapped(RegExp('[^ \t\n\r\u200B]+'), (m) {
+  final word = m[0]!;
+  if (!(isCode ?? isCodeWord)(word)) return word;
+  if (only == null) return _breakable(word);
+  if (!only(word)) return _joined(word);
+  return [
+    for (final segment in word.split('\u00A0'))
+      [
+        for (final part in RegExp('[^,;]+[,;]*|[,;]+').allMatches(segment))
+          only(part[0]!) ? _breakable(part[0]!) : _joined(part[0]!),
+      ].join('\u200B'),
+  ].join(' ');
+});
 
 /// [part] held together: a word joiner after each `-` and `/`, where a
 /// line may otherwise break inside a word (U050 review: "mg/" | "dL").
@@ -180,6 +387,11 @@ List<String> _words(String text) => text
     .where((w) => w.isNotEmpty)
     .toList(growable: false);
 
+/// The parts of a word after each of its own hyphens and slashes.
+final _ownParts = RegExp(
+  '[^-/\u2010\u2013]+[-/\u2010\u2013]*|[-/\u2010\u2013]+',
+);
+
 class _Measure {
   _Measure(this.style, this.textDirection, this.locale);
 
@@ -203,16 +415,58 @@ class _Measure {
     return most;
   }
 
+  /// Whether [word] stays whole on a line [max] wide with text before and
+  /// after it (U051): the line breaker breaks a word whose advance alone
+  /// fits by a few pixels when words come before and after it ("An /
+  /// cestryDNA," in OpenDyslexic at 232 dp), so the word is laid out as in
+  /// a paragraph.
+  ///
+  /// A word with a hyphen or slash of its own must fit whole as well
+  /// ("finger-prick" is drawn smaller, as before U051, not broken at the
+  /// person's size), but in a paragraph the breaker may still put its
+  /// first part at the end of a line: so each part is laid out on its own
+  /// ("de-" and "duplicated,"). A code is laid out whole.
+  bool onLine(String word, TextScaler scaler, double max) {
+    if (widest([word], scaler) > max) return false;
+    final parts = isCodeWord(word)
+        ? [word]
+        : [for (final m in _ownParts.allMatches(word)) m[0]!];
+    for (final text in parts) {
+      final painter = TextPainter(
+        text: TextSpan(text: 'a $text a', style: style),
+        textDirection: textDirection,
+        textScaler: scaler,
+        locale: locale,
+      )..layout(maxWidth: max);
+      final line = painter.getLineBoundary(const TextPosition(offset: 2));
+      painter.dispose();
+      if (line.start > 2 || line.end < 2 + text.length) return false;
+    }
+    return true;
+  }
+
+  bool allOnLine(List<String> words, TextScaler scaler, double max) =>
+      words.every((w) => onLine(w, scaler, max));
+
   /// The largest factor, at most [own] (the person's), at which the widest
-  /// of [words] fits a line [max] wide.
-  double fit(List<String> words, TextScaler base, double own, double max) {
+  /// of [words] fits a line [max] wide; with [inText], at which each stays
+  /// whole on such a line with more text after it ([onLine], U051).
+  double fit(
+    List<String> words,
+    TextScaler base,
+    double own,
+    double max, {
+    bool inText = false,
+  }) {
     if (words.isEmpty) return own;
+    bool fits(TextScaler s) =>
+        inText ? allOnLine(words, s, max) : widest(words, s) <= max;
+    if (fits(base)) return own;
     final width = widest(words, base);
-    if (width <= max) return own;
-    var factor = own * max / width;
+    var factor = width > max ? own * max / width : own;
     // As in [wholeWordScaler]: glyph widths do not scale exactly.
     for (var i = 0; i < 80; i++) {
-      if (widest(words, TextScaler.linear(factor)) <= max) break;
+      if (fits(TextScaler.linear(factor))) break;
       factor *= 0.99;
     }
     return factor;
@@ -221,7 +475,10 @@ class _Measure {
 
 /// A [Text] that wraps between words and never inside one (U042): when a
 /// single word is wider than the space, the whole text is drawn just small
-/// enough for that word to fit; otherwise at the person's text size.
+/// enough for that word to fit; otherwise at the person's text size. Never
+/// below [wordFloor] of it: a word that does not fit there breaks between
+/// syllables, with a hyphen ([wholeWordLayout], U051). A screen reader
+/// reads the text as given, without the breaks.
 class WholeWordText extends StatelessWidget {
   const WholeWordText(
     this.data, {
@@ -230,14 +487,18 @@ class WholeWordText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.codes = false,
-  }) : assert(!codes || maxLines == null);
+    this.isCode,
+    this.textKey,
+  }) : assert(!codes || maxLines == null),
+       assert(isCode == null || codes);
 
   final String data;
   final TextStyle? style;
   final TextAlign? textAlign;
 
   /// When set, the text is also drawn just small enough to wrap onto at
-  /// most this many lines (U044, the compact rail). It is never cut.
+  /// most this many lines (U044, the compact rail). It is never cut, and
+  /// it keeps [wholeWordScaler]'s rule (no floor: the rail's line budget).
   final int? maxLines;
 
   /// The text holds codes (an ID, an rsID, an ISO time, a unit): they are
@@ -246,6 +507,13 @@ class WholeWordText extends StatelessWidget {
   /// stay whole as in any [WholeWordText].
   final bool codes;
 
+  /// Which words are codes, with [codes] ([isCodeWord] when null): a file
+  /// name is one whatever its letters ([fileNameWords], U051).
+  final bool Function(String word)? isCode;
+
+  /// The key of the [Text] it draws, where tests and tools look for it.
+  final Key? textKey;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -253,19 +521,19 @@ class WholeWordText extends StatelessWidget {
       final base = MediaQuery.textScalerOf(context);
       final direction = Directionality.of(context);
       final locale = Localizations.maybeLocaleOf(context);
-      final (TextScaler scaler, String text) = codes
-          ? switch (wholeCodeLayout(
+      final (:scaler, :text) = codes
+          ? wholeCodeLayout(
               text: data,
               style: style,
               base: base,
               maxWidth: constraints.maxWidth,
               textDirection: direction,
               locale: locale,
-            )) {
-              (:final scaler, :final text) => (scaler, text),
-            }
-          : (
-              wholeWordScaler(
+              isCode: isCode,
+            )
+          : maxLines != null
+          ? (
+              scaler: wholeWordScaler(
                 text: data,
                 style: style,
                 base: base,
@@ -274,12 +542,21 @@ class WholeWordText extends StatelessWidget {
                 locale: locale,
                 maxLines: maxLines,
               ),
-              data,
+              text: data,
+            )
+          : wholeWordLayout(
+              text: data,
+              style: style,
+              base: base,
+              maxWidth: constraints.maxWidth,
+              textDirection: direction,
+              locale: locale,
             );
       return Text(
         text,
-        // A screen reader reads the code as given, without the break
-        // points (U050 review).
+        key: textKey,
+        // A screen reader reads the text as given, without the break
+        // points or hyphens added here (U050 review, U051).
         semanticsLabel: text == data ? null : data,
         style: this.style,
         textScaler: scaler,
@@ -289,4 +566,26 @@ class WholeWordText extends StatelessWidget {
       );
     },
   );
+}
+
+/// The words of a text that shows the file name [name] that are codes: the
+/// name (each of its parts, if it has spaces), whatever its letters, and
+/// any other code. For [WholeWordText.isCode] (U051, U050 FU-2): a long
+/// name breaks at its own `_ - .` and spaces, never with a hyphen that is
+/// not in it. [name] as shown: plain, or as [unbrokenFileName] gives it.
+bool Function(String word) fileNameWords(String name) {
+  final plain = name.replaceAll('\u2060', '');
+  // Each part, and the whole name: with no-break spaces it is one word.
+  final parts = {
+    plain,
+    ...plain.split(RegExp('[ \u00A0]+')).where((p) => p.isNotEmpty),
+  };
+  return (w) {
+    if (isCodeWord(w)) return true;
+    final core = w
+        .replaceAll('\u2060', '')
+        .replaceAll(RegExp('^[("\'“«]+'), '')
+        .replaceAll(RegExp('[)"\'”»,.;:!?]+\$'), '');
+    return parts.contains(core);
+  };
 }

@@ -267,6 +267,23 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
     child: Text(text, key: key),
   );
 
+  /// A line that names the chosen file (U051, U050 FU-2): the name is a
+  /// code whatever its letters, so a name wider than the line at 0.8 of
+  /// the person's size breaks at its own `_ - .` and spaces (anywhere only
+  /// as the last resort), and is never drawn smaller than that.
+  Widget _fileLine(String Function(String shown) line, String key) {
+    final shown = unbrokenFileName(_fileName);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s),
+      child: WholeWordText(
+        line(shown),
+        textKey: ValueKey(key),
+        codes: true,
+        isCode: fileNameWords(shown),
+      ),
+    );
+  }
+
   List<Widget> _guide(S s) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
@@ -283,7 +300,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
           key: const ValueKey('import-choose'),
           onPressed: _canWrite ? () => _choose(s) : null,
           icon: const Icon(Icons.file_open_outlined),
-          label: Text(s.fileImportChooseFile),
+          label: WholeWordText(s.fileImportChooseFile),
         ),
       ),
       if (!_canWrite) ...[
@@ -343,7 +360,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
     final p = _preview!;
     final saving = _stage == _Stage.saving;
     return [
-      _para(s.fileImportFileLine(unbrokenFileName(_fileName))),
+      _fileLine(s.fileImportFileLine, 'import-file-line'),
       Semantics(
         liveRegion: true,
         child: Text(
@@ -374,7 +391,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
               key: const ValueKey('import-confirm'),
               onPressed: p.toAdd == 0 || !_canWrite ? null : () => _save(s),
               icon: const Icon(Icons.playlist_add),
-              label: Text(s.fileImportAddButton(p.toAdd)),
+              label: WholeWordText(s.fileImportAddButton(p.toAdd)),
             ),
             OutlinedButton(
               key: const ValueKey('import-cancel'),
@@ -423,7 +440,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
         ),
         const SizedBox(height: Space.m),
         if (added > 0)
-          _para(s.fileImportSummaryWhere(unbrokenFileName(_fileName))),
+          _fileLine(s.fileImportSummaryWhere, 'import-summary-where'),
         _para(s.fileImportKeptWhere(_s.storage)),
       ],
       if (_notice case final n?) ...[_noticeBox(n), const SizedBox(height: 8)],
@@ -440,7 +457,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
                 open();
               },
               icon: const Icon(Icons.timeline),
-              label: Text(s.fileImportOpenTimeline),
+              label: WholeWordText(s.fileImportOpenTimeline),
             ),
           OutlinedButton(
             key: const ValueKey('import-done'),

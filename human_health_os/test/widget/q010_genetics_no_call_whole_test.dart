@@ -1,8 +1,10 @@
 // Q010: a variant without a call says so in words that are never broken
 // inside. Seen in the Q010 screen matrix (TR, 320 dp, 2× text): the row's
 // "belirlenemedi" broke into "belirlenem / edi", because the rsID and the
-// genotype shared the row half and half. The file here is SYNTHETIC:
-// invented ids, not a person's data.
+// genotype shared the row half and half. Since U051 a word wider than its
+// line at 0.8 of the person's size breaks between syllables, with a
+// hyphen, at that size (never drawn smaller); else it is whole. The file
+// here is SYNTHETIC: invented ids, not a person's data.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'g001_genetics_test.dart'
     show FakePicker, open, settle, tap, variantsFile;
 import 'u050_code_floor_test.dart' show expectCodeShown;
+import 'u051_word_floor_test.dart' show asWritten;
 
 void main() {
   for (final (locale, noCall) in [
@@ -54,23 +57,41 @@ void main() {
           find.descendant(
             of: row,
             matching: find.byWidgetPredicate(
-              (w) => w is RichText && w.text.toPlainText() == noCall,
+              (w) => w is RichText && asWritten(w.text.toPlainText()) == noCall,
             ),
           ),
         );
-        // Each word's glyphs sit on one line.
+        // Each word's glyphs sit on one line, or (U051) the word is wider
+        // than the line at the floor and the row is drawn at the floor.
+        final drawn = p.text.toPlainText();
         var start = 0;
         for (final word in noCall.split(' ')) {
-          final i = noCall.indexOf(word, start);
-          start = i + word.length;
+          final m = RegExp(word.split('').map(RegExp.escape).join('(?:-\n)?'))
+              .firstMatch(drawn.substring(start))!;
+          final i = start + m.start;
+          start = start + m.end;
           final boxes = p.getBoxesForSelection(
-            TextSelection(baseOffset: i, extentOffset: i + word.length),
+            TextSelection(baseOffset: i, extentOffset: start),
           );
+          final lines = {for (final b in boxes) b.top.round()}.length;
+          if (lines == 1) continue;
+          final scale = p.textScaler.scale(100) / 100;
           expect(
-            {for (final b in boxes) b.top.round()}.length,
-            1,
-            reason: '"$word" is on one line',
+            scale,
+            closeTo(textScale * 0.8, 0.001),
+            reason: '"$word" is broken only at the floor',
           );
+          final painter = TextPainter(
+            text: TextSpan(text: word, style: p.text.style),
+            textDirection: TextDirection.ltr,
+            textScaler: TextScaler.linear(scale),
+          )..layout();
+          expect(
+            painter.width,
+            greaterThan(p.size.width * 0.97),
+            reason: '"$word" is broken only when wider than the line',
+          );
+          painter.dispose();
         }
         expect(tester.takeException(), isNull);
       });

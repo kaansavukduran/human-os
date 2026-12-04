@@ -45,18 +45,21 @@ class WholeLabelField extends StatelessWidget {
           // Wraps between words; a single word wider than the line draws
           // the label just small enough for it (U042), never broken inside.
           ExcludeSemantics(
-            child: Text(
-              label,
-              style: style,
-              textScaler: wholeWordScaler(
-                text: label,
-                style: DefaultTextStyle.of(context).style.merge(style),
-                base: MediaQuery.textScalerOf(context),
-                maxWidth: width,
-                textDirection: Directionality.of(context),
-                locale: Localizations.maybeLocaleOf(context),
+            child: switch (wholeWordLayout(
+              text: label,
+              style: DefaultTextStyle.of(context).style.merge(style),
+              base: MediaQuery.textScalerOf(context),
+              maxWidth: width,
+              textDirection: Directionality.of(context),
+              locale: Localizations.maybeLocaleOf(context),
+            )) {
+              // Never below the word floor (U051).
+              (:final scaler, :final text) => Text(
+                text,
+                style: style,
+                textScaler: scaler,
               ),
-            ),
+            },
           ),
           const SizedBox(height: 4),
         ],

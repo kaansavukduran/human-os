@@ -9,6 +9,7 @@ import '../../presentation/widgets/sheet_parts.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 /// Sleep on Today (F007 slice 3): the last nights as typed, going to bed and
 /// waking up, the time in bed between them and, if said, how waking felt.
@@ -132,7 +133,7 @@ class _SleepCardState extends State<SleepCard> {
               key: const ValueKey('sleep-add'),
               onPressed: _add,
               icon: const Icon(Icons.bedtime_outlined),
-              label: Text(s.sleepAdd),
+              label: WholeWordText(s.sleepAdd),
             ),
           ],
         ),

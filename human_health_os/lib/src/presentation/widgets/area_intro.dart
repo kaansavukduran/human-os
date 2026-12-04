@@ -6,6 +6,7 @@ import '../../l10n/strings.dart';
 import '../../navigation/destinations.dart';
 import '../theme/spacing.dart';
 import 'term_link.dart';
+import 'whole_words.dart';
 
 /// The top of every area (U031): its title, then three plain lines for
 /// someone who has never seen the app: what this is, what you can do here
@@ -77,9 +78,10 @@ class _AreaIntroState extends State<AreaIntro> {
           key: ValueKey('area-$key-$_id'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(heading, style: label),
+            WholeWordText(heading, style: label),
             const SizedBox(height: Space.xs),
-            Text(paragraph, style: body),
+            // U051: words stay whole in every font at 2× text.
+            WholeWordText(paragraph, style: body),
           ],
         ),
       ),
@@ -98,7 +100,7 @@ class _AreaIntroState extends State<AreaIntro> {
         Semantics(
           container: true,
           header: true,
-          child: Text(
+          child: WholeWordText(
             widget.title ?? d.label(s.lang),
             style: text.headlineSmall,
           ),
@@ -111,7 +113,7 @@ class _AreaIntroState extends State<AreaIntro> {
               key: ValueKey('area-intro-show-$_id'),
               onPressed: () => _set(context, closed: false),
               icon: const Icon(Icons.info_outline),
-              label: Text(s.areaShow),
+              label: WholeWordText(s.areaShow),
             ),
           )
         else ...[
@@ -124,7 +126,7 @@ class _AreaIntroState extends State<AreaIntro> {
               key: ValueKey('area-intro-close-$_id'),
               onPressed: () => _set(context, closed: true),
               icon: const Icon(Icons.expand_less),
-              label: Text(s.areaClose),
+              label: WholeWordText(s.areaClose),
             ),
           ),
         ],

@@ -16,6 +16,7 @@ import 'package:human_health_os/src/domain/settings/appearance.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'f007_measurements_test.dart' show dev, settle, tapKey;
+import 'u051_word_floor_test.dart' show findWritten;
 
 Future<void> _launch(
   WidgetTester tester, {
@@ -57,7 +58,7 @@ Future<void> _openFromMore(WidgetTester tester, String area) async {
   await tester.pumpAndSettle();
   final tile = find.descendant(
     of: find.byKey(const ValueKey('more-sheet')),
-    matching: find.text(area),
+    matching: findWritten(area),
   );
   await tester.scrollUntilVisible(
     tile,

@@ -11,6 +11,7 @@ import '../../data/local/vault_envelope.dart' show KeyKind;
 import '../../l10n/strings.dart';
 import '../../presentation/widgets/status_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
+import '../../presentation/widgets/whole_words.dart';
 import '../../navigation/destination_switch.dart';
 import '../../navigation/destinations.dart' show DestinationId;
 import '../import/measurement_import_screen.dart';
@@ -824,7 +825,7 @@ class _YourDataCardState extends State<YourDataCard> {
     key: const ValueKey('restore-from-file'),
     onPressed: _busy || _restored ? null : () => _restoreChosen(s),
     icon: const Icon(Icons.upload_file_outlined),
-    label: Text(s.restoreFromFile),
+    label: WholeWordText(s.restoreFromFile),
   );
 
   List<Widget> _status(S s, TextTheme text) => [
@@ -883,7 +884,7 @@ class _YourDataCardState extends State<YourDataCard> {
         key: const ValueKey('reload-page'),
         onPressed: _s.reloadPage,
         icon: const Icon(Icons.refresh),
-        label: Text(s.reloadPage),
+        label: WholeWordText(s.reloadPage),
       ),
     ],
     if (_message != null && _copyable != null) ...[
@@ -892,7 +893,7 @@ class _YourDataCardState extends State<YourDataCard> {
         key: const ValueKey('data-save-copy'),
         onPressed: _busy ? null : () => _saveCopy(s),
         icon: const Icon(Icons.save_alt),
-        label: Text(s.saveCopy),
+        label: WholeWordText(s.saveCopy),
       ),
     ],
   ];
@@ -901,9 +902,9 @@ class _YourDataCardState extends State<YourDataCard> {
   /// session can write records; they go to the same store as typed ones.
   List<Widget> _importMeasurements(S s, TextTheme text) => [
     const SizedBox(height: 12),
-    Text(
+    WholeWordText(
       s.fileImportMeasurementsExplain,
-      key: const ValueKey('import-measurements-explain'),
+      textKey: const ValueKey('import-measurements-explain'),
       style: text.bodyMedium,
     ),
     const SizedBox(height: 8),
@@ -913,7 +914,7 @@ class _YourDataCardState extends State<YourDataCard> {
           ? null
           : _openImport,
       icon: const Icon(Icons.upload_file_outlined),
-      label: Text(s.fileImportTitle),
+      label: WholeWordText(s.fileImportTitle),
     ),
     const SizedBox(height: 12),
   ];
@@ -990,7 +991,7 @@ class _YourDataCardState extends State<YourDataCard> {
                         ? null
                         : () => _run(_backup, s),
                     icon: const Icon(Icons.backup_outlined),
-                    label: Text(s.createBackup),
+                    label: WholeWordText(s.createBackup),
                   ),
                   if (!encrypted)
                     OutlinedButton.icon(
@@ -999,7 +1000,7 @@ class _YourDataCardState extends State<YourDataCard> {
                           ? null
                           : () => _run(_export, s),
                       icon: const Icon(Icons.file_download_outlined),
-                      label: Text(s.exportJson),
+                      label: WholeWordText(s.exportJson),
                     )
                   else
                     OutlinedButton.icon(
@@ -1008,7 +1009,7 @@ class _YourDataCardState extends State<YourDataCard> {
                           ? null
                           : () => _exportEncrypted(s),
                       icon: const Icon(Icons.warning_amber_outlined),
-                      label: Text(s.exportUnencrypted),
+                      label: WholeWordText(s.exportUnencrypted),
                     ),
                 ],
               ),
@@ -1033,7 +1034,7 @@ class _YourDataCardState extends State<YourDataCard> {
                     key: const ValueKey('import-development'),
                     onPressed: _busy ? null : () => _importDevelopment(s),
                     icon: const Icon(Icons.move_down_outlined),
-                    label: Text(s.importFromDevelopment),
+                    label: WholeWordText(s.importFromDevelopment),
                   ),
                   const SizedBox(height: 12),
                 ],

@@ -16,6 +16,7 @@ import 'q012_clinvar_byte_stream_test.dart' show StreamingPicker;
 import 'u048_genetics_clinvar_new_file_test.dart'
     show syntheticClinVar, syntheticDna;
 import 'u049_clinvar_cut_file_test.dart' show loadClinVar;
+import 'u051_word_floor_test.dart' show findWritten;
 
 const a = 7600000;
 
@@ -66,7 +67,7 @@ void main() {
         await loadClinVar(tester);
         final refusal = find.byKey(const ValueKey('clinvar-refusal'));
         await reveal(tester, refusal);
-        expect(find.text(s.clinvarRefusal('INCOMPLETE')), findsOneWidget);
+        expect(findWritten(s.clinvarRefusal('INCOMPLETE')), findsOneWidget);
         final note = find.text(kept[lang]!);
         expect(note, findsOneWidget);
         // Read in one frame: the note is right under the reason.

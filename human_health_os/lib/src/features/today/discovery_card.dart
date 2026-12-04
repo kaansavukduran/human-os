@@ -90,7 +90,7 @@ class DiscoveryCard extends StatelessWidget {
               onPressed: () => controller?.update(
                 controller.value.copyWith(discoveryEnabled: false),
               ),
-              child: Text(s.discoveryHide),
+              child: WholeWordText(s.discoveryHide),
             ),
           ],
         ),

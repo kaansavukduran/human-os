@@ -17,6 +17,7 @@ import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'f004_labs_test.dart' show interpretive, judged;
 import 'g001_genetics_test.dart' show FakePicker, open, tap, reveal, settle;
+import 'u051_word_floor_test.dart' show asWritten, expectReadableWords;
 
 /// A SYNTHETIC raw DNA file whose rsIDs are `rs<base>` … `rs<base + 7>`.
 String syntheticDna(int base) {
@@ -228,24 +229,14 @@ void main() {
         final p = tester.renderObject<RenderParagraph>(
           find.descendant(of: note, matching: find.byType(RichText)),
         );
-        expect(p.text.toPlainText(), words);
+        expect(asWritten(p.text.toPlainText()), words);
         final family = fontFamilyFor(font);
         if (family != null) expect(p.text.style?.fontFamily, family);
         expect(p.maxLines, isNull);
         expect(p.didExceedMaxLines, isFalse);
-        var from = 0;
-        for (final w in words.split(' ')) {
-          final i = words.indexOf(w, from);
-          from = i + w.length;
-          final boxes = p.getBoxesForSelection(
-            TextSelection(baseOffset: i, extentOffset: from),
-          );
-          expect(
-            {for (final b in boxes) b.top.round()},
-            hasLength(1),
-            reason: '${font.name}: "$w" stays on one line',
-          );
-        }
+        // Each word on one line; since U051 one wider than the line at 0.8
+        // of the person's size is broken between syllables at that size.
+        expectReadableWords(p, words, 2.0);
         // The whole note fits the screen's width and, in a real font, the
         // list's window (the test font's square glyphs make it taller).
         final box = tester.getRect(note);

@@ -55,7 +55,9 @@ void main() {
         expect(anyContains(guide, s.fileImportIsoRule), isTrue);
         // The ISO example is one word, never broken inside, or (U050) at
         // 0.8 of the person's size and broken only at its punctuation.
-        String plain(String t) => t.replaceAll(RegExp('[\\u200B\\u2060]'), '');
+        // Its prose may be drawn at 0.8 with a word broken (U051).
+        String plain(String t) =>
+            t.replaceAll('-\n', '').replaceAll(RegExp('[\\u200B\\u2060]'), '');
         final iso = find.byWidgetPredicate(
           (w) =>
               w is RichText &&

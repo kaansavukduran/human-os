@@ -473,8 +473,8 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   key: const ValueKey('settings-about'),
                   contentPadding: EdgeInsets.zero,
-                  title: Text(s.aboutTitle),
-                  subtitle: Text(s.aboutHint),
+                  title: WholeWordText(s.aboutTitle),
+                  subtitle: WholeWordText(s.aboutHint),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

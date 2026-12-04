@@ -21,6 +21,7 @@ import 'q012_clinvar_byte_stream_test.dart' show StreamingPicker;
 import 'u048_genetics_clinvar_new_file_test.dart'
     show loadBundledFonts, syntheticDna;
 import 'u049_clinvar_cut_file_test.dart' show a, clinvarText, loadClinVar;
+import 'u051_word_floor_test.dart' show asWritten, findWritten;
 
 /// From the top of the lazy page, scrolls until [finder] is on screen.
 Future<void> revealFromTop(WidgetTester tester, Finder finder) async {
@@ -92,7 +93,7 @@ void main() {
           final refusal = find.byKey(const ValueKey('clinvar-refusal'));
           await revealFromTop(tester, refusal);
           final words = s.clinvarRefusal(code);
-          expect(find.text(words), findsOneWidget);
+          expect(findWritten(words), findsOneWidget);
           expect(find.byKey(const ValueKey('clinvar-counts')), findsNothing);
           expect(find.textContaining('SYNTH${a + 1}'), findsNothing);
           expect(picker.releases, before + 1);
@@ -105,7 +106,7 @@ void main() {
             final p = tester.renderObject<RenderParagraph>(
               find.descendant(of: refusal, matching: find.byType(RichText)),
             );
-            expect(p.text.toPlainText(), words, reason: font.name);
+            expect(asWritten(p.text.toPlainText()), words, reason: font.name);
             final family = fontFamilyFor(font);
             if (family != null) expect(p.text.style?.fontFamily, family);
             expect(p.didExceedMaxLines, isFalse);

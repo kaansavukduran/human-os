@@ -27,6 +27,7 @@ import 'f007_measurements_test.dart'
     show launch, settle, showAllMeasurements, tapKey;
 import 'u035_text_fit_test.dart' show mainScroll;
 import 'u042_headings_titles_test.dart' show expectWholeWords;
+import 'u051_word_floor_test.dart' show asWritten;
 
 const _locales = [Locale('en', 'US'), Locale('tr', 'TR')];
 
@@ -96,7 +97,10 @@ List<String> expectWholeFieldNames(
                 skipOffstage: false,
               )
               .evaluate())
-        if ((r.renderObject! as RenderParagraph).text.toPlainText() == name)
+        if (asWritten(
+              (r.renderObject! as RenderParagraph).text.toPlainText(),
+            ) ==
+            name)
           r.renderObject! as RenderParagraph,
     ];
     expect(shown, isNotEmpty, reason: '$where: "$name" is not drawn');

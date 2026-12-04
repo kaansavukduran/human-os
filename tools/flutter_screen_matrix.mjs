@@ -1067,6 +1067,12 @@ async function perLine(page, loc, vp) {
 // share of vivid ink in the whole row (a channel spread of 90 or more: red,
 // amber, green and the like, as a status colour would be; grey text and
 // its anti-aliasing stay well under it).
+// U051 (Q014 R-3): the furthest right, in px from the row's left, an
+// outcome icon's right edge is taken to be: the largest icon (40 dp at
+// 2× text, U050) and a little slack. Ink that runs on past it is an icon
+// touching its words (iconTouchesText), not a wider icon.
+const ICON_END_MAX = 44;
+
 async function inkStats(page, b, vp) {
   const x = Math.max(0, Math.floor(b.x));
   const y = Math.max(0, Math.floor(b.y));
@@ -1074,7 +1080,7 @@ async function inkStats(page, b, vp) {
   const png = await page.screenshot({ clip }).catch(() => null);
   if (!png) return null;
   colourPage ??= await browser.newPage();
-  return colourPage.evaluate(async (b64) => {
+  return colourPage.evaluate(async ([b64, maxEnd]) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;
     await img.decode();
@@ -1123,20 +1129,25 @@ async function inkStats(page, b, vp) {
     const icon = bottom < 0 ? null : own(0, band, top, bottom + 1);
     // Q014 (U050): the icon grows with the text (40 dp at 2×), so its
     // words start further right; they are read from the icon's right
-    // edge (4 empty columns in its rows) when that is past 28.
+    // edge (4 empty columns in its rows) when that is past 28. U051 (Q014
+    // R-3): the edge is capped at the largest icon (ICON_END_MAX); ink
+    // that runs on past it is an icon touching its words, reported as
+    // iconTouchesText rather than taken for a wider icon.
     const colInk = (px) => { for (let py = top; py <= bottom; py++) if (isInk(at(px, py))) return true; return false; };
     let iconEnd = 0;
+    let iconTouchesText = false;
     if (bottom >= 0) {
       let px = 0;
       while (px < W && !colInk(px)) px++;
       let gap = 0;
       for (; px < W && gap < 4; px++) gap = colInk(px) ? 0 : gap + 1;
-      iconEnd = px - gap;
+      iconTouchesText = px - gap > maxEnd;
+      iconEnd = Math.min(px - gap, maxEnd);
     }
     const from = Math.max(28, iconEnd);
     const words = bottom < 0 || W <= from ? null : own(from, W, top, H);
-    return { bg: hex(bg), inkPixels: n, icon, iconBox: bottom < 0 ? null : [top, bottom + 1], iconEnd: bottom < 0 ? null : iconEnd, words, vivid: n ? Math.round((vivid / n) * 1000) / 1000 : 0 };
-  }, png.toString('base64'));
+    return { bg: hex(bg), inkPixels: n, icon, iconBox: bottom < 0 ? null : [top, bottom + 1], iconEnd: bottom < 0 ? null : iconEnd, iconTouchesText, words, vivid: n ? Math.round((vivid / n) * 1000) / 1000 : 0 };
+  }, [png.toString('base64'), ICON_END_MAX]);
 }
 
 // Q013: the rows of ink of an import preview row, right of its outcome
@@ -1152,7 +1163,7 @@ async function rowBands(page, b, vp) {
   const png = await page.screenshot({ clip }).catch(() => null);
   if (!png) return null;
   colourPage ??= await browser.newPage();
-  return colourPage.evaluate(async (b64) => {
+  return colourPage.evaluate(async ([b64, maxEnd]) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;
     await img.decode();
@@ -1178,14 +1189,17 @@ async function rowBands(page, b, vp) {
     // Q014 (U050): the icon grows with the text (40 dp at 2×); the runs
     // start right of its right edge (4 empty columns in its rows) when
     // that is past 28, so the outcome's first line is its words alone.
+    // U051 (Q014 R-3): capped at ICON_END_MAX, as in inkStats.
     const colInk = (px) => { for (let py = top; py <= bottom; py++) if (isInk(px, py)) return true; return false; };
     let iconEnd = 0;
+    let iconTouchesText = false;
     if (bottom >= 0) {
       let px = 0;
       while (px < W && !colInk(px)) px++;
       let gap = 0;
       for (; px < W && gap < 4; px++) gap = colInk(px) ? 0 : gap + 1;
-      iconEnd = px - gap;
+      iconTouchesText = px - gap > maxEnd;
+      iconEnd = Math.min(px - gap, maxEnd);
     }
     const from = Math.max(28, iconEnd);
     const runs = [];
@@ -1195,12 +1209,12 @@ async function rowBands(page, b, vp) {
       if (ink && start < 0) start = py;
       if (!ink && start >= 0) { runs.push([start, py]); start = -1; }
     }
-    if (bottom < 0 || runs.length < 2) return { runs, icon: bottom < 0 ? null : [top, bottom + 1], from, what: [], whatMedian: null, status: null };
+    if (bottom < 0 || runs.length < 2) return { runs, icon: bottom < 0 ? null : [top, bottom + 1], from, iconTouchesText, what: [], whatMedian: null, status: null };
     const statusRun = runs.find(([a, z]) => a <= bottom && z > top);
     const what = runs.slice(1).filter(([, z]) => z <= top).map(([a, z]) => z - a);
     const sorted = [...what].sort((p, q) => p - q);
-    return { runs, icon: [top, bottom + 1], from, what, whatMedian: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, status: statusRun ? statusRun[1] - statusRun[0] : null };
-  }, png.toString('base64'));
+    return { runs, icon: [top, bottom + 1], from, iconTouchesText, what, whatMedian: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, status: statusRun ? statusRun[1] - statusRun[0] : null };
+  }, [png.toString('base64'), ICON_END_MAX]);
 }
 
 async function runPass(root, mode) {
@@ -3245,8 +3259,11 @@ async function runPass(root, mode) {
         const odd = measured.filter((r) => !near(r.ink.icon, ref.icon) || !near(r.ink.words, ref.words));
         const colours = (out) => [...new Set(measured.filter((r) => (r.outcome === 'add') === out).map((r) => `icon #${r.ink.icon}, words #${r.ink.words}`))].join('; ');
         const vivid = g.palette ? [] : rows.filter((r) => r.ink && r.ink.vivid > 0.02);
-        set('no_judging_colour', measured.length === rows.length && odd.length === 0 && vivid.length === 0 ? 'PASS' : 'FAIL',
-          `${measured.length} of ${rows.length} rows measured on screen; added: ${colours(true) || 'none'}; skipped: ${colours(false) || 'none'}${odd.length ? `; different from line ${measured[0].n}: ${odd.map((r) => `line ${r.n}`).join(', ')}` : ''}${g.palette ? ` (${g.palette} palette: vivid ink not judged)` : `; rows with vivid ink over 2 %: ${vivid.length ? vivid.map((r) => `line ${r.n} ${Math.round(r.ink.vivid * 100)} %`).join(', ') : 'none'}`}`);
+        // U051 (Q014 R-3): an icon whose ink runs on into its words is
+        // reported; the words' colour is then not its own.
+        const touching = rows.filter((r) => r.ink?.iconTouchesText);
+        set('no_judging_colour', measured.length === rows.length && odd.length === 0 && vivid.length === 0 && touching.length === 0 ? 'PASS' : 'FAIL',
+          `${measured.length} of ${rows.length} rows measured on screen; added: ${colours(true) || 'none'}; skipped: ${colours(false) || 'none'}${odd.length ? `; different from line ${measured[0].n}: ${odd.map((r) => `line ${r.n}`).join(', ')}` : ''}${g.palette ? ` (${g.palette} palette: vivid ink not judged)` : `; rows with vivid ink over 2 %: ${vivid.length ? vivid.map((r) => `line ${r.n} ${Math.round(r.ink.vivid * 100)} %`).join(', ') : 'none'}`}${touching.length ? `; the icon runs on into its words past ${ICON_END_MAX} px: ${touching.map((r) => `line ${r.n}`).join(', ')}` : ''}`);
       }
       // Q011: Cancel writes nothing (the development log is the same
       // string before the file was chosen and after Cancel) and says so in
@@ -3347,8 +3364,8 @@ async function runPass(root, mode) {
         cell.garbledRowInView = { whole: rowWhole, taller };
         cell.garbledBands = bands;
         const ratio = bands?.what?.length >= 2 && bands.status ? bands.whatMedian / bands.status : null;
-        set('garbled_keeps_text_size', reached && ratio != null && ratio >= 0.85 ? 'PASS' : 'FAIL',
-          bands ? `${rowWhole ? 'row wholly in view' : 'row taller than the space below the bar, measured from its top'}; ${bands.what.length} lines of the garbled text, ink ${bands.what.join(', ')} px tall (median ${bands.whatMedian}); the outcome's first line ${bands.status ?? 'not found'} px${ratio != null ? ` (×${ratio.toFixed(2)})` : ''}` : 'row not wholly in the window, not measured');
+        set('garbled_keeps_text_size', reached && ratio != null && ratio >= 0.85 && !bands.iconTouchesText ? 'PASS' : 'FAIL',
+          bands ? `${rowWhole ? 'row wholly in view' : 'row taller than the space below the bar, measured from its top'}; ${bands.what.length} lines of the garbled text, ink ${bands.what.join(', ')} px tall (median ${bands.whatMedian}); the outcome's first line ${bands.status ?? 'not found'} px${ratio != null ? ` (×${ratio.toFixed(2)})` : ''}${bands.iconTouchesText ? `; the outcome icon runs on into its words past ${ICON_END_MAX} px` : ''}` : 'row not wholly in the window, not measured');
       }
       // Q013: a ClinVar summary cut short: the reason read whole (exactly
       // the page's text) inside the window and the reading column; no count
@@ -3585,7 +3602,7 @@ const meta = {
     zone_note_whole: 'Q013: the two ISO lines with a zone: the note in this device\'s time is read whole in its row (Z: "the file\'s time zone, UTC, is the same as this device\'s"; +03:00: "The file gives this time in UTC+03:00; at that moment this device\'s time zone is UTC …"), and not the other note; each row, brought into view, lies inside the window and the reading column (16 px inside the centred 840 dp column on a wide window)',
     times_rows_in_window: 'Q013: every row of the times preview, brought into view and scrolled as a person would, lies inside the window\'s width and the reading column, and wholly in the window below the page\'s top bar (its bottom read from the title\'s box: about 185 px at 2× text on 320 dp) when it is not taller than that space; the row whose zone differs and the garbled row are kept as screenshots (…_Import-zone-row.png, …_Import-garbled-row.png)',
     garbled_row_whole: `Q013: the garbled line (${GARBLED.length} characters, letters and digits, no space or separator) is read whole and quoted in its row with its reason, and the row lies inside the window\'s width and the reading column`,
-    garbled_keeps_text_size: 'Q013: the garbled row is cut from a screenshot; right of the outcome icon, the rows of ink of the garbled text (every line holds a letter above and one below the line) are at least 0.85 as tall (median) as the first line of the row\'s outcome words, which is body text at the person\'s size (a loose floor: that line\'s letters differ by language); at 2× text also at least 1.6× as tall as the same row at 1×: the line is not drawn smaller to fit (I002 review M-1)',
+    garbled_keeps_text_size: 'Q013: the garbled row is cut from a screenshot; right of the outcome icon, the rows of ink of the garbled text (every line holds a letter above and one below the line) are at least 0.85 as tall (median) as the first line of the row\'s outcome words, which is body text at the person\'s size (a loose floor: that line\'s letters differ by language); at 2× text also at least 1.6× as tall as the same row at 1×: the line is not drawn smaller to fit (I002 review M-1); an outcome icon whose ink runs on past ' + ICON_END_MAX + ' px into its words fails (U051, Q014 R-3)',
     cut_reason_whole: 'Q013: Genetics after a SYNTHETIC ClinVar summary cut short (a .txt cut inside its third row; a .gz of the whole summary cut to its first half): the reason is read whole, exactly the page\'s text (INCOMPLETE for the .txt; for the .gz, the web build\'s GZ_HERE, as every .gz is refused before reading there), and lies inside the window and the reading column once brought into view',
     no_partial_counts: 'Q013: after the cut file, no "Reading…" line is left and no counts line other than the complete summary\'s is shown; with no earlier summary, no counts line, no ClinVar card and no line about an earlier file',
     earlier_result_kept: 'Q013: after the complete SYNTHETIC summary (7 lines read, 3 entries) and then a cut file, the complete summary\'s counts line and its three cards are still shown (D-058: an earlier complete result stays, as with every refusal), and the line under the reason says they are the earlier file\'s ("The results below are from the ClinVar file you loaded before." / "Aşağıdaki sonuçlar daha önce yüklediğin ClinVar dosyasından.", the Q013 fix)',
@@ -3593,7 +3610,7 @@ const meta = {
     preview_counts: `Q011: after the SYNTHETIC file ${SYNTHETIC_IMPORT_NAME} (written by the tool at run time, never committed: ${SYNTHETIC_IMPORT_ROWS.length} lines after a header, ${SYNTHETIC_IMPORT_COUNTS.add} to add, ${SYNTHETIC_IMPORT_COUNTS.skip} to skip) is given to the page's file chooser, the page names the file, the counts ("${SYNTHETIC_IMPORT_COUNTS.add} will be added · ${SYNTHETIC_IMPORT_COUNTS.skip} skipped"), the three filter chips with their counts and the confirm button with its number, in the page's language`,
     skip_reasons_read: 'Q011: each line of the preview is read back from its row: "Will be added" on lines 2–5 (line 5 a quoted kind name holding the separator), and "Skipped: " with the exact reason in the page\'s language on lines 6–14, one each: unknown kind, another unit, a date without a time, a future date, an empty value, not a number, outside the entry limits, the same as an earlier line, not four parts (the long line)',
     long_line_clipped: `Q011: the ${SYNTHETIC_IMPORT_LONG.length}-character line (no separator) is shown in its row as its first 120 characters and "…" in quotes, never whole, and its row lies within the window's width`,
-    no_judging_colour: 'Q011: every preview row is cut from a screenshot once in view; the colour of its outcome icon (the lowest ink in its left 22 px) and of its outcome words (the ink right of the icon, from its top down), each the ink colour farthest from the background seen at least 5 times, are the same in every row, added or skipped, within 3 per channel (one quiet colour for both outcomes, D-057); on the Standard palette no row has more than 2 % vivid ink (a channel spread of 90 or more, as a red, amber or green status colour would have)',
+    no_judging_colour: 'Q011: every preview row is cut from a screenshot once in view; the colour of its outcome icon (the lowest ink in its left 22 px) and of its outcome words (the ink right of the icon, from its top down), each the ink colour farthest from the background seen at least 5 times, are the same in every row, added or skipped, within 3 per channel (one quiet colour for both outcomes, D-057); on the Standard palette no row has more than 2 % vivid ink (a channel spread of 90 or more, as a red, amber or green status colour would have); the icon\'s right edge is read up to ' + ICON_END_MAX + ' px (U051, Q014 R-3), and ink that runs on past it into the words fails the row',
     cancel_writes_nothing: 'Q011: Cancel on the preview: the development log (localStorage "hhos.vault.v1") is the same string after Cancel as before the file was chosen, "Nothing was saved." is in the window right after, and the guide with "Choose a file" is back',
     summary_shown: 'Q011: after the confirm, the summary ("4 added, 9 skipped"), where they went (on the Timeline, marked Imported, from the file) and "See them on the Timeline" are read; the development log grew by appending, with exactly 4 new imported records naming the file and hhos-measurements-csv-1',
     provenance_line_shown: 'Q011: the imported weight opened from the Timeline ("See them on the Timeline"), its Details opened by the cell: the details read "Imported" and "From the file “…”" with the synthetic file\'s name (TR "İçe aktarıldı", "“…” dosyasından")',

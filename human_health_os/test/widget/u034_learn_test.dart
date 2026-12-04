@@ -8,6 +8,7 @@ import 'package:human_health_os/src/l10n/strings.dart';
 import 'package:human_health_os/src/navigation/destinations.dart';
 
 import 'f007_measurements_test.dart' show launch, settle, tapKey;
+import 'u051_word_floor_test.dart' show findWritten;
 
 /// Opens Learn the way a person does: the "More areas" item on the rail, or
 /// the "More" sheet on the compact bar.
@@ -93,16 +94,16 @@ void main() {
       await openLearn(tester);
       expect(tester.takeException(), isNull);
       expect(find.text(d.label(s.lang)), findsWidgets);
-      expect(find.text(d.purpose(s.lang)), findsOneWidget);
-      expect(find.text(d.canDo(s.lang)), findsOneWidget);
-      expect(find.text(d.principle(s.lang)), findsOneWidget);
+      expect(findWritten(d.purpose(s.lang)), findsOneWidget);
+      expect(findWritten(d.canDo(s.lang)), findsOneWidget);
+      expect(findWritten(d.principle(s.lang)), findsOneWidget);
       for (final (key, t) in [
         ('tool-glossary', s.glossaryTitle),
         ('tool-guide', s.guideTitle),
         ('tool-howto', s.howToTitle),
       ]) {
         await revealOnLearn(tester, key);
-        expect(find.text(t), findsOneWidget, reason: t);
+        expect(findWritten(t), findsOneWidget, reason: t);
       }
       expect(find.textContaining('Nothing yet'), findsNothing);
       expect(find.textContaining('Henüz bir şey yok'), findsNothing);

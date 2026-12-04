@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q013",
+    "contract": "v0.32",
+    "run_id": "Q013@v0.32",
+    "slice": "Targeted Chromium screen matrix after U049 and I002: the measurement import page with seconds, ISO 8601 with a zone that differs, a skipped fraction and a garbled long line (preview rows whole, text size kept), and Genetics with a cut-off ClinVar file (the reason whole, no partial counts), across EN/TR, 320 1x/2x, desktop and palettes; by-eye sample; fix what it finds with EN/TR tests; I002 L-2 wording for 24:00",
+    "goal": "Targeted Chromium screen matrix after U049 and I002: the measurement import page with seconds, ISO 8601 with a zone that differs, a skipped fraction and a garbled long line (preview rows whole, text size kept), and Genetics with a cut-off ClinVar file (the reason whole, no partial counts), across EN/TR, 320 1x/2x, desktop and palettes; by-eye sample; fix what it finds with EN/TR tests; I002 L-2 wording for 24:00",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "f8c84c9",
+    "app_revision": null,
+    "started_at": "2026-12-04T11:18:50Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "tools",
+      "reports"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation f60f8da 5b7e389 f5d6d28 2c047eb 5a8737b 97eef6c"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "I002"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

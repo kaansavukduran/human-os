@@ -3,9 +3,49 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U051",
+    "contract": "v0.32",
+    "run_id": "U051@v0.32",
+    "slice": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
+    "goal": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "bfd842b",
+    "app_revision": null,
+    "started_at": "2026-12-04T23:03:38Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "tools",
+      "reports",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 9a189b9 86f0922 aa6fedc"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "Q014"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

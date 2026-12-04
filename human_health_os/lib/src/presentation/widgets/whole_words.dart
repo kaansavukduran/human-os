@@ -85,24 +85,38 @@ const double wordFloor = 0.8;
   final measure = _Measure(style, textDirection, locale);
   final size = style?.fontSize ?? 14.0;
   final own = base.scale(size) / size;
-  final fit = measure.fit(words, base, own, maxWidth, inText: true);
   final floor = own * wordFloor;
+  final fit = measure.fit(
+    words,
+    base,
+    own,
+    maxWidth,
+    inText: true,
+    least: floor,
+  );
   if (fit >= floor) {
     // [wholeWordScaler]'s size, to the pixel (1× unchanged).
     return (scaler: fit >= own ? base : TextScaler.linear(fit), text: text);
   }
   final scaler = TextScaler.linear(floor);
-  // A code too wide there (a date, a value with its unit) is not a word to
-  // hyphenate: it breaks at its own punctuation, as in [wholeCodeLayout].
-  final out = breakableCodes(
-    text,
-    only: (w) => !measure.onLine(w, scaler, maxWidth),
-  );
+  // A code too wide there (a date, a value with its unit, a site address)
+  // is not a word to hyphenate: it breaks at its own punctuation, as in
+  // [wholeCodeLayout], and no part of it gets a hyphen (U051 review).
   return (
     scaler: scaler,
-    text: _hyphenate(out, measure, scaler, maxWidth, isCodeWord),
+    text: _eachWord(
+      text,
+      (w) => isCodeWord(w)
+          ? breakableCodes(w, only: (p) => !measure.onLine(p, scaler, maxWidth))
+          : _hyphenate(w, measure, scaler, maxWidth, null),
+    ),
   );
 }
+
+/// [text] with each of its words (between spaces, line breaks and break
+/// points) replaced by [f] of it.
+String _eachWord(String text, String Function(String word) f) =>
+    text.replaceAllMapped(RegExp('[^ \t\n\r​]+'), (m) => f(m[0]!));
 
 /// How a text that holds codes (a machine ID, an rsID, an ISO time, a unit
 /// such as mmol/L) is drawn on a line [maxWidth] wide (U050, Q011 FU-1).
@@ -143,31 +157,46 @@ const double wordFloor = 0.8;
     for (final w in words)
       if (code(w)) w,
   ];
-  final forProse = measure.fit(prose, base, own, maxWidth, inText: true);
-  final forCodes = measure.fit(codes, base, own, maxWidth);
   final floor = own * codeFloor;
+  final proseFloor = own * wordFloor;
+  final forProse = measure.fit(
+    prose,
+    base,
+    own,
+    maxWidth,
+    inText: true,
+    least: proseFloor,
+  );
+  final forCodes = measure.fit(codes, base, own, maxWidth, least: floor);
   var factor = forCodes < floor ? floor : forCodes;
   // Prose has its own floor (U051): it no longer pulls the codes below
   // theirs.
-  final proseFloor = own * wordFloor;
   final forWords = forProse < proseFloor ? proseFloor : forProse;
   if (forWords < factor) factor = forWords;
   if (own < factor) factor = own;
   final scaler = factor >= own ? base : TextScaler.linear(factor);
-  var out = text;
-  if (measure.widest(codes, scaler) > maxWidth) {
-    // Only a code that does not fit whole gets break points: one that fits
-    // (a value such as 72.4, a date) stays whole on its line (U050 review).
-    out = breakableCodes(
-      out,
-      only: (w) => measure.widest([w], scaler) > maxWidth,
-      isCode: code,
-    );
-  }
-  if (!measure.allOnLine(prose, scaler, maxWidth)) {
-    out = _hyphenate(out, measure, scaler, maxWidth, code);
-  }
-  return (scaler: scaler, text: out);
+  // Only a code that does not fit whole gets break points: one that fits
+  // (a value such as 72.4, a date) stays whole on its line (U050 review).
+  final breakCodes = measure.widest(codes, scaler) > maxWidth;
+  final breakWords = !measure.allOnLine(prose, scaler, maxWidth);
+  if (!breakCodes && !breakWords) return (scaler: scaler, text: text);
+  // Word by word, so that a part of a code (a file name's "genome.") is
+  // never taken for a word to hyphenate (U051 review).
+  return (
+    scaler: scaler,
+    text: _eachWord(text, (w) {
+      if (code(w)) {
+        return breakCodes
+            ? breakableCodes(
+                w,
+                only: (p) => measure.widest([p], scaler) > maxWidth,
+                isCode: code,
+              )
+            : w;
+      }
+      return breakWords ? _hyphenate(w, measure, scaler, maxWidth, null) : w;
+    }),
+  );
 }
 
 /// [text] with each word wider than [max] at [scaler] broken onto lines
@@ -451,12 +480,17 @@ class _Measure {
   /// The largest factor, at most [own] (the person's), at which the widest
   /// of [words] fits a line [max] wide; with [inText], at which each stays
   /// whole on such a line with more text after it ([onLine], U051).
+  ///
+  /// The search stops once the factor is below [least] (a floor the caller
+  /// raises it to anyway): a word far wider than the line is not laid out
+  /// 80 times for nothing (U051 review).
   double fit(
     List<String> words,
     TextScaler base,
     double own,
     double max, {
     bool inText = false,
+    double least = 0,
   }) {
     if (words.isEmpty) return own;
     bool fits(TextScaler s) =>
@@ -466,7 +500,7 @@ class _Measure {
     var factor = width > max ? own * max / width : own;
     // As in [wholeWordScaler]: glyph widths do not scale exactly.
     for (var i = 0; i < 80; i++) {
-      if (fits(TextScaler.linear(factor))) break;
+      if (factor < least || fits(TextScaler.linear(factor))) break;
       factor *= 0.99;
     }
     return factor;

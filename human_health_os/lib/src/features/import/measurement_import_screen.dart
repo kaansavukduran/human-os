@@ -619,12 +619,17 @@ String _reason(S s, ImportRow row) {
     row.skip!,
     kindText: importShownText(row.kindText),
     unitText: importShownText(row.unitText),
-    // An impossible zone is named in its reason (I002).
-    value: importShownText(
-      row.skip == ImportSkip.offsetImpossible
-          ? row.offsetText ?? row.value
-          : row.value,
-    ),
+    // An impossible zone is named in its reason (I002); 24:00 is given
+    // back as 00:00 of the next day, its date never broken inside (Q013).
+    value: switch (row.skip) {
+      ImportSkip.offsetImpossible => importShownText(
+        row.offsetText ?? row.value,
+      ),
+      ImportSkip.endOfDay => unbrokenId(
+        importShownText(row.nextDayText ?? row.date),
+      ),
+      _ => importShownText(row.value),
+    },
     expected: kind?.units ?? const [],
     upper: kind == null ? null : importUpperLimit(kind),
     sameAs: row.sameAsLine,

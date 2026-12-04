@@ -60,6 +60,12 @@ enum ImportSkip {
   /// A day or time that is not on the calendar (2026-02-30, 25:00, :60).
   dateImpossible,
 
+  /// `24:00` (ISO 8601's end of the day). Not read as a time: the line is
+  /// skipped and its reason says to write 00:00 of the next day
+  /// ([ImportRow.nextDayText]); no time is moved for the person (Q013,
+  /// I002 review L-2).
+  endOfDay,
+
   /// The seconds have a fraction other than zeros (`07:45:30.5`). Times are
   /// kept to the whole second, never rounded or cut (I002).
   fractionOfSecond,
@@ -152,6 +158,11 @@ class ImportRow {
   /// The zone written after the time (`Z`, `+03:00`) as in the file; null
   /// when the line names local time.
   String? offsetText;
+
+  /// For a line skipped as [ImportSkip.endOfDay]: the same date and time
+  /// written as 00:00 of the next day, in the line's own form (`T` or a
+  /// space, seconds and zone as written), for its reason.
+  String? nextDayText;
 
   /// For a line with [offsetText]: the offset it names, and this device's
   /// offset at that moment (by the preview's zone). The preview shows the
@@ -500,6 +511,21 @@ ImportSkip? _readRow(
   if (m[4] == null) return ImportSkip.timeMissing;
   final hour = int.parse(m[4]!), minute = int.parse(m[5]!);
   final second = m[6] == null ? 0 : int.parse(m[6]!);
+  // 24:00 is ISO 8601's end of the day: the same moment as 00:00 of the
+  // next day. It is not moved there for the person; the reason says how to
+  // write it (Q013, I002 review L-2).
+  if (hour == 24 &&
+      minute == 0 &&
+      second == 0 &&
+      (m[7] ?? '').replaceAll('0', '').isEmpty) {
+    final next = day.add(const Duration(days: 1));
+    String two(int v) => v.toString().padLeft(2, '0');
+    final written = row.date.substring(10);
+    row.nextDayText =
+        '${next.year.toString().padLeft(4, '0')}-${two(next.month)}-'
+        '${two(next.day)}${written[0]}00${written.substring(3)}';
+    return ImportSkip.endOfDay;
+  }
   if (hour > 23 || minute > 59 || second > 59) {
     return ImportSkip.dateImpossible;
   }

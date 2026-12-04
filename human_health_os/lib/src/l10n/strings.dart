@@ -3042,6 +3042,16 @@ class S {
         'this date or time is not on the calendar.',
         'bu tarih ya da saat takvimde yok.',
       ),
+      // Q013 (I002 review L-2): 24:00 has its own plain reason; [value] is
+      // the line's time written as 00:00 of the next day.
+      ImportSkip.endOfDay => _t(
+        '24:00 is the end of the day. Human OS reads that moment only as '
+            '00:00 of the next day, so this line is skipped. To add it, write '
+            '$value.',
+        '24:00 günün sonudur. Human OS bu anı yalnız ertesi günün 00:00\'ı '
+            'olarak okur; bu yüzden bu satır atlanır. Eklemek için $value '
+            'yaz.',
+      ),
       ImportSkip.fractionOfSecond => _t(
         'the time has a fraction of a second. Human OS keeps times to the '
             'whole second and never rounds or cuts them, so this line is '

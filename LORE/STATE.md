@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-04 · U048@v0.32 closed (a new navigator per lock, prefs adopted after a failed detach, ClinVar results cleared for a new DNA file); 14 gates PASS (EV-*-F007-1818…1831). P001, U047, Q011, I001, S002 and S001 closed before it.
+- CONFIRMED · 2026-12-04 · Q012@v0.32 closed (full screen matrix 574 cells PASS; ClinVar read from the chooser's byte stream on native and debug builds; the scale note points up); 14 gates PASS (EV-*-F007-1832…1845). U048, P001, U047, Q011, I001, S002 and S001 closed before it.
 
 ## Next step
-- PLANNED · Q012@v0.32: full Chromium screen matrix after U048, Genetics with a second file after a ClinVar load.
+- PLANNED · U049@v0.32: a cut-off ClinVar file refused with a plain reason (missing is not zero), the line cap while reading, U048 U-3 and U-5.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

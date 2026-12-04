@@ -63,7 +63,8 @@ enum ImportSkip {
   /// `24:00` (ISO 8601's end of the day). Not read as a time: the line is
   /// skipped and its reason says to write 00:00 of the next day
   /// ([ImportRow.nextDayText]); no time is moved for the person (Q013,
-  /// I002 review L-2).
+  /// I002 review L-2). Only when that line would be read: otherwise its
+  /// own reason is given (a zone that is not real, the future, …).
   endOfDay,
 
   /// The seconds have a fraction other than zeros (`07:45:30.5`). Times are
@@ -519,7 +520,25 @@ ImportSkip? _readRow(
       second == 0 &&
       (m[7] ?? '').replaceAll('0', '').isEmpty) {
     final next = day.add(const Duration(days: 1));
+    // The reason says to write 00:00 of the next day; that line must then
+    // be read. When it would still be skipped (a zone that is not real,
+    // the future, a midnight the clock skipped), that reason is given
+    // instead, so 24:00 never hides it (Q013 review).
+    if (next.year > 9999) return ImportSkip.future;
+    final zoneText = m[8]?.toUpperCase();
+    if (zoneText != null && parseUtcOffset(zoneText) == null) {
+      row.offsetText = zoneText;
+      return ImportSkip.offsetImpossible;
+    }
     String two(int v) => v.toString().padLeft(2, '0');
+    final (_, nextProblem) = _momentOf(
+      '${next.year.toString().padLeft(4, '0')}-${two(next.month)}-'
+      '${two(next.day)} 00:00${zoneText ?? ''}',
+      0,
+      nowUtc,
+      zone,
+    );
+    if (nextProblem != null) return nextProblem;
     final written = row.date.substring(10);
     row.nextDayText =
         '${next.year.toString().padLeft(4, '0')}-${two(next.month)}-'
@@ -542,27 +561,14 @@ ImportSkip? _readRow(
     row.writtenOffset = Duration(minutes: minutes);
   }
   row.hasSeconds = m[6] != null;
-  try {
-    // The minute by the typed-entry rules (clock changes, an offset, before
-    // 1900, the future), then the seconds as written; the future is checked
-    // again with them.
-    final minuteAt = parseMeasuredAt(
-      '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}${offset ?? ''}',
-      nowUtc: nowUtc,
-      zone: zone,
-    )!;
-    final at = minuteAt.add(Duration(seconds: second));
-    if (isFutureTime(at, nowUtc)) return ImportSkip.future;
-    row.at = at;
-  } on InputError catch (e) {
-    return switch (e.code) {
-      'TIME_DOES_NOT_EXIST' => ImportSkip.timeDoesNotExist,
-      'TIME_AMBIGUOUS' => ImportSkip.timeAmbiguous,
-      'TIME_TOO_OLD' => ImportSkip.dateTooOld,
-      'FUTURE_TIME' => ImportSkip.future,
-      _ => ImportSkip.dateImpossible,
-    };
-  }
+  final (at, timeProblem) = _momentOf(
+    '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}${offset ?? ''}',
+    second,
+    nowUtc,
+    zone,
+  );
+  if (timeProblem != null) return timeProblem;
+  row.at = at;
   if (row.writtenOffset != null) {
     // The wall clock's fields, read as UTC, minus the instant: the
     // device's offset then (a local DateTime's difference would be 0).
@@ -608,6 +614,35 @@ ImportSkip? _readRow(
   if (v! <= 0 || (upper != null && v > upper)) return ImportSkip.outsideLimits;
   row.number = v;
   return null;
+}
+
+/// The moment of [minuteText] (`YYYY-MM-DD HH:MM` and an optional zone)
+/// plus [second], or why it is skipped. The minute by the typed-entry rules
+/// (clock changes, an offset, before 1900, the future), then the seconds as
+/// written; the future is checked again with them.
+(DateTime?, ImportSkip?) _momentOf(
+  String minuteText,
+  int second,
+  DateTime nowUtc,
+  LocalZone zone,
+) {
+  try {
+    final minuteAt = parseMeasuredAt(minuteText, nowUtc: nowUtc, zone: zone)!;
+    final at = minuteAt.add(Duration(seconds: second));
+    if (isFutureTime(at, nowUtc)) return (null, ImportSkip.future);
+    return (at, null);
+  } on InputError catch (e) {
+    return (
+      null,
+      switch (e.code) {
+        'TIME_DOES_NOT_EXIST' => ImportSkip.timeDoesNotExist,
+        'TIME_AMBIGUOUS' => ImportSkip.timeAmbiguous,
+        'TIME_TOO_OLD' => ImportSkip.dateTooOld,
+        'FUTURE_TIME' => ImportSkip.future,
+        _ => ImportSkip.dateImpossible,
+      },
+    );
+  }
 }
 
 /// A value as in the file: digits with one decimal mark, no spaces inside.

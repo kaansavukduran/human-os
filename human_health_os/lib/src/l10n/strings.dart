@@ -1708,8 +1708,8 @@ class S {
   String get settingsInterfaceScale => _t('Interface scale', 'Arayüz ölçeği');
   String interfacePercent(int n) => _t('$n%', '%$n');
   String get interfaceScaleNote => _t(
-    '80–200%. Text, buttons, icons and spacing scale together. The slider moves in steps of 5. On a narrow screen, scroll sideways if needed. Text size below is independent.',
-    '%80–%200. Yazılar, düğmeler, simgeler ve boşluklar birlikte ölçeklenir. Kaydırıcı 5 puanlık adımlarla ilerler. Dar ekranda gerekirse yana kaydır. Aşağıdaki yazı boyutu ayarı bağımsızdır.',
+    '80–200%. Text, buttons, icons and spacing scale together. The slider moves in steps of 5. On a narrow screen, scroll sideways if needed. Text size above is independent.',
+    '%80–%200. Yazılar, düğmeler, simgeler ve boşluklar birlikte ölçeklenir. Kaydırıcı 5 puanlık adımlarla ilerler. Dar ekranda gerekirse yana kaydır. Yukarıdaki yazı boyutu ayarı bağımsızdır.',
   );
   // A word joiner after the dash: the range never breaks at it (U044).
   String get interfaceExact =>

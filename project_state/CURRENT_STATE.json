@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q014",
+    "contract": "v0.32",
+    "run_id": "Q014@v0.32",
+    "slice": "Full Chromium screen matrix after U050 (icons grow with text, the code floor): every group in release and debug, so the theme-wide icon change and the code breaks meet every screen at 320 1x/2x, desktop and the palettes; by-eye sample of each group with attention to icon balance and code breaks; fix what it finds with EN/TR tests",
+    "goal": "Full Chromium screen matrix after U050 (icons grow with text, the code floor): every group in release and debug, so the theme-wide icon change and the code breaks meet every screen at 320 1x/2x, desktop and the palettes; by-eye sample of each group with attention to icon balance and code breaks; fix what it finds with EN/TR tests",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "d5f32d8",
+    "app_revision": null,
+    "started_at": "2026-12-04T19:53:00Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "tools",
+      "reports"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 0157b4d c29596d f9e33b0 61fc494 a39ad54 01d8972"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U050"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

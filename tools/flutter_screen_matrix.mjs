@@ -19,6 +19,7 @@ import { createServer } from 'node:http';
 import { readFile, stat, mkdir, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 
@@ -397,6 +398,25 @@ for (const locale of LOCALES) {
   GROUPS.push({ variant: 'q012', vp: 'desktop', locale, screens: Q012_IDS });
   GROUPS.push({ variant: 'q012-text-2x', fontSize: '32px', ref: 'q012', vp: 'small-phone', locale, screens: Q012_IDS });
 }
+// Q013 (after I002 and U049): a targeted run. (1) The import page with a
+// SYNTHETIC file of times (seconds, ISO 8601 with Z and with an offset
+// other than the browser's zone, a fraction of a second, an impossible
+// offset, 24:00, and a garbled line of 120 characters with no break): the
+// rows and the zone notes read whole inside the window, the garbled row
+// drawn at the person's text size. (2) Genetics with a SYNTHETIC ClinVar
+// summary cut short: a cut .txt with no earlier result, then, after a
+// complete summary, a cut .gz and a cut .txt; the reason read whole, no
+// partial count, and the earlier complete result kept as documented (D-058).
+// One page per group, in that order. The browser's zone is fixed to UTC in
+// these groups, so the zone notes do not depend on the machine.
+const Q013_IMPORT_IDS = ['Import: times and zones', 'Import: garbled line'];
+const Q013_GEN_IDS = ['Genetics: cut ClinVar, none before', 'Genetics: cut .gz after ClinVar', 'Genetics: cut .txt after ClinVar'];
+const Q013_IDS = [...Q013_IMPORT_IDS, ...Q013_GEN_IDS];
+for (const locale of LOCALES) {
+  GROUPS.push({ variant: 'q013', vp: 'small-phone', locale, screens: Q013_IDS, timezoneId: 'UTC' });
+  GROUPS.push({ variant: 'q013', vp: 'desktop', locale, screens: Q013_IDS, timezoneId: 'UTC' });
+  GROUPS.push({ variant: 'q013-text-2x', fontSize: '32px', ref: 'q013', vp: 'small-phone', locale, screens: Q013_IDS, timezoneId: 'UTC' });
+}
 // The SYNTHETIC file: invented values on invented dates, one line for each
 // outcome. Line 1 names the columns; lines 2–5 are added (line 5 quotes a
 // kind name that holds the separator); lines 6–14 are skipped, one reason
@@ -734,6 +754,96 @@ const C_TEXT = {
     cleared: 'ClinVar sonuçları önceki DNA dosyası içindi ve temizlendi. Bu dosyayla karşılaştırmak için ClinVar özet dosyasını yeniden yükle.',
   },
 };
+// Q013: the SYNTHETIC times file, written at run time and never
+// committed. Invented values on invented dates; the browser's zone is UTC.
+// [line, outcome, what the row shows (word joiners and no-break spaces
+// read as plain), the zone note: null, 'same' or 'differs']. The garbled
+// line is 120 characters with no space or separator: letters and digits,
+// with a "k" and a "p" in every 8 (so every drawn line has a letter above
+// and one below the line, for the text-size check).
+const SYNTHETIC_TIMES_NAME = 'q013-synthetic-times.csv';
+const GARBLED = Array.from({ length: 15 }, (_, i) => `k${'ABCDEFGHJKLMNRS'[i]}${i % 10}pz${'qrstuvwxyzabcde'[i]}w${(i * 7) % 10}`).join('');
+if (GARBLED.length !== 120 || /[\s,;"]/.test(GARBLED)) throw new Error('Q013 garbled line is not 120 characters without a break');
+const TIMES_ROWS = [
+  ['2026-11-20 07:45:30,Body weight,72.4,kg', 'add', null],
+  ['2026-11-20T08:15:00Z,Body weight,72.3,kg', 'add', 'same'],
+  ['2026-11-21T07:45:30+03:00,Body weight,72.2,kg', 'add', 'differs'],
+  ['2026-11-21T08:00:00.5Z,Body weight,72.1,kg', 'fraction', null],
+  ['2026-11-21T09:00:00+15:00,Body weight,72.0,kg', 'offset', null],
+  ['2026-11-22 24:00,Body weight,71.9,kg', 'endOfDay', null],
+  [GARBLED, 'columns', null],
+];
+const SYNTHETIC_TIMES = `${['date,kind,value,unit', ...TIMES_ROWS.map((r) => r[0])].join('\n')}\n`;
+const TIMES_COUNTS = { add: TIMES_ROWS.filter((r) => r[1] === 'add').length, skip: TIMES_ROWS.filter((r) => r[1] !== 'add').length };
+const TIMES_GARBLED_LINE = TIMES_ROWS.findIndex((r) => r[0] === GARBLED) + 2;
+const TIMES_DIFFERS_LINE = TIMES_ROWS.findIndex((r) => r[2] === 'differs') + 2;
+// The words of the Q013 import cells (lib/src/l10n/strings.dart).
+const T13_TEXT = {
+  'en-US': {
+    weight: 'Body weight',
+    counts: `${TIMES_COUNTS.add} will be added · ${TIMES_COUNTS.skip} skipped`,
+    same: 'On this device\'s clock: 2026-11-20 08:15:00 (the file\'s time zone, UTC, is the same as this device\'s).',
+    differs: 'The file gives this time in UTC+03:00; at that moment this device\'s time zone is UTC. On this device\'s clock it is 2026-11-21 04:45:30. It is the same moment and is saved as that moment.',
+    reasons: {
+      fraction: 'the time has a fraction of a second. Human OS keeps times to the whole second and never rounds or cuts them, so this line is skipped. To add it, write the time to the second, for example 07:45:30.',
+      offset: '“+15:00” is not a real time zone. Time zones run from UTC−12:00 to UTC+14:00, in steps of 15 minutes.',
+      endOfDay: '24:00 is the end of the day. Human OS reads that moment only as 00:00 of the next day, so this line is skipped. To add it, write 2026-11-23 00:00.',
+      columns: 'the line does not have four parts (date, kind, value, unit).',
+    },
+  },
+  'tr-TR': {
+    weight: 'Vücut ağırlığı',
+    counts: `${TIMES_COUNTS.add} eklenecek · ${TIMES_COUNTS.skip} atlanacak`,
+    same: 'Bu cihazın saatiyle: 2026-11-20 08:15:00 (dosyadaki saat dilimi, UTC, bu cihazınkiyle aynı).',
+    differs: 'Dosya bu saati UTC+03:00 saat dilimine göre veriyor; o anda bu cihazın saat dilimi UTC. Bu cihazın saatiyle 2026-11-21 04:45:30. Aynı an; o an olarak kaydedilir.',
+    reasons: {
+      fraction: 'saatte saniyenin bir kesri var. Human OS saatleri tam saniyeyle tutar, asla yuvarlamaz ya da kesmez; bu yüzden bu satır atlanır. Eklemek için saati saniyesine kadar yaz, örneğin 07:45:30.',
+      offset: '“+15:00” gerçek bir saat dilimi değil. Saat dilimleri UTC−12:00 ile UTC+14:00 arasındadır ve 15 dakikalık adımlarla değişir.',
+      endOfDay: '24:00 günün sonudur. Human OS bu anı yalnız ertesi günün 00:00\'ı olarak okur; bu yüzden bu satır atlanır. Eklemek için 2026-11-23 00:00 yaz.',
+      columns: 'satırda dört parça yok (tarih, tür, değer, birim).',
+    },
+  },
+};
+// What each row shows as the file wrote it (date, then the kind in the
+// page's language and the value with its unit; the garbled line quoted).
+const timesWhat = (row, locale) => {
+  if (row[0] === GARBLED) return `"${GARBLED}"`;
+  const [date, , value, unit] = row[0].split(',');
+  return `${date} · ${T13_TEXT[locale].weight} · ${value} ${unit}`;
+};
+// Q013: ClinVar summaries cut short, from the Q012 summary (7 lines read,
+// 3 entries matching the first DNA file). The .txt keeps the comment, the
+// header and two whole rows, then stops in the middle of the third row
+// (read so far, it would give 4 or 5 lines and 2 matches: a partial count
+// differs from the complete one). The .gz is the whole summary gzipped,
+// cut to its first half.
+const SYNTHETIC_CLINVAR_CUT_TXT_NAME = 'q013-synthetic-variant_summary-cut.txt';
+const SYNTHETIC_CLINVAR_CUT_TXT = (() => {
+  const lines = SYNTHETIC_CLINVAR.split('\n');
+  const third = lines[4];
+  return `${lines.slice(0, 4).join('\n')}\n${third.slice(0, Math.floor(third.length / 2))}`;
+})();
+const SYNTHETIC_CLINVAR_CUT_GZ_NAME = 'q013-synthetic-variant_summary.txt.gz';
+const SYNTHETIC_CLINVAR_GZ = gzipSync(Buffer.from(SYNTHETIC_CLINVAR, 'utf8'));
+const SYNTHETIC_CLINVAR_CUT_GZ = SYNTHETIC_CLINVAR_GZ.subarray(0, Math.floor(SYNTHETIC_CLINVAR_GZ.length / 2));
+const G13_TEXT = {
+  'en-US': {
+    incomplete: 'This file looks incomplete; the download may have been interrupted. Nothing from it was used. Download it again and load the new copy.',
+    gzHere: 'This build cannot unpack .gz files. Unpack it first (to "variant_summary.txt") and load that.',
+    // Q013 fix: under the reason when an earlier result is still shown.
+    earlierKept: 'The results below are from the ClinVar file you loaded before.',
+    reading: /^Reading… /,
+  },
+  'tr-TR': {
+    incomplete: 'Bu dosya eksik görünüyor; indirme yarıda kesilmiş olabilir. Dosyadan hiçbir şey kullanılmadı. Dosyayı yeniden indir ve yeni kopyayı yükle.',
+    gzHere: 'Bu sürüm .gz dosyalarını açamıyor. Önce dosyayı aç ("variant_summary.txt" olarak) ve onu yükle.',
+    earlierKept: 'Aşağıdaki sonuçlar daha önce yüklediğin ClinVar dosyasından.',
+    reading: /^Okunuyor… /,
+  },
+};
+// On a TR page, the Q013 Genetics cells show the same files as the Q012
+// cells (names, rows, ClinVar's own words), as whole tokens.
+for (const id of Q013_GEN_IDS) SYNTHETIC_FILE_TEXT[id] = Q012_FILE_TEXT;
 // English words that must not appear on a Turkish screen (Q005). Tokens are
 // whole words; names that are the same in both languages are allowed
 // (the product name, test names typed by the matrix, the language chip
@@ -775,8 +885,10 @@ const EN_ON_TR_EXCEPTIONS = [
     ['"Protein names"', 'foreign site UI label, glossed'],
     ['"Function [CC]"', 'foreign site UI label, glossed'],
     // Q012: the same Genetics page with a file loaded, so the same quoted
-    // labels, and no others.
-  ].flatMap(([text, reason]) => ['Genetics: synthetic file', ...Q012_IDS].map((screen) => ({ screen, locale: 'tr-TR', text, reason }))),
+    // labels, and no others. Q013: the same page in the three new cut-file
+    // cells (the .gz cell's web reason quotes "variant_summary.txt", the
+    // entry already listed), and no others.
+  ].flatMap(([text, reason]) => ['Genetics: synthetic file', ...Q012_IDS, ...Q013_GEN_IDS].map((screen) => ({ screen, locale: 'tr-TR', text, reason }))),
   // Q011: the TR import guide lists, for each kind, the names a file may
   // use (D-057: the code, the Turkish and the English name). The code and
   // the English name are the file's own words, not the app's: exact
@@ -1013,6 +1125,56 @@ async function inkStats(page, b, vp) {
   }, png.toString('base64'));
 }
 
+// Q013: the rows of ink of an import preview row, right of its outcome
+// icon (x from 28, so the icon is left out). The icon is the lowest run of
+// ink in the left 22 px (as in inkStats); the outcome's first line is the
+// run of ink that overlaps it, and the file's text is every run between
+// the line number (the first run) and the icon's top. Heights in px.
+async function rowBands(page, b, vp) {
+  const x = Math.max(0, Math.floor(b.x));
+  const y = Math.max(0, Math.floor(b.y));
+  const clip = { x, y, width: Math.max(1, Math.min(vp.width, Math.ceil(b.x + b.width)) - x), height: Math.max(1, Math.min(vp.height, Math.ceil(b.y + b.height)) - y) };
+  const png = await page.screenshot({ clip }).catch(() => null);
+  if (!png) return null;
+  colourPage ??= await browser.newPage();
+  return colourPage.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    const W = c.width;
+    const H = c.height;
+    const counts = new Map();
+    for (let i = 0; i < d.length; i += 4) { const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; counts.set(k, (counts.get(k) ?? 0) + 1); }
+    const bg = [...counts.entries()].sort((p, q) => q[1] - p[1])[0][0];
+    const bgc = [(bg >> 16) & 255, (bg >> 8) & 255, bg & 255];
+    const isInk = (px, py) => { const i = (py * W + px) * 4; return Math.abs(d[i] - bgc[0]) >= 60 || Math.abs(d[i + 1] - bgc[1]) >= 60 || Math.abs(d[i + 2] - bgc[2]) >= 60; };
+    const rowHas = (py, x0, x1) => { for (let px = x0; px < x1; px++) if (isInk(px, py)) return true; return false; };
+    const band = Math.min(22, W);
+    let bottom = -1;
+    for (let py = H - 1; py >= 0 && bottom < 0; py--) if (rowHas(py, 0, band)) bottom = py;
+    let top = bottom;
+    while (top > 0 && rowHas(top - 1, 0, band)) top--;
+    const runs = [];
+    let start = -1;
+    for (let py = 0; py <= H; py++) {
+      const ink = py < H && W > 28 && rowHas(py, 28, W);
+      if (ink && start < 0) start = py;
+      if (!ink && start >= 0) { runs.push([start, py]); start = -1; }
+    }
+    if (bottom < 0 || runs.length < 2) return { runs, icon: bottom < 0 ? null : [top, bottom + 1], what: [], whatMedian: null, status: null };
+    const statusRun = runs.find(([a, z]) => a <= bottom && z > top);
+    const what = runs.slice(1).filter(([, z]) => z <= top).map(([a, z]) => z - a);
+    const sorted = [...what].sort((p, q) => p - q);
+    return { runs, icon: [top, bottom + 1], what, whatMedian: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, status: statusRun ? statusRun[1] - statusRun[0] : null };
+  }, png.toString('base64'));
+}
+
 async function runPass(root, mode) {
   const { server, base } = await serve(root);
   const buildHash = await sha256(join(root, 'main.dart.js')).catch(() => 'missing');
@@ -1040,6 +1202,8 @@ async function runPass(root, mode) {
     const ctx = await browser.newContext({
       viewport: { width: vp.width, height: vp.height },
       locale: g.locale,
+      // Q013: the browser's zone, where a group fixes it.
+      ...(g.timezoneId ? { timezoneId: g.timezoneId } : {}),
       deviceScaleFactor: 1,
       ...(vp.touch ? { hasTouch: true, isMobile: true, userAgent: vp.ua } : {}),
     });
@@ -2374,6 +2538,143 @@ async function runPass(root, mode) {
       },
     });
 
+    // Q013 cells: the times file on the import page, then Genetics with
+    // ClinVar summaries cut short, on one page per group.
+    const T13 = T13_TEXT[g.locale];
+    const G13 = G13_TEXT[g.locale];
+    const q13 = { importReady: false, gen: 'none', picked: {} };
+    const rowLoc = (n) => nameLoc(new RegExp(`^${esc(I.line)} ${n}(?!\\d)`));
+    // The bottom of the page's top bar (its title wraps onto three lines at
+    // 2× text on 320 dp, about 185 px): under it a row is hidden.
+    const barBottom = async () => {
+      const t = await xh(I.title).boundingBox({ timeout: 1_000 }).catch(() => null);
+      return Math.max(56, t ? Math.round(t.y + t.height) : 56);
+    };
+    // Brings a row into view and then, by wheel steps, its top a little
+    // below the top bar (as a person scrolls to read it). The web semantics
+    // box of a row is clipped to the list's viewport, so a box starting
+    // within 12 px of the bar may be a row cut off above: the page is
+    // scrolled up until it is not. Returns its box, the bar's bottom and
+    // whether the row is wholly in view (top and bottom not at an edge).
+    const showRow = async (loc, x) => {
+      await reveal(loc, x);
+      const top = await barBottom();
+      let b = null;
+      for (let i = 0; i < 12; i++) {
+        b = await loc.boundingBox({ timeout: 1_000 }).catch(() => null);
+        if (!b) break;
+        let dy = 0;
+        if (b.y <= top + 12) dy = -150;
+        else if (b.y + b.height >= vp.height - 3 && b.y > top + 24) dy = b.y - top - 16;
+        if (!dy) break;
+        await page.mouse.move(x, vp.height - 40);
+        await page.mouse.wheel(0, dy);
+        await page.waitForTimeout(300);
+      }
+      const whole = !!b && b.y > top + 12 && b.y + b.height < vp.height - 3;
+      // Taller than the space below the bar: its top is in view and it runs
+      // to the window's bottom.
+      const taller = !!b && !whole && b.y > top + 12 && b.y <= top + 24 && b.y + b.height >= vp.height - 3;
+      return { box: b, top, whole, taller };
+    };
+    const chooseTimes = async () => {
+      if (q13.importReady && (await textLoc(T13.counts).count()) > 0) return;
+      await pushTool('Today', I.title, I.title);
+      await toTop(await pageX());
+      const b = page.getByRole('button', { name: I.choose, exact: true }).first();
+      await reveal(b, await pageX());
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15_000 }), tap(b)]);
+      await chooser.setFiles({ name: SYNTHETIC_TIMES_NAME, mimeType: 'text/csv', buffer: Buffer.from(SYNTHETIC_TIMES, 'utf8') });
+      await textLoc(T13.counts).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {});
+      await page.waitForTimeout(800);
+      q13.importReady = (await textLoc(T13.counts).count()) > 0;
+      await toTop(await pageX());
+    };
+    // Gives a ClinVar summary to the page's chooser and waits for [until].
+    const pickClinVar = async (name, mimeType, buffer, until) => {
+      await toTop(await pageX());
+      const b = page.getByRole('button', { name: C.clinvarLoad, exact: true }).first();
+      await reveal(b, await pageX());
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15_000 }), tap(b)]);
+      await chooser.setFiles({ name, mimeType, buffer });
+      await until.waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {});
+      await page.waitForTimeout(1_000);
+      q13.picked[name] = (await until.count()) > 0;
+      await toTop(await pageX());
+    };
+    const completeCounts = C.counts(SYNTHETIC_CLINVAR_LINES, SYNTHETIC_CLINVAR_FIRST.length);
+    // The first DNA file, then (unless [cutFirst]) the complete summary.
+    const genWithClinVar = async () => {
+      if (q13.gen === 'loaded') return;
+      if (q13.gen !== 'dna') {
+        await pushTool('Today', V.genetics, V.genetics);
+        await loadSynthetic('Genetics: cut ClinVar', Q.geneticsChoose, SYNTHETIC_GENOME_NAME, 'text/plain', SYNTHETIC_GENOME, textLoc(Q.geneticsLoaded));
+        await textLoc(Q.geneticsLoaded).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {});
+      }
+      await pickClinVar(SYNTHETIC_CLINVAR_NAME, 'text/plain', Buffer.from(SYNTHETIC_CLINVAR, 'utf8'), textLoc(completeCounts));
+      q13.gen = q13.picked[SYNTHETIC_CLINVAR_NAME] ? 'loaded' : 'dna';
+    };
+    Object.assign(EXTRA, {
+      'Import: times and zones': {
+        label: T13.differs,
+        // The row whose zone differs from the browser's (its note last).
+        target: () => rowLoc(TIMES_DIFFERS_LINE),
+        // 2× text is measured per line on the preview counts.
+        probe: () => textLoc(T13.counts),
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => { await chooseTimes(); },
+      },
+      'Import: garbled line': {
+        label: `${I.line} ${TIMES_GARBLED_LINE}`,
+        target: () => rowLoc(TIMES_GARBLED_LINE),
+        probe: () => textLoc(T13.counts),
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => { await chooseTimes(); },
+      },
+      'Genetics: cut ClinVar, none before': {
+        label: G13.incomplete,
+        target: () => textLoc(G13.incomplete),
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => {
+          await pushTool('Today', V.genetics, V.genetics);
+          await loadSynthetic('Genetics: cut ClinVar, none before', Q.geneticsChoose, SYNTHETIC_GENOME_NAME, 'text/plain', SYNTHETIC_GENOME, textLoc(Q.geneticsLoaded));
+          await textLoc(Q.geneticsLoaded).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {});
+          q13.gen = 'dna';
+          await pickClinVar(SYNTHETIC_CLINVAR_CUT_TXT_NAME, 'text/plain', Buffer.from(SYNTHETIC_CLINVAR_CUT_TXT, 'utf8'), textLoc(G13.incomplete));
+        },
+      },
+      // The web build refuses every .gz before reading it (GZ_HERE, U049:
+      // "the web build refuses .gz as before"): its reason is the one shown.
+      'Genetics: cut .gz after ClinVar': {
+        label: G13.gzHere,
+        target: () => textLoc(G13.gzHere),
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => {
+          await genWithClinVar();
+          await pickClinVar(SYNTHETIC_CLINVAR_CUT_GZ_NAME, 'application/gzip', Buffer.from(SYNTHETIC_CLINVAR_CUT_GZ), textLoc(G13.gzHere));
+        },
+      },
+      'Genetics: cut .txt after ClinVar': {
+        label: G13.incomplete,
+        target: () => textLoc(G13.incomplete),
+        perLine: true,
+        x: () => null,
+        col: true,
+        go: async () => {
+          await genWithClinVar();
+          await pickClinVar(SYNTHETIC_CLINVAR_CUT_TXT_NAME, 'text/plain', Buffer.from(SYNTHETIC_CLINVAR_CUT_TXT, 'utf8'), textLoc(G13.incomplete));
+        },
+      },
+    });
+
     // The light-theme group chooses Light in Settings first (dark is the
     // default).
     let themeApplied = null;
@@ -2954,6 +3255,110 @@ async function runPass(root, mode) {
         set('provenance_line_shown', reached && !!from && !!imported ? 'PASS' : 'FAIL',
           `"${I.fromFile}": ${from ? 'shown' : 'missing'}; "${I.imported}": ${imported ? `shown ("${imported.slice(0, 60)}")` : 'missing'}`);
       }
+      // Q013: the times file's preview. Every row read back (what the line
+      // holds and its outcome in the page's language); the two zone notes
+      // read whole in their rows; each row brought into view lies inside the
+      // window's width and the reading column, and wholly inside the window
+      // when it is shorter than the space below the top bar.
+      if (mode === 'release' && id === 'Import: times and zones') {
+        const side = vp.width > 840 ? (vp.width - 840) / 2 : 0;
+        const rows = [];
+        for (const [i, row] of TIMES_ROWS.entries()) {
+          const n = i + 2;
+          const loc = rowLoc(n);
+          const { box: b, top, whole: inView, taller } = await showRow(loc, x);
+          const name = noJoin(await nameIn(loc));
+          // The row whose zone differs is kept as a screenshot, whole.
+          if (row[2] === 'differs') {
+            cell.screenshotRow = `${g.variant}_${g.vp}_${g.locale}_Import-zone-row.png`;
+            await page.screenshot({ path: join(out, cell.screenshotRow) }).catch(() => {});
+          }
+          const what = timesWhat(row, g.locale);
+          const status = row[1] === 'add' ? I.willAdd : `${I.skipped}${T13.reasons[row[1]]}`;
+          const note = row[2] ? T13[row[2]] : null;
+          const otherNote = [T13.same, T13.differs].filter((t) => t !== note);
+          const read = !!name && name.includes(what) && name.includes(status) && (!note || name.includes(note)) && otherNote.every((t) => !name.includes(t));
+          const inX = !!b && b.x >= side + 16 - 2 && b.x + b.width <= vp.width - side - 16 + 2 && b.x + b.width <= vp.width + 0.5;
+          const inY = inView || taller;
+          rows.push({ n, outcome: row[1], note: row[2], read, inX, inY, taller, barBottom: top, name: name?.slice(0, 500) ?? null, box: b && { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) } });
+        }
+        cell.timesRows = rows;
+        const all = [...labelsSeen].map(noJoin);
+        const countsSeen = all.some((l) => l.includes(T13.counts));
+        const bad = rows.filter((r) => !r.read);
+        set('times_rows_read', reached && countsSeen && bad.length === 0 ? 'PASS' : 'FAIL',
+          `${SYNTHETIC_TIMES_NAME}: "${T13.counts}" ${countsSeen ? 'read' : 'MISSING'}; ${rows.length - bad.length} of ${rows.length} rows read back with what the line holds and its outcome (seconds, ISO with Z, ISO with +03:00, a fraction, +15:00, 24:00, the garbled line)${bad.length ? `; wrong or missing: ${bad.map((r) => `line ${r.n} (${r.outcome}): ${r.name ? `"${r.name.slice(0, 120)}"` : 'not found'}`).join('; ')}` : ''}`);
+        const noted = rows.filter((r) => r.note);
+        const outside = rows.filter((r) => !r.inX || !r.inY);
+        set('zone_note_whole', reached && noted.length === 2 && noted.every((r) => r.read && r.inX && r.inY) ? 'PASS' : 'FAIL',
+          `${noted.map((r) => `line ${r.n} (${r.note === 'same' ? 'same zone' : 'UTC+03:00 against the browser\'s UTC'}): note ${r.read ? 'read whole' : 'NOT read whole'}, row ${r.inY ? (r.taller ? 'taller than the space, top in view' : 'wholly in view') : 'NOT in view'}, box ${r.box ? `${r.box.x},${r.box.y} ${r.box.w}x${r.box.h}` : 'not found'}`).join('; ')} in ${vp.width}x${vp.height}, column ${side + 16}..${vp.width - side - 16} (whether words are broken is judged by eye)`);
+        set('times_rows_in_window', reached && outside.length === 0 ? 'PASS' : 'FAIL',
+          `${rows.length - outside.length} of ${rows.length} rows inside the window's width and the reading column, and wholly in view below the top bar (its bottom at ${rows[0]?.barBottom ?? '?'} px) when they fit${outside.length ? `; outside: ${outside.map((r) => `line ${r.n} ${r.box ? `${r.box.x},${r.box.y} ${r.box.w}x${r.box.h}` : 'not found'}`).join('; ')}` : ''}`);
+      }
+      // Q013: the garbled line is shown whole (its 120 characters, quoted:
+      // not shortened, as it is not over 120) inside the window's width, and
+      // drawn at the person's text size: the rows of ink of its lines are as
+      // tall as the first line of the row's own outcome words (plain body
+      // text at the person's size), at least 0.85 of it. A line drawn
+      // smaller to fit (WholeWordText) would be far below that.
+      if (mode === 'release' && id === 'Import: garbled line') {
+        const loc = rowLoc(TIMES_GARBLED_LINE);
+        const { box: b, whole: rowWhole, taller } = await showRow(loc, x);
+        const name = noJoin(await nameIn(loc));
+        cell.screenshotRow = `${g.variant}_${g.vp}_${g.locale}_Import-garbled-row.png`;
+        await page.screenshot({ path: join(out, cell.screenshotRow) }).catch(() => {});
+        const side = vp.width > 840 ? (vp.width - 840) / 2 : 0;
+        const whole = !!name && name.includes(`"${GARBLED}"`) && name.includes(`${I.skipped}${T13.reasons.columns}`);
+        const inX = !!b && b.x >= side + 16 - 2 && b.x + b.width <= vp.width - side - 16 + 2 && b.x + b.width <= vp.width + 0.5;
+        set('garbled_row_whole', reached && whole && inX ? 'PASS' : 'FAIL',
+          `line ${TIMES_GARBLED_LINE}: the ${GARBLED.length} characters ${whole ? 'read whole, quoted, with its reason' : 'NOT read whole'}; row box ${b ? `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}` : 'not found'} in ${vp.width} px, column ${side + 16}..${vp.width - side - 16}`);
+        // Measured from the row's top down to the window's bottom: the
+        // outcome icon must be in view (at 2× the whole row may be taller
+        // than the space below the bar).
+        const bands = b && (rowWhole || taller) ? await rowBands(page, b, vp) : null;
+        cell.garbledRowInView = { whole: rowWhole, taller };
+        cell.garbledBands = bands;
+        const ratio = bands?.what?.length >= 2 && bands.status ? bands.whatMedian / bands.status : null;
+        set('garbled_keeps_text_size', reached && ratio != null && ratio >= 0.85 ? 'PASS' : 'FAIL',
+          bands ? `${rowWhole ? 'row wholly in view' : 'row taller than the space below the bar, measured from its top'}; ${bands.what.length} lines of the garbled text, ink ${bands.what.join(', ')} px tall (median ${bands.whatMedian}); the outcome's first line ${bands.status ?? 'not found'} px${ratio != null ? ` (×${ratio.toFixed(2)})` : ''}` : 'row not wholly in the window, not measured');
+      }
+      // Q013: a ClinVar summary cut short: the reason read whole (exactly
+      // the page's text) inside the window and the reading column; no count
+      // or card from the cut file (no "Reading…" line left, no counts line
+      // other than the complete summary's); after a complete summary, its
+      // counts line and its three cards are still shown (D-058: an earlier
+      // complete result stays, as with every refusal).
+      if (mode === 'release' && Q013_GEN_IDS.includes(id)) {
+        const all = [...labelsSeen, ...headingsSeen].map(noJoin);
+        const reason = ex.label;
+        const whole = all.some((l) => l === reason);
+        await reveal(ex.target(), x);
+        const b = await ex.target().boundingBox({ timeout: 2_000 }).catch(() => null);
+        const side = vp.width > 840 ? (vp.width - 840) / 2 : 0;
+        const inWindow = !!b && b.x >= 0 && b.x + b.width <= vp.width + 0.5 && b.y >= 56 && b.y + b.height <= vp.height + 4;
+        const inColumn = !!b && b.x >= side + 16 - 2 && b.x + b.width <= vp.width - side - 16 + 2;
+        cell.reasonBox = b;
+        const file = id === 'Genetics: cut .gz after ClinVar' ? `${SYNTHETIC_CLINVAR_CUT_GZ_NAME} (${SYNTHETIC_CLINVAR_CUT_GZ.length} of ${SYNTHETIC_CLINVAR_GZ.length} bytes)` : `${SYNTHETIC_CLINVAR_CUT_TXT_NAME} (cut inside its third row)`;
+        set('cut_reason_whole', reached && whole && inWindow && inColumn ? 'PASS' : 'FAIL',
+          `${file}: reason${id === 'Genetics: cut .gz after ClinVar' ? ' (web build: every .gz is refused before reading, GZ_HERE)' : ' (INCOMPLETE)'} read ${whole ? 'whole' : 'NOT whole'} ("${reason.slice(0, 50)}…"); ${b ? `box ${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)} (bottom ${(b.y + b.height).toFixed(1)}) in ${vp.width}x${vp.height}, column ${side + 16}..${vp.width - side - 16}` : 'not found'}${inWindow ? '' : '; NOT inside the window'}${inColumn ? '' : '; NOT inside the column'} (whether words are broken is judged by eye)`);
+        // Every counts sentence on the page, also inside a parent node's
+        // joined text, is read on its own: each must be the complete one.
+        const countsAny = new RegExp(esc(C.counts('\u0001', '\u0002')).replace('\u0001', '\\d[\\d.,]*').replace('\u0002', '\\d[\\d.,]*'), 'g');
+        const countLines = [...new Set(all.flatMap((l) => l.match(countsAny) ?? []))];
+        const partial = countLines.filter((l) => l !== completeCounts);
+        const reading = all.filter((l) => G13.reading.test(l));
+        const cards = SYNTHETIC_CLINVAR_FIRST.filter(([rs, gene, sig]) => all.some((l) => l.includes(`${rs} · ${gene}`) && l.includes(`${C.sig}${sig}`)));
+        const anyCard = all.filter((l) => l.includes(C.sig));
+        const after = id !== 'Genetics: cut ClinVar, none before';
+        const keptNote = all.some((l) => l === G13.earlierKept);
+        set('no_partial_counts', reached && partial.length === 0 && reading.length === 0 && (after || (countLines.length === 0 && anyCard.length === 0 && !keptNote)) ? 'PASS' : 'FAIL',
+          `counts lines seen: ${countLines.length ? countLines.map((l) => `"${l.slice(0, 80)}"`).join(', ') : 'none'}${partial.length ? ` (NOT the complete summary's: ${partial.length})` : ''}; "Reading…" lines: ${reading.length}; ${after ? `cards: ${cards.length} (the complete summary's)` : `ClinVar cards: ${anyCard.length}; note on an earlier file: ${keptNote ? 'SHOWN (there is none)' : 'not shown'}`}`);
+        if (after) {
+          const kept = countLines.length === 1 && countLines[0] === completeCounts && cards.length === SYNTHETIC_CLINVAR_FIRST.length;
+          set('earlier_result_kept', reached && q13.picked[SYNTHETIC_CLINVAR_NAME] && kept && keptNote ? 'PASS' : 'FAIL',
+            `complete ${SYNTHETIC_CLINVAR_NAME} loaded first: ${!!q13.picked[SYNTHETIC_CLINVAR_NAME]}; after the cut file, "${completeCounts}" ${countLines.includes(completeCounts) ? 'still shown' : 'MISSING'}; cards ${cards.length} of ${SYNTHETIC_CLINVAR_FIRST.length} (${SYNTHETIC_CLINVAR_FIRST.map((r) => r[0]).join(', ')}); "${G13.earlierKept}" ${keptNote ? 'read whole' : 'MISSING'}`);
+        }
+      }
       // Labs -> Same test over time (F004-S4/Q003): the section heading on
       // Labs is its own heading and the chart carries its spoken summary.
       if (mode === 'release' && reached && id === 'Labs: same test over time') {
@@ -3077,6 +3482,22 @@ for (const c of cells.filter((c) => TWO_X_REF.has(c.variant))) {
     : { status: ratio >= 1.6 ? 'PASS' : 'FAIL', detail: c.probeLines || ref.probeLines
       ? `height per line ${ref.headingHeight} → ${c.headingHeight} (×${ratio.toFixed(2)}; ${ref.probeLines?.height} px / ${ref.probeLines?.lines} lines → ${c.probeLines?.height} px / ${c.probeLines?.lines} lines)`
       : `heading height ${ref.headingHeight} → ${c.headingHeight} (×${ratio.toFixed(2)})` };
+  // Q013: the garbled row at 2× text is also measured against the same row
+  // at 1×: its lines' ink at least 1.6× as tall (the person's larger size
+  // reached it; not drawn smaller to fit).
+  if (c.checks.garbled_keeps_text_size) {
+    const g1 = ref?.garbledBands?.whatMedian;
+    const g2 = c.garbledBands?.whatMedian;
+    const k = c.checks.garbled_keeps_text_size;
+    if (g1 && g2) {
+      const r2 = g2 / g1;
+      if (r2 < 1.6) k.status = 'FAIL';
+      k.detail += `; against 1×: ${g1} → ${g2} px (×${r2.toFixed(2)}, at least 1.6)`;
+    } else {
+      k.status = 'FAIL';
+      k.detail += '; the 1× row was not measured, so 2× is not shown to be the person\'s size';
+    }
+  }
   const st = Object.values(c.checks).map((k) => k.status);
   c.status = st.includes('FAIL') ? 'FAIL' : st.includes('NOT_TESTED') ? 'PASS_WITH_NOT_TESTED' : 'PASS';
 }
@@ -3116,7 +3537,7 @@ const meta = {
     restore_cancel_reported: 'Today: restore from file: closing the chooser without a file shows "No file chosen. Nothing was changed." on screen within 1 s',
     not_cut_at_list_end: 'U042: every target the script scrolled to ended at least 2 px above the bottom navigation bar (in a sheet, above its pinned Save bar, U044; else the window bottom); one that stops moving at the end of its list with its bottom still under the bar is a finding (cut at list end), not in view',
     no_stacked_headings: 'Q005: no heading has another heading as the next visible text directly below it in the same column (less than 32 px between them, nothing in between)',
-    no_english_on_tr: 'Q005, tr-TR cells: no accessible label or heading seen while sweeping the screen contains an English word from a fixed list (names shared by both languages allowed; exact exceptions, each a quoted outside-site label glossed in Turkish: U046, on Plant chemicals the USDA button "Download these results as: CSV"; Q010 review, on Genetics with a file the dbSNP menu path, the two ClinVar file names and six UniProt labels, listed in EN_ON_TR_EXCEPTIONS; Q010: in the synthetic-file cells the file\'s own name, header and cells, as whole tokens, shown as the file wrote them; Q011: on the TR import guide and Cancel cells "Kod: <code>" and "Bu ad da olur: <English name>" for each importable kind and the example\'s "glucose.capillary;", and on the preview, summary and Timeline cells the synthetic file\'s name, each an exact substring; Q012: on the two Genetics cells with ClinVar, the Q010-review Genetics exceptions above, and, as whole tokens, the synthetic files\' names, rows and ClinVar\'s own words shown verbatim (gene symbols, labels, conditions, review status))',
+    no_english_on_tr: 'Q005, tr-TR cells: no accessible label or heading seen while sweeping the screen contains an English word from a fixed list (names shared by both languages allowed; exact exceptions, each a quoted outside-site label glossed in Turkish: U046, on Plant chemicals the USDA button "Download these results as: CSV"; Q010 review, on Genetics with a file the dbSNP menu path, the two ClinVar file names and six UniProt labels, listed in EN_ON_TR_EXCEPTIONS; Q010: in the synthetic-file cells the file\'s own name, header and cells, as whole tokens, shown as the file wrote them; Q011: on the TR import guide and Cancel cells "Kod: <code>" and "Bu ad da olur: <English name>" for each importable kind and the example\'s "glucose.capillary;", and on the preview, summary and Timeline cells the synthetic file\'s name, each an exact substring; Q012: on the two Genetics cells with ClinVar, the Q010-review Genetics exceptions above, and, as whole tokens, the synthetic files\' names, rows and ClinVar\'s own words shown verbatim (gene symbols, labels, conditions, review status); Q013: on the three Genetics cut-file cells, the same Genetics exceptions and whole tokens as the Q012 cells (the web .gz reason quotes "variant_summary.txt", already listed); the import cells need none)',
     theme_applied: 'U045: every group without a palette: the cell\'s screenshot is read back and its most common colour is a surface, card or raised container of the expected theme, or one of them under the black 54 % modal barrier (dark by default; light in the groups that chose Light in Settings, whose chip must also read as checked), those three covering at least 25 % of the window (every 4th pixel, each channel within 3)',
     chip_checked: 'Q007 (U043) chip cells: the chip the cell selected is a semantics checkbox with aria-checked=true; U044: the cell selected it itself (it was not checked before its tap, and is after); a chip that starts checked fails',
     derived_plain_titles: 'U046: Derived titles are the plain names (EN/TR); no heading holds a machine ID',
@@ -3132,6 +3553,14 @@ const meta = {
     clinvar_loaded: `Q012: Genetics after the SYNTHETIC ${SYNTHETIC_GENOME_NAME} and then the SYNTHETIC ${SYNTHETIC_CLINVAR_NAME} (written by the tool at run time, never committed; ${SYNTHETIC_CLINVAR_ROWS.length} invented rows: ${SYNTHETIC_CLINVAR_FIRST.length} match the first file, 1 only the second, 1 neither) are given to the page's file choosers: the counts line ("${SYNTHETIC_CLINVAR_LINES} lines read; ${SYNTHETIC_CLINVAR_FIRST.length} ClinVar entries match …", TR "… ClinVar kaydı …") and a card for each first-file entry (rsID · gene, "ClinVar label: …") are read, and none for the other rows`,
     no_stale_clinvar: `Q012: after the SYNTHETIC ${SYNTHETIC_GENOME2_NAME} (other invented rsIDs) is chosen on the same page, its line "Read from …" is read and no label or heading holds the ClinVar counts, a "ClinVar label:" line, any synthetic ClinVar gene or any rsID of the first file (so no result of the first file shows, and the second file is not matched silently)`,
     clinvar_note_whole: 'Q012: after the second file, the note "The ClinVar results were for the previous DNA file and have been cleared. Load the ClinVar summary file again …" (TR "ClinVar sonuçları önceki DNA dosyası içindi ve temizlendi. …") is read as its whole text and, brought into view, its box lies inside the window (below the top bar; up to 4 px past the bottom, as for loaded_line_in_view) and inside the reading column; whether a word is broken inside is judged by eye',
+    times_rows_read: `Q013: after the SYNTHETIC ${SYNTHETIC_TIMES_NAME} (written by the tool at run time, never committed; the browser's zone set to UTC) is given to the import page's chooser: the counts ("${TIMES_COUNTS.add} will be added · ${TIMES_COUNTS.skip} skipped") are read, and each of its ${TIMES_ROWS.length} rows is read back from its row: what the line holds as shown (date and time as written, the kind in the page's language, value and unit; the garbled line quoted) and its outcome: added for HH:MM:SS, ISO with Z and ISO with +03:00; skipped with the exact reason in the page's language for a fraction of a second, the offset +15:00, 24:00 (its own reason, 00:00 of the next day) and the garbled line (not four parts)`,
+    zone_note_whole: 'Q013: the two ISO lines with a zone: the note in this device\'s time is read whole in its row (Z: "the file\'s time zone, UTC, is the same as this device\'s"; +03:00: "The file gives this time in UTC+03:00; at that moment this device\'s time zone is UTC …"), and not the other note; each row, brought into view, lies inside the window and the reading column (16 px inside the centred 840 dp column on a wide window)',
+    times_rows_in_window: 'Q013: every row of the times preview, brought into view and scrolled as a person would, lies inside the window\'s width and the reading column, and wholly in the window below the page\'s top bar (its bottom read from the title\'s box: about 185 px at 2× text on 320 dp) when it is not taller than that space; the row whose zone differs and the garbled row are kept as screenshots (…_Import-zone-row.png, …_Import-garbled-row.png)',
+    garbled_row_whole: `Q013: the garbled line (${GARBLED.length} characters, letters and digits, no space or separator) is read whole and quoted in its row with its reason, and the row lies inside the window\'s width and the reading column`,
+    garbled_keeps_text_size: 'Q013: the garbled row is cut from a screenshot; right of the outcome icon, the rows of ink of the garbled text (every line holds a letter above and one below the line) are at least 0.85 as tall (median) as the first line of the row\'s outcome words, which is body text at the person\'s size (a loose floor: that line\'s letters differ by language); at 2× text also at least 1.6× as tall as the same row at 1×: the line is not drawn smaller to fit (I002 review M-1)',
+    cut_reason_whole: 'Q013: Genetics after a SYNTHETIC ClinVar summary cut short (a .txt cut inside its third row; a .gz of the whole summary cut to its first half): the reason is read whole, exactly the page\'s text (INCOMPLETE for the .txt; for the .gz, the web build\'s GZ_HERE, as every .gz is refused before reading there), and lies inside the window and the reading column once brought into view',
+    no_partial_counts: 'Q013: after the cut file, no "Reading…" line is left and no counts line other than the complete summary\'s is shown; with no earlier summary, no counts line, no ClinVar card and no line about an earlier file',
+    earlier_result_kept: 'Q013: after the complete SYNTHETIC summary (7 lines read, 3 entries) and then a cut file, the complete summary\'s counts line and its three cards are still shown (D-058: an earlier complete result stays, as with every refusal), and the line under the reason says they are the earlier file\'s ("The results below are from the ClinVar file you loaded before." / "Aşağıdaki sonuçlar daha önce yüklediğin ClinVar dosyasından.", the Q013 fix)',
     guide_whole: `Q011: the import guide (Your data > Import measurements from a file) is read whole while sweeping the page: the intro, where added measurements are kept, the 3 headings, the columns, the 8 rules, the example and its note, and each of the ${IMPORT_KINDS.length} kinds with its code, unit(s) and other name, each from its first words to its last (word joiners ignored)`,
     preview_counts: `Q011: after the SYNTHETIC file ${SYNTHETIC_IMPORT_NAME} (written by the tool at run time, never committed: ${SYNTHETIC_IMPORT_ROWS.length} lines after a header, ${SYNTHETIC_IMPORT_COUNTS.add} to add, ${SYNTHETIC_IMPORT_COUNTS.skip} to skip) is given to the page's file chooser, the page names the file, the counts ("${SYNTHETIC_IMPORT_COUNTS.add} will be added · ${SYNTHETIC_IMPORT_COUNTS.skip} skipped"), the three filter chips with their counts and the confirm button with its number, in the page's language`,
     skip_reasons_read: 'Q011: each line of the preview is read back from its row: "Will be added" on lines 2–5 (line 5 a quoted kind name holding the separator), and "Skipped: " with the exact reason in the page\'s language on lines 6–14, one each: unknown kind, another unit, a date without a time, a future date, an empty value, not a number, outside the entry limits, the same as an earlier line, not four parts (the long line)',
@@ -3146,7 +3575,7 @@ const meta = {
     rail_in_window: 'Q008 compact-rail groups only (840 and 1000 wide): at least 11 rail items (4 primary, 6 areas, Settings), each ending within 81 px from the left and above the window bottom (U044: the rail stays 80 dp wide); U045: only buttons and tabs inside the rail\'s own semantics node count (the outermost node within 81 px of the left edge, at least 200 px tall, above a control near the left edge)',
     date_helper_one_line: 'Q009: Labs add sheet: the sample-date helper is the whole date pattern of the language (EN YYYY-MM-DD, TR YYYY-AA-GG; word joiners ignored) on one line (its box at most 24 px tall per 1× of text) inside the window',
     error_shown_whole: 'Q009: Timeline correction: after typing an invalid time (25:99) and Save correction, the error under the time field reads the whole TIME_FORMAT message and its box lies inside the window (whether its lines are drawn uncut is judged by eye)',
-    text_scaled_2x: '2× text cells only (every group with a browser font size, against the 1× group it names, U044): the heading (on Settings the first content heading; Flutter caps top-bar titles near 1.34×) is at least 1.6× as tall as at 1×, so the setting reached the app; where a paragraph is measured (Genetics and Plant chemicals intro, the palette note; Q010: the note of each palette, the line naming a synthetic file, the first number on Derived; Q011: the import guide\'s columns paragraph (guide and Cancel cells), the preview counts, the summary and the Timeline\'s "From the file" line; Q012: the ClinVar counts line and the note after a second file) its height per line, its lines counted from the screenshot, so text that only wraps onto more lines cannot pass',
+    text_scaled_2x: '2× text cells only (every group with a browser font size, against the 1× group it names, U044): the heading (on Settings the first content heading; Flutter caps top-bar titles near 1.34×) is at least 1.6× as tall as at 1×, so the setting reached the app; where a paragraph is measured (Genetics and Plant chemicals intro, the palette note; Q010: the note of each palette, the line naming a synthetic file, the first number on Derived; Q011: the import guide\'s columns paragraph (guide and Cancel cells), the preview counts, the summary and the Timeline\'s "From the file" line; Q012: the ClinVar counts line and the note after a second file; Q013: the times preview counts and the cut-file reason) its height per line, its lines counted from the screenshot, so text that only wraps onto more lines cannot pass',
   },
   counts,
   not_tested: NOT_TESTED_PLATFORMS,

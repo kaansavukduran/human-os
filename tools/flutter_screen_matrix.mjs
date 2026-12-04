@@ -1056,7 +1056,8 @@ async function perLine(page, loc, vp) {
 // Q011: the colours of an import preview row, cut from a screenshot. Its
 // most common colour is the background; ink is every pixel at least 60
 // away from it in some channel. The row's outcome line starts with its
-// icon at the row's left edge (20 dp), its words 28 dp further right, and
+// icon at the row's left edge (20 dp at 1×; U050: it grows with the
+// text, 40 dp at 2×), its words 28 dp further right (48 at 2×), and
 // the lines above it (the line number and the file's text) start at the
 // left edge too: so the lowest run of ink in the left 22 px is the icon,
 // and the ink right of it from the icon's top down is the outcome's
@@ -1120,13 +1121,27 @@ async function inkStats(page, b, vp) {
     let top = bottom;
     while (top > 0 && rowInk(top - 1)) top--;
     const icon = bottom < 0 ? null : own(0, band, top, bottom + 1);
-    const words = bottom < 0 || W <= 28 ? null : own(28, W, top, H);
-    return { bg: hex(bg), inkPixels: n, icon, iconBox: bottom < 0 ? null : [top, bottom + 1], words, vivid: n ? Math.round((vivid / n) * 1000) / 1000 : 0 };
+    // Q014 (U050): the icon grows with the text (40 dp at 2×), so its
+    // words start further right; they are read from the icon's right
+    // edge (4 empty columns in its rows) when that is past 28.
+    const colInk = (px) => { for (let py = top; py <= bottom; py++) if (isInk(at(px, py))) return true; return false; };
+    let iconEnd = 0;
+    if (bottom >= 0) {
+      let px = 0;
+      while (px < W && !colInk(px)) px++;
+      let gap = 0;
+      for (; px < W && gap < 4; px++) gap = colInk(px) ? 0 : gap + 1;
+      iconEnd = px - gap;
+    }
+    const from = Math.max(28, iconEnd);
+    const words = bottom < 0 || W <= from ? null : own(from, W, top, H);
+    return { bg: hex(bg), inkPixels: n, icon, iconBox: bottom < 0 ? null : [top, bottom + 1], iconEnd: bottom < 0 ? null : iconEnd, words, vivid: n ? Math.round((vivid / n) * 1000) / 1000 : 0 };
   }, png.toString('base64'));
 }
 
 // Q013: the rows of ink of an import preview row, right of its outcome
-// icon (x from 28, so the icon is left out). The icon is the lowest run of
+// icon (x from 28, so the icon is left out; Q014: from the icon's right
+// edge when it is wider, as at 2× text since U050). The icon is the lowest run of
 // ink in the left 22 px (as in inkStats); the outcome's first line is the
 // run of ink that overlaps it, and the file's text is every run between
 // the line number (the first run) and the icon's top. Heights in px.
@@ -1160,18 +1175,31 @@ async function rowBands(page, b, vp) {
     for (let py = H - 1; py >= 0 && bottom < 0; py--) if (rowHas(py, 0, band)) bottom = py;
     let top = bottom;
     while (top > 0 && rowHas(top - 1, 0, band)) top--;
+    // Q014 (U050): the icon grows with the text (40 dp at 2×); the runs
+    // start right of its right edge (4 empty columns in its rows) when
+    // that is past 28, so the outcome's first line is its words alone.
+    const colInk = (px) => { for (let py = top; py <= bottom; py++) if (isInk(px, py)) return true; return false; };
+    let iconEnd = 0;
+    if (bottom >= 0) {
+      let px = 0;
+      while (px < W && !colInk(px)) px++;
+      let gap = 0;
+      for (; px < W && gap < 4; px++) gap = colInk(px) ? 0 : gap + 1;
+      iconEnd = px - gap;
+    }
+    const from = Math.max(28, iconEnd);
     const runs = [];
     let start = -1;
     for (let py = 0; py <= H; py++) {
-      const ink = py < H && W > 28 && rowHas(py, 28, W);
+      const ink = py < H && W > from && rowHas(py, from, W);
       if (ink && start < 0) start = py;
       if (!ink && start >= 0) { runs.push([start, py]); start = -1; }
     }
-    if (bottom < 0 || runs.length < 2) return { runs, icon: bottom < 0 ? null : [top, bottom + 1], what: [], whatMedian: null, status: null };
+    if (bottom < 0 || runs.length < 2) return { runs, icon: bottom < 0 ? null : [top, bottom + 1], from, what: [], whatMedian: null, status: null };
     const statusRun = runs.find(([a, z]) => a <= bottom && z > top);
     const what = runs.slice(1).filter(([, z]) => z <= top).map(([a, z]) => z - a);
     const sorted = [...what].sort((p, q) => p - q);
-    return { runs, icon: [top, bottom + 1], what, whatMedian: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, status: statusRun ? statusRun[1] - statusRun[0] : null };
+    return { runs, icon: [top, bottom + 1], from, what, whatMedian: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, status: statusRun ? statusRun[1] - statusRun[0] : null };
   }, png.toString('base64'));
 }
 

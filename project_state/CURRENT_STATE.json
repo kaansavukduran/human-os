@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U050",
+    "contract": "v0.32",
+    "run_id": "U050@v0.32",
+    "slice": "Accessibility follow-ups: icons beside text grow with the text scale at 2x (Q011 FU-3), long codes and file names in wide fonts keep a readable minimum size instead of shrinking (Q011 FU-1), a real CRC error in a ClinVar .gz named unreadable rather than incomplete (U049 R-3); EN/TR tests at 1x and 2x in every font",
+    "goal": "Accessibility follow-ups: icons beside text grow with the text scale at 2x (Q011 FU-3), long codes and file names in wide fonts keep a readable minimum size instead of shrinking (Q011 FU-1), a real CRC error in a ClinVar .gz named unreadable rather than incomplete (U049 R-3); EN/TR tests at 1x and 2x in every font",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "ddc53f9",
+    "app_revision": null,
+    "started_at": "2026-12-04T13:24:30Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "reports",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 70f02d3 2b1348d"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "Q013"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

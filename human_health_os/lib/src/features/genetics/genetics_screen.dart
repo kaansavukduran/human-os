@@ -298,13 +298,14 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
           if (!canGunzip) throw const ClinVarFormatError('GZ_HERE');
           bytes = gunzipStream(bytes);
         }
-        final lines = bytes
-            .transform(const Utf8Decoder(allowMalformed: true))
-            .transform(const LineSplitter());
+        // Lines are split with the length cap applied while reading, and a
+        // file cut short (.gz or a last line cut off) is refused whole
+        // (U049): nothing of it is counted or shown.
+        final text = bytes.transform(const Utf8Decoder(allowMalformed: true));
         final wanted = index.byRsid.keys.toSet();
         if (mounted) setState(() => _clinvarReadingNow = true);
-        final result = await readClinVar(
-          lines,
+        final result = await readClinVarText(
+          text,
           wanted,
           progress: (n) {
             if (mounted) setState(() => _clinvarProgress = n);
@@ -324,6 +325,8 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       }
     } on ClinVarFormatError catch (e) {
       if (mounted) setState(() => _clinvarRefusal = e.code);
+    } on GzipIncompleteError {
+      if (mounted) setState(() => _clinvarRefusal = 'INCOMPLETE');
     } catch (_) {
       if (mounted) setState(() => _clinvarRefusal = 'READ_FAILED');
     } finally {
@@ -1000,7 +1003,8 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         const SizedBox(height: 8),
         Semantics(
           liveRegion: true,
-          child: Text(
+          // Whole words (U042): the reason for a file cut short is long.
+          child: WholeWordText(
             s.clinvarRefusal(_clinvarRefusal!),
             key: const ValueKey('clinvar-refusal'),
             style: text.bodyMedium?.copyWith(color: scheme.error),

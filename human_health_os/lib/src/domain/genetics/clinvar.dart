@@ -6,6 +6,8 @@
 /// they describe submissions about a variant, not the person (D-024).
 library;
 
+import 'dart:async';
+
 import 'annotation_pack.dart' show cleanPackText;
 
 class ClinVarRecord {
@@ -52,7 +54,8 @@ class ClinVarRecord {
 class ClinVarFormatError implements Exception {
   const ClinVarFormatError(this.code);
 
-  /// `NOT_CLINVAR` (no ClinVar header line)
+  /// `NOT_CLINVAR` (no ClinVar header line), `INCOMPLETE` (the last line
+  /// was cut off: no line break and fewer fields than the header, U049)
   final String code;
 
   @override
@@ -107,8 +110,122 @@ String _field(String line, int index) {
 const int clinVarYieldEvery = 20000;
 
 /// Longest line read; a longer one is skipped (a file with no line breaks
-/// is not a ClinVar file).
+/// is not a ClinVar file). [ClinVarLineSplitter] applies it while reading,
+/// so a longer line is never held whole (U049).
 const int maxClinVarLine = 100000;
+
+/// What [ClinVarLineSplitter] passes on in place of a line longer than
+/// [maxClinVarLine]; the reader skips it.
+const String clinVarLineTooLong = '\u0000(line too long)';
+
+/// Splits decoded text into lines at "\n", "\r\n" or "\r", as
+/// LineSplitter does, but stops collecting a line once it is longer than
+/// [maxClinVarLine] (U049): the rest of it up to the next line break is
+/// dropped as it arrives, and [clinVarLineTooLong] is passed on for it. So
+/// a file with no line breaks never sits in memory as one string.
+class ClinVarLineSplitter extends StreamTransformerBase<String, String> {
+  /// True once the text ended inside a line (its last line had no line
+  /// break); read it after the stream is done.
+  bool get endedInsideLine => _endedInsideLine;
+  bool _endedInsideLine = false;
+
+  /// Characters of the unfinished line held now (tests).
+  int get heldChars => _heldChars;
+  int _heldChars = 0;
+
+  @override
+  Stream<String> bind(Stream<String> stream) =>
+      Stream<String>.eventTransformed(stream, (sink) => _SplitSink(sink, this));
+}
+
+class _SplitSink implements EventSink<String> {
+  _SplitSink(this._out, this._owner);
+
+  final EventSink<String> _out;
+  final ClinVarLineSplitter _owner;
+  final _parts = <String>[];
+  bool _tooLong = false;
+  bool _skipNewline = false;
+
+  void _hold(String chunk, int start, int end) {
+    if (_tooLong || start == end) return;
+    if (_owner._heldChars + end - start > maxClinVarLine) {
+      _parts.clear();
+      _owner._heldChars = 0;
+      _tooLong = true;
+      return;
+    }
+    _parts.add(chunk.substring(start, end));
+    _owner._heldChars += end - start;
+  }
+
+  void _emit() {
+    if (_tooLong) {
+      _out.add(clinVarLineTooLong);
+    } else {
+      _out.add(_parts.length == 1 ? _parts.single : _parts.join());
+    }
+    _parts.clear();
+    _owner._heldChars = 0;
+    _tooLong = false;
+  }
+
+  @override
+  void add(String chunk) {
+    var start = 0;
+    if (_skipNewline && chunk.isNotEmpty && chunk.codeUnitAt(0) == 0x0A) {
+      start = 1;
+    }
+    if (chunk.isNotEmpty) _skipNewline = false;
+    for (var i = start; i < chunk.length; i++) {
+      final c = chunk.codeUnitAt(i);
+      if (c != 0x0A && c != 0x0D) continue;
+      _hold(chunk, start, i);
+      _emit();
+      if (c == 0x0D) {
+        if (i + 1 < chunk.length) {
+          if (chunk.codeUnitAt(i + 1) == 0x0A) i++;
+        } else {
+          _skipNewline = true;
+        }
+      }
+      start = i + 1;
+    }
+    _hold(chunk, start, chunk.length);
+  }
+
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) =>
+      _out.addError(error, stackTrace);
+
+  @override
+  void close() {
+    if (_parts.isNotEmpty || _tooLong) {
+      _owner._endedInsideLine = true;
+      _emit();
+    }
+    _out.close();
+  }
+}
+
+/// Reads ClinVar from decoded text (U049): split by [ClinVarLineSplitter],
+/// and a last line that was cut off (no line break and fewer fields than
+/// the header) refuses the whole file as `INCOMPLETE`. A cut exactly at a
+/// line break, or inside the last field of a line, leaves no such trace
+/// and cannot be told apart from a whole file.
+Future<ClinVarResult> readClinVarText(
+  Stream<String> text,
+  Set<String> wanted, {
+  void Function(int linesRead)? progress,
+}) {
+  final splitter = ClinVarLineSplitter();
+  return readClinVar(
+    text.transform(splitter),
+    wanted,
+    progress: progress,
+    endedInsideLine: () => splitter.endedInsideLine,
+  );
+}
 
 /// Streams [lines] once. [wanted] holds lower-case rsIDs ("rs123"). For a
 /// variant listed for both GRCh37 and GRCh38, the GRCh37 row is kept
@@ -117,8 +234,10 @@ Future<ClinVarResult> readClinVar(
   Stream<String> lines,
   Set<String> wanted, {
   void Function(int linesRead)? progress,
+  bool Function()? endedInsideLine,
 }) async {
   Map<String, int>? col;
+  String? last;
   final byKey = <String, ClinVarRecord>{};
   var read = 0;
   var capped = false;
@@ -129,6 +248,13 @@ Future<ClinVarResult> readClinVar(
     if (read % clinVarYieldEvery == 0) {
       progress?.call(read);
       await Future<void>.delayed(Duration.zero);
+    }
+    if (identical(raw, clinVarLineTooLong)) {
+      last = null;
+      if (col == null && read > 5) {
+        throw const ClinVarFormatError('NOT_CLINVAR');
+      }
+      continue;
     }
     final line = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
     if (col == null) {
@@ -144,6 +270,7 @@ Future<ClinVarResult> readClinVar(
       }
       continue;
     }
+    last = line;
     if (line.length > maxClinVarLine) continue;
     final rsQuick = _field(line, rsColumn!).trim();
     if (rsQuick.isEmpty || rsQuick == '-1' || !wanted.contains('rs$rsQuick')) {
@@ -193,6 +320,11 @@ Future<ClinVarResult> readClinVar(
     );
   }
   if (col == null) throw const ClinVarFormatError('NOT_CLINVAR');
+  if (last != null &&
+      (endedInsideLine?.call() ?? false) &&
+      '\t'.allMatches(last).length + 1 < col.length) {
+    throw const ClinVarFormatError('INCOMPLETE');
+  }
   return ClinVarResult(
     records: byKey.values.toList(),
     linesRead: read,

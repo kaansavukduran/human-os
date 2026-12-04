@@ -82,6 +82,12 @@ class _HumanOsAppState extends State<HumanOsApp> {
         !identical(current, prefs) &&
         (!current.persistent || current is SealedAppearanceStore)) {
       _appearance.adopt(prefs);
+    } else if (prefs == null && current is SealedAppearanceStore) {
+      // A session without a vault store ("Continue without saving") keeps
+      // its choices in memory only: never the closed vault's store, whose
+      // saves would all fail, and never a plaintext file (U049, U048
+      // review U-5).
+      _appearance.store = MemoryAppearanceStore(_appearance.value);
     }
   }
 
@@ -119,8 +125,10 @@ class _HumanOsAppState extends State<HumanOsApp> {
   var _navigator = GlobalKey<NavigatorState>();
 
   /// Snack bars are cleared on lock: an action on one ("Show on Timeline")
-  /// must not act on a closed shell.
-  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  /// must not act on a closed shell. Replaced on each app lock with the
+  /// navigator, so a snack bar goes with the closed shell even when
+  /// clearing it failed (U049, U048 review U-3).
+  var _messenger = GlobalKey<ScaffoldMessengerState>();
 
   /// The app lock (G-36, D-046): open sheets and pages close (unsaved
   /// typing is discarded), the gate comes back at once, then the vault is
@@ -155,6 +163,7 @@ class _HumanOsAppState extends State<HumanOsApp> {
           // with the old one, even when closing them above failed, so
           // nothing stays above the gate (U048, P001 review P-8a).
           _navigator = GlobalKey<NavigatorState>();
+          _messenger = GlobalKey<ScaffoldMessengerState>();
           _gate = gate.withInspection(
             const VaultInspection(VaultAccess.unlock),
             pendingClose: closed.future,
@@ -183,6 +192,10 @@ class _HumanOsAppState extends State<HumanOsApp> {
   /// One UI step of the app lock; an error is logged, never rethrown.
   void _lockStep(String step, void Function() run) {
     try {
+      assert(() {
+        debugAppLockStepFault?.call(step);
+        return true;
+      }());
       run();
     } catch (e) {
       logEvent('app_lock_step_failed', error: e, fields: {'step': step});
@@ -293,7 +306,6 @@ class _HumanOsAppState extends State<HumanOsApp> {
       controller: _appearance,
       child: MaterialApp(
         navigatorKey: _navigator,
-        scaffoldMessengerKey: _messenger,
         title: 'Human OS',
         debugShowCheckedModeBanner: false,
         theme: themes.$1,
@@ -342,7 +354,16 @@ class _HumanOsAppState extends State<HumanOsApp> {
                       : null,
                   lockWhenHidden: lockable && a.lockWhenHidden,
                   onLock: _lock,
-                  child: child!,
+                  // The app's snack bars live here, below the lock guard
+                  // and above the navigator: a new key on each lock drops
+                  // them without restarting the guard's timers (U049). The
+                  // unkeyed parent lets the old messenger (and the old
+                  // navigator in it) go before the new one is built; as a
+                  // direct child of the guard's Stack, the new navigator
+                  // would be built first and lose its HeroController.
+                  child: KeyedSubtree(
+                    child: ScaffoldMessenger(key: _messenger, child: child!),
+                  ),
                 ),
               ),
             ),
@@ -370,6 +391,11 @@ class _HumanOsAppState extends State<HumanOsApp> {
     );
   }
 }
+
+/// Tests only: called with each app lock step's name before it runs, in
+/// debug builds; a throw stands for that step failing (U049).
+@visibleForTesting
+void Function(String step)? debugAppLockStepFault;
 
 /// The bundled family for a font choice; null keeps the device font.
 String? fontFamilyFor(FontChoice f) => switch (f) {

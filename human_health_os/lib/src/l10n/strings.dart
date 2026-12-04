@@ -2125,6 +2125,10 @@ class S {
       'This build cannot unpack .gz files. Unpack it first (to "$clinvarSummaryTxt") and load that.',
       'Bu sürüm .gz dosyalarını açamıyor. Önce dosyayı aç ("$clinvarSummaryTxt" olarak) ve onu yükle.',
     ),
+    'INCOMPLETE' => _t(
+      'This file looks incomplete; the download may have been interrupted. Nothing from it was used. Download it again and load the new copy.',
+      'Bu dosya eksik görünüyor; indirme yarıda kesilmiş olabilir. Dosyadan hiçbir şey kullanılmadı. Dosyayı yeniden indir ve yeni kopyayı yükle.',
+    ),
     _ => _t('The file could not be read.', 'Dosya okunamadı.'),
   };
   String clinvarCounts(int lines, int found) => _t(

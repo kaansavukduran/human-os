@@ -90,3 +90,9 @@ Karar: Metin okuyucunun seçtiği boyutta kalır; iki istisna vardır: tek bir s
 Neden: Sözcük içinde bölünen metin okunmaz; rayı genişletmek 840–1200 dp'de okuma sütunundan yer alır; Material gezinme etiketlerini zaten 1,3×'te sınırlar.
 Reddedilen: Rayı genişletmek; etiketi kesmek ("…"); başlıkları her zaman küçültmek.
 Kısıt/Etki: Başka hiçbir metin okuyucunun boyutunun altına inmez; yeni bir istisna yeni karar ister. Sahip: Kaan
+
+## D-058 · 2026-12-04 · KABUL
+Karar: Yarıda kesilmiş bir ClinVar dosyası uyarıyla kısmen okunmaz, bütünüyle reddedilir (U049): .gz'nin son üyesi bitmemişse ya da düz metnin son satırı satır sonu olmadan ve başlıktan az alanla bitiyorsa; dosyadan hiçbir şey sayılmaz, gösterilmez, "dosyayı yeniden indir" denir.
+Neden: Eksik ≠ sıfır: kesimden sonraki bir varyant "ClinVar kaydı yok" gibi görünürdü; uyarının yanında gösterilen kısmi sayı da sıfır gibi okunur. Doğru çözüm yeniden indirmektir.
+Reddedilen: Uyarıyla kısmi sonuç; yalnız dosyanın son 8 baytını (trailer) okumak (çok üyeli gzip'te yanlış); satır sonunu tek başına şart koşmak (satır sonsuz biten bütün dosyayı reddeder).
+Kısıt/Etki: Tam üye sınırında, satır sonunda veya son alanın içinde kesilmiş dosya bütün dosyadan ayırt edilemez; DNA dosyası okuyucusu sıkıştırılmış dosyayı zaten reddeder, etkilenmez.

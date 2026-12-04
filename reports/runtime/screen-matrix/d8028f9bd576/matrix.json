@@ -1,0 +1,4472 @@
+{
+  "tool": "tools/flutter_screen_matrix.mjs",
+  "ran_at": "2026-12-04T06:50:32.502Z",
+  "git_head": "d8028f9bd5764907ecd3bb51910dba9a83956a47",
+  "working_tree_dirty": false,
+  "browser": "chromium 153.0.8010.12",
+  "release_build": "/tmp/claude-0/-home-user/98b402a0-dcb1-563e-9879-a47a1ee158c6/scratchpad/q012/web-release",
+  "release_main_dart_js_sha256": "929b40dce60d0591b51defe2d0134395dae994e170565f47ccbb77d58f60b5a4",
+  "debug_build": "/tmp/claude-0/-home-user/98b402a0-dcb1-563e-9879-a47a1ee158c6/scratchpad/q012/web-debug",
+  "debug_main_dart_js_sha256": "4bd3b89c68f753dcb340eec1d16a2c9b5d8745f032b7a8984a849ba4a5ac5e24",
+  "viewports": {
+    "small-phone": {
+      "width": 320,
+      "height": 640,
+      "touch": true,
+      "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+    },
+    "phone": {
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
+    },
+    "tablet-portrait": {
+      "width": 820,
+      "height": 1180,
+      "touch": true,
+      "ua": "Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+    },
+    "tablet-landscape": {
+      "width": 1180,
+      "height": 820,
+      "touch": true,
+      "ua": "Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+    },
+    "desktop": {
+      "width": 1440,
+      "height": 900,
+      "touch": false,
+      "ua": null
+    },
+    "compact-840": {
+      "width": 840,
+      "height": 900,
+      "touch": false,
+      "ua": null
+    },
+    "compact-1000": {
+      "width": 1000,
+      "height": 900,
+      "touch": false,
+      "ua": null
+    }
+  },
+  "min_touch_target_css_px": 48,
+  "checks": {
+    "heading_visible": "the screen heading (semantics role heading) is on screen",
+    "palette_applied": "palette groups only: the palette was chosen through the Settings UI and its note appeared",
+    "no_page_errors": "no uncaught page errors while the cell was open (load errors count to the first cell of a page)",
+    "no_console_errors": "no console messages of type error",
+    "no_failed_requests": "no failed request and no HTTP status >= 400",
+    "no_horizontal_scroll": "document scrollWidth <= viewport width at every scroll position",
+    "controls_named": "every semantics button, link and tab has a non-empty accessible name",
+    "touch_targets": "touch viewports: every enabled semantics button/link/tab/checkbox/switch/radio/slider or tappable node is >= 48x48 CSS px (48 dp since Q005) (largest size seen while scrolling the whole screen); the modal barrier above a sheet (\"Scrim\") is not counted",
+    "no_flutter_overflow": "debug build of the same revision: the console has no \"overflowed by N pixels\" report while the screen is opened and scrolled",
+    "no_flutter_exceptions": "debug build: no other Flutter framework exception report",
+    "lock_state_clear": "Settings: app lock: in a build without an encrypted vault the reason text is shown and every lock control (minute chips, lock-when-hidden switch) is disabled",
+    "about_sections_clear": "Settings: about: both section titles (\"This build\" and \"Capabilities on this device\", EN/TR) are exposed as standalone headings, not merged with their cards",
+    "lab_group_chart_spoken": "Labs: same test over time: \"Same test over time\" is exposed as its own heading on Labs and the group chart carries its spoken dated-values summary",
+    "restore_chooser_opens": "Today: restore from file: tapping the entry opens the browser file chooser",
+    "restore_cancel_reported": "Today: restore from file: closing the chooser without a file shows \"No file chosen. Nothing was changed.\" on screen within 1 s",
+    "not_cut_at_list_end": "U042: every target the script scrolled to ended at least 2 px above the bottom navigation bar (in a sheet, above its pinned Save bar, U044; else the window bottom); one that stops moving at the end of its list with its bottom still under the bar is a finding (cut at list end), not in view",
+    "no_stacked_headings": "Q005: no heading has another heading as the next visible text directly below it in the same column (less than 32 px between them, nothing in between)",
+    "no_english_on_tr": "Q005, tr-TR cells: no accessible label or heading seen while sweeping the screen contains an English word from a fixed list (names shared by both languages allowed; exact exceptions, each a quoted outside-site label glossed in Turkish: U046, on Plant chemicals the USDA button \"Download these results as: CSV\"; Q010 review, on Genetics with a file the dbSNP menu path, the two ClinVar file names and six UniProt labels, listed in EN_ON_TR_EXCEPTIONS; Q010: in the synthetic-file cells the file's own name, header and cells, as whole tokens, shown as the file wrote them; Q011: on the TR import guide and Cancel cells \"Kod: <code>\" and \"Bu ad da olur: <English name>\" for each importable kind and the example's \"glucose.capillary;\", and on the preview, summary and Timeline cells the synthetic file's name, each an exact substring; Q012: on the two Genetics cells with ClinVar, the Q010-review Genetics exceptions above, and, as whole tokens, the synthetic files' names, rows and ClinVar's own words shown verbatim (gene symbols, labels, conditions, review status))",
+    "theme_applied": "U045: every group without a palette: the cell's screenshot is read back and its most common colour is a surface, card or raised container of the expected theme, or one of them under the black 54 % modal barrier (dark by default; light in the groups that chose Light in Settings, whose chip must also read as checked), those three covering at least 25 % of the window (every 4th pixel, each channel within 3)",
+    "chip_checked": "Q007 (U043) chip cells: the chip the cell selected is a semantics checkbox with aria-checked=true; U044: the cell selected it itself (it was not checked before its tap, and is after); a chip that starts checked fails",
+    "derived_plain_titles": "U046: Derived titles are the plain names (EN/TR); no heading holds a machine ID",
+    "machine_id_whole": "U046: under Technical details, the formula ID is its own node, read whole (a node named or reading exactly the ID, no word joiners) and drawn on one line (at most 24 px tall per 1× of text)",
+    "parts_not_buttons": "U046: the heart page's parts are read as text and none is a button, checkbox or other control",
+    "reading_column": "U046: Genetics and Plant chemicals: the intro starts 16 px inside the centred 840 dp reading column (at 16 on a narrow window)",
+    "version_localised": "U046: About shows the missing version in the page's language (\"unknown\" / \"bilinmiyor\"); no \"unknown\" on a TR page",
+    "theme_note_shown": "U046: with Matrix chosen in Settings (its palette note appeared), the note under \"Light or dark\" says the palette sets light or dark; Q010: the same for Matrix, Axolotl and Trans (each palette's own note and name), EN/TR",
+    "expanded_state_read": "Q010: a disclosure button (Derived \"Technical details\", the Labs sheet's \"What to type here\") is read back from the page as aria-expanded=\"false\" right before the cell's tap and \"true\" after it (one already open is closed first by the cell; an absent attribute fails)",
+    "synthetic_file_loaded": "Q010: Genetics and Plant chemicals: a small SYNTHETIC file generated by the tool (invented ids and names, labelled synthetic in the file) is given to the page's own file chooser; the page then names the file and its counts (Genetics: \"Read from …\", variants in the file, no call; Plant chemicals: \"…: 3 rows\", each chemical, and the dose abbreviations explained in the page's language)",
+    "loaded_line_in_view": "Q010: Genetics and Plant chemicals: 1.5 s after the synthetic file is read, before the tool scrolls, the line naming the file (\"Read from …\", \"…: 3 rows\") lies inside the window below the top bar (its semantics box may end up to 4 px below the window, as a whole line drawn at the bottom does); else a screenshot of that moment is kept (…_after-load.png)",
+    "derived_numbers_shown": "Q010: Derived after synthetic 70 kg, 175 cm and waist 80 cm are typed into the app: both numbers are read with \"worked out, not measured\" (BMI 22.9 kg/m², waist-to-height 0.46; TR 22,9 and 0,46), the three records used are named with their values, and no label holds a sorting or judging word (normal, overweight, obese, healthy, ideal, risk …; TR normal, fazla kilolu, obez, sağlıklı, ideal, risk …)",
+    "clinvar_loaded": "Q012: Genetics after the SYNTHETIC q010-synthetic-genome.txt and then the SYNTHETIC q012-synthetic-variant_summary.txt (written by the tool at run time, never committed; 5 invented rows: 3 match the first file, 1 only the second, 1 neither) are given to the page's file choosers: the counts line (\"7 lines read; 3 ClinVar entries match …\", TR \"… ClinVar kaydı …\") and a card for each first-file entry (rsID · gene, \"ClinVar label: …\") are read, and none for the other rows",
+    "no_stale_clinvar": "Q012: after the SYNTHETIC q012-synthetic-genome-2.txt (other invented rsIDs) is chosen on the same page, its line \"Read from …\" is read and no label or heading holds the ClinVar counts, a \"ClinVar label:\" line, any synthetic ClinVar gene or any rsID of the first file (so no result of the first file shows, and the second file is not matched silently)",
+    "clinvar_note_whole": "Q012: after the second file, the note \"The ClinVar results were for the previous DNA file and have been cleared. Load the ClinVar summary file again …\" (TR \"ClinVar sonuçları önceki DNA dosyası içindi ve temizlendi. …\") is read as its whole text and, brought into view, its box lies inside the window (below the top bar; up to 4 px past the bottom, as for loaded_line_in_view) and inside the reading column; whether a word is broken inside is judged by eye",
+    "guide_whole": "Q011: the import guide (Your data > Import measurements from a file) is read whole while sweeping the page: the intro, where added measurements are kept, the 3 headings, the columns, the 8 rules, the example and its note, and each of the 10 kinds with its code, unit(s) and other name, each from its first words to its last (word joiners ignored)",
+    "preview_counts": "Q011: after the SYNTHETIC file q011-synthetic-measurements.csv (written by the tool at run time, never committed: 13 lines after a header, 4 to add, 9 to skip) is given to the page's file chooser, the page names the file, the counts (\"4 will be added · 9 skipped\"), the three filter chips with their counts and the confirm button with its number, in the page's language",
+    "skip_reasons_read": "Q011: each line of the preview is read back from its row: \"Will be added\" on lines 2–5 (line 5 a quoted kind name holding the separator), and \"Skipped: \" with the exact reason in the page's language on lines 6–14, one each: unknown kind, another unit, a date without a time, a future date, an empty value, not a number, outside the entry limits, the same as an earlier line, not four parts (the long line)",
+    "long_line_clipped": "Q011: the 436-character line (no separator) is shown in its row as its first 120 characters and \"…\" in quotes, never whole, and its row lies within the window's width",
+    "no_judging_colour": "Q011: every preview row is cut from a screenshot once in view; the colour of its outcome icon (the lowest ink in its left 22 px) and of its outcome words (the ink right of the icon, from its top down), each the ink colour farthest from the background seen at least 5 times, are the same in every row, added or skipped, within 3 per channel (one quiet colour for both outcomes, D-057); on the Standard palette no row has more than 2 % vivid ink (a channel spread of 90 or more, as a red, amber or green status colour would have)",
+    "cancel_writes_nothing": "Q011: Cancel on the preview: the development log (localStorage \"hhos.vault.v1\") is the same string after Cancel as before the file was chosen, \"Nothing was saved.\" is in the window right after, and the guide with \"Choose a file\" is back",
+    "summary_shown": "Q011: after the confirm, the summary (\"4 added, 9 skipped\"), where they went (on the Timeline, marked Imported, from the file) and \"See them on the Timeline\" are read; the development log grew by appending, with exactly 4 new imported records naming the file and hhos-measurements-csv-1",
+    "provenance_line_shown": "Q011: the imported weight opened from the Timeline (\"See them on the Timeline\"), its Details opened by the cell: the details read \"Imported\" and \"From the file “…”\" with the synthetic file's name (TR \"İçe aktarıldı\", \"“…” dosyasından\")",
+    "title_whole": "Q005: first run, Summary, Derived and how-to titles: the title box lies wholly inside the window at the top of the page",
+    "howto_no_numbers": "Q005 (U041): the how-to has at least six task headings and no heading or label starts with a number",
+    "switch_help_read_with_switch": "Q005 (U041): the Timeline \"show deleted and withdrawn\" switch is one control whose accessible name includes its help line",
+    "rail_in_window": "Q008 compact-rail groups only (840 and 1000 wide): at least 11 rail items (4 primary, 6 areas, Settings), each ending within 81 px from the left and above the window bottom (U044: the rail stays 80 dp wide); U045: only buttons and tabs inside the rail's own semantics node count (the outermost node within 81 px of the left edge, at least 200 px tall, above a control near the left edge)",
+    "date_helper_one_line": "Q009: Labs add sheet: the sample-date helper is the whole date pattern of the language (EN YYYY-MM-DD, TR YYYY-AA-GG; word joiners ignored) on one line (its box at most 24 px tall per 1× of text) inside the window",
+    "error_shown_whole": "Q009: Timeline correction: after typing an invalid time (25:99) and Save correction, the error under the time field reads the whole TIME_FORMAT message and its box lies inside the window (whether its lines are drawn uncut is judged by eye)",
+    "text_scaled_2x": "2× text cells only (every group with a browser font size, against the 1× group it names, U044): the heading (on Settings the first content heading; Flutter caps top-bar titles near 1.34×) is at least 1.6× as tall as at 1×, so the setting reached the app; where a paragraph is measured (Genetics and Plant chemicals intro, the palette note; Q010: the note of each palette, the line naming a synthetic file, the first number on Derived; Q011: the import guide's columns paragraph (guide and Cancel cells), the preview counts, the summary and the Timeline's \"From the file\" line; Q012: the ClinVar counts line and the note after a second file) its height per line, its lines counted from the screenshot, so text that only wraps onto more lines cannot pass"
+  },
+  "counts": {
+    "cells": 60,
+    "PASS": 60,
+    "FAIL": 0,
+    "PASS_WITH_NOT_TESTED": 0
+  },
+  "not_tested": [
+    {
+      "what": "Real Android phones and tablets",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "Real iPhones and iPads (iOS/iPadOS)",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "Windows desktop app",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "macOS desktop app",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "Firefox",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "Safari",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "Screen readers: TalkBack",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "Screen readers: VoiceOver",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    },
+    {
+      "what": "Screen readers: NVDA",
+      "status": "NOT_TESTED",
+      "reason": "not available in this container"
+    }
+  ],
+  "cells": [
+    {
+      "id": "base|small-phone|en-US|Settings",
+      "variant": "base",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (71 %, dark.surface); dark surfaces 77 %, light surfaces 2 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_small-phone_en-US_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.70630859375,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.76857421875,
+          "light": 0.015546875
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|small-phone|tr-TR|Settings",
+      "variant": "base",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Ayarlar\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (70 %, dark.surface); dark surfaces 76 %, light surfaces 2 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "91 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_small-phone_tr-TR_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.70087890625,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.763203125,
+          "light": 0.01546875
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|phone|en-US|Settings",
+      "variant": "base",
+      "viewport": "phone",
+      "size": "390x844",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (77 %, dark.surface); dark surfaces 81 %, light surfaces 1 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 390 vs viewport 390"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_phone_en-US_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.7662413415967918,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.8066107668003403,
+          "light": 0.009770324462267591
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|phone|tr-TR|Settings",
+      "variant": "base",
+      "viewport": "phone",
+      "size": "390x844",
+      "locale": "tr-TR",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Ayarlar\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (77 %, dark.surface); dark surfaces 81 %, light surfaces 1 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 390 vs viewport 390"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_phone_tr-TR_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.7650382792562888,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.8056142909223478,
+          "light": 0.009721715882853324
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|tablet-portrait|en-US|Settings",
+      "variant": "base",
+      "viewport": "tablet-portrait",
+      "size": "820x1180",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (84 %, dark.surface); dark surfaces 90 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 820 vs viewport 820"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_tablet-portrait_en-US_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.8443654402645722,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9022033898305085,
+          "light": 0.0032906159570070277
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|tablet-portrait|tr-TR|Settings",
+      "variant": "base",
+      "viewport": "tablet-portrait",
+      "size": "820x1180",
+      "locale": "tr-TR",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Ayarlar\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (84 %, dark.surface); dark surfaces 90 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 820 vs viewport 820"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_tablet-portrait_tr-TR_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.8445638693675073,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9025465068210005,
+          "light": 0.003274080198429103
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|tablet-landscape|en-US|Settings",
+      "variant": "base",
+      "viewport": "tablet-landscape",
+      "size": "1180x820",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (91 %, dark.surface); dark surfaces 93 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1180 vs viewport 1180"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_tablet-landscape_en-US_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.913290615957007,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9274204216618437,
+          "light": 0.003360892930963208
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|tablet-landscape|tr-TR|Settings",
+      "variant": "base",
+      "viewport": "tablet-landscape",
+      "size": "1180x820",
+      "locale": "tr-TR",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Ayarlar\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (91 %, dark.surface); dark surfaces 93 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1180 vs viewport 1180"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_tablet-landscape_tr-TR_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.91362546506821,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9277676725919801,
+          "light": 0.003344357172385283
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "base|desktop|en-US|Settings",
+      "variant": "base",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (93 %, dark.surface); dark surfaces 94 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_desktop_en-US_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.9310648148148148,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9414506172839506,
+          "light": 0.0024567901234567903
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "base|desktop|tr-TR|Settings",
+      "variant": "base",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Ayarlar\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (93 %, dark.surface); dark surfaces 94 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "base_desktop_tr-TR_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.932283950617284,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9426851851851852,
+          "light": 0.0024444444444444444
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "palette-matrix|phone|en-US|Settings",
+      "variant": "palette-matrix",
+      "viewport": "phone",
+      "size": "390x844",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "palette_applied": {
+          "status": "PASS",
+          "detail": "Matrix chosen in Settings"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 390 vs viewport 390"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "palette-matrix_phone_en-US_Settings.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "palette-matrix|desktop|en-US|Settings",
+      "variant": "palette-matrix",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "palette_applied": {
+          "status": "PASS",
+          "detail": "Matrix chosen in Settings"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "palette-matrix_desktop_en-US_Settings.png",
+      "status": "PASS"
+    },
+    {
+      "id": "palette-axolotl|phone|en-US|Settings",
+      "variant": "palette-axolotl",
+      "viewport": "phone",
+      "size": "390x844",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "palette_applied": {
+          "status": "PASS",
+          "detail": "Axolotl chosen in Settings"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 390 vs viewport 390"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "palette-axolotl_phone_en-US_Settings.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "palette-axolotl|desktop|en-US|Settings",
+      "variant": "palette-axolotl",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "palette_applied": {
+          "status": "PASS",
+          "detail": "Axolotl chosen in Settings"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "palette-axolotl_desktop_en-US_Settings.png",
+      "status": "PASS"
+    },
+    {
+      "id": "palette-trans|phone|en-US|Settings",
+      "variant": "palette-trans",
+      "viewport": "phone",
+      "size": "390x844",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "palette_applied": {
+          "status": "PASS",
+          "detail": "Trans chosen in Settings"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 390 vs viewport 390"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "92 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "palette-trans_phone_en-US_Settings.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "palette-trans|desktop|en-US|Settings",
+      "variant": "palette-trans",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "palette_applied": {
+          "status": "PASS",
+          "detail": "Trans chosen in Settings"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "palette-trans_desktop_en-US_Settings.png",
+      "status": "PASS"
+    },
+    {
+      "id": "text-2x|small-phone|en-US|Settings",
+      "variant": "text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Settings\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (87 %, dark.surface); dark surfaces 87 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 48 (×2.00)"
+        }
+      },
+      "headingHeight": 48,
+      "screenshot": "text-2x_small-phone_en-US_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.87001953125,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.8740234375,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "text-2x|small-phone|tr-TR|Settings",
+      "variant": "text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Ayarlar\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (86 %, dark.surface); dark surfaces 87 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 48 (×2.00)"
+        }
+      },
+      "headingHeight": 48,
+      "screenshot": "text-2x_small-phone_tr-TR_Settings.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.8616796875,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.86572265625,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|small-phone|en-US|Settings: palettes",
+      "variant": "sheets",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: palettes",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Palette\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (71 %, dark.surface); dark surfaces 77 %, light surfaces 2 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_small-phone_en-US_Settings-palettes.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.70630859375,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.76857421875,
+          "light": 0.015546875
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|small-phone|en-US|Settings: app lock",
+      "variant": "sheets",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: app lock",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Lock after inactivity\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (90 %, dark.surface); dark surfaces 90 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "lock_state_clear": {
+          "status": "PASS",
+          "detail": "reason shown: true; 2 lock controls, 0 enabled"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_small-phone_en-US_Settings-app-lock.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.8967578125,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.899609375,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|small-phone|en-US|Settings: about",
+      "variant": "sheets",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: about",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"This build\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #172224 (70 %, dark.card); dark surfaces 91 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "about_sections_clear": {
+          "status": "PASS",
+          "detail": "headings \"This build\": true, \"Capabilities on this device\": true"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "1 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "1 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_small-phone_en-US_Settings-about.png",
+      "colours": {
+        "top": "172224",
+        "topShare": 0.6983203125,
+        "topIs": "dark.card",
+        "share": {
+          "dark": 0.911640625,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|desktop|en-US|Settings: palettes",
+      "variant": "sheets",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings: palettes",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Palette\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (93 %, dark.surface); dark surfaces 94 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_desktop_en-US_Settings-palettes.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.9310648148148148,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9414506172839506,
+          "light": 0.0024567901234567903
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|desktop|en-US|Settings: app lock",
+      "variant": "sheets",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings: app lock",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Lock after inactivity\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (97 %, dark.surface); dark surfaces 97 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "lock_state_clear": {
+          "status": "PASS",
+          "detail": "reason shown: true; 2 lock controls, 0 enabled"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_desktop_en-US_Settings-app-lock.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.9665802469135802,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9678703703703704,
+          "light": 0.0005
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|desktop|en-US|Settings: about",
+      "variant": "sheets",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings: about",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"This build\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (63 %, dark.surface); dark surfaces 98 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "about_sections_clear": {
+          "status": "PASS",
+          "detail": "headings \"This build\": true, \"Capabilities on this device\": true"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "1 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_desktop_en-US_Settings-about.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.6251327160493827,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9762901234567901,
+          "light": 0
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "sheets-text-2x|small-phone|en-US|Settings: palettes",
+      "variant": "sheets-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: palettes",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Palette\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (87 %, dark.surface); dark surfaces 87 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 48 (×2.00)"
+        }
+      },
+      "headingHeight": 48,
+      "screenshot": "sheets-text-2x_small-phone_en-US_Settings-palettes.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.86669921875,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.87052734375,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets-text-2x|small-phone|en-US|Settings: app lock",
+      "variant": "sheets-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: app lock",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Lock after inactivity\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (88 %, dark.surface); dark surfaces 88 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "lock_state_clear": {
+          "status": "PASS",
+          "detail": "reason shown: true; 2 lock controls, 0 enabled"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 48 (×2.00)"
+        }
+      },
+      "headingHeight": 48,
+      "screenshot": "sheets-text-2x_small-phone_en-US_Settings-app-lock.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.8803515625,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.88314453125,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets-text-2x|small-phone|en-US|Settings: about",
+      "variant": "sheets-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: about",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"This build\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #172224 (69 %, dark.card); dark surfaces 90 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "about_sections_clear": {
+          "status": "PASS",
+          "detail": "headings \"This build\": true, \"Capabilities on this device\": true"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "1 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "1 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 48 (×2.00)"
+        }
+      },
+      "headingHeight": 48,
+      "screenshot": "sheets-text-2x_small-phone_en-US_Settings-about.png",
+      "colours": {
+        "top": "172224",
+        "topShare": 0.69349609375,
+        "topIs": "dark.card",
+        "share": {
+          "dark": 0.9030859375,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|small-phone|tr-TR|Settings: palettes",
+      "variant": "sheets",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: palettes",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Renk paleti\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (70 %, dark.surface); dark surfaces 76 %, light surfaces 2 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "91 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_small-phone_tr-TR_Settings-palettes.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.70087890625,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.763203125,
+          "light": 0.01546875
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|small-phone|tr-TR|Settings: app lock",
+      "variant": "sheets",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: app lock",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Kullanılmayınca kilitle\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (90 %, dark.surface); dark surfaces 90 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "lock_state_clear": {
+          "status": "PASS",
+          "detail": "reason shown: true; 2 lock controls, 0 enabled"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "91 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_small-phone_tr-TR_Settings-app-lock.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.89568359375,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|small-phone|tr-TR|Settings: about",
+      "variant": "sheets",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: about",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Bu sürüm\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #172224 (70 %, dark.card); dark surfaces 91 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "41 labels read, no English word"
+        },
+        "about_sections_clear": {
+          "status": "PASS",
+          "detail": "headings \"Bu sürüm\": true, \"Bu cihazda neler çalışıyor\": true"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "1 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "1 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_small-phone_tr-TR_Settings-about.png",
+      "colours": {
+        "top": "172224",
+        "topShare": 0.7026953125,
+        "topIs": "dark.card",
+        "share": {
+          "dark": 0.91427734375,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|desktop|tr-TR|Settings: palettes",
+      "variant": "sheets",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings: palettes",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Renk paleti\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (93 %, dark.surface); dark surfaces 94 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_desktop_tr-TR_Settings-palettes.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.932283950617284,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9426851851851852,
+          "light": 0.0024444444444444444
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|desktop|tr-TR|Settings: app lock",
+      "variant": "sheets",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings: app lock",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Kullanılmayınca kilitle\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (96 %, dark.surface); dark surfaces 97 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "lock_state_clear": {
+          "status": "PASS",
+          "detail": "reason shown: true; 2 lock controls, 0 enabled"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_desktop_tr-TR_Settings-app-lock.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.9649783950617284,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9665216049382716,
+          "light": 0.0005462962962962962
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "sheets|desktop|tr-TR|Settings: about",
+      "variant": "sheets",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings: about",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Bu sürüm\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (62 %, dark.surface); dark surfaces 98 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "32 labels read, no English word"
+        },
+        "about_sections_clear": {
+          "status": "PASS",
+          "detail": "headings \"Bu sürüm\": true, \"Bu cihazda neler çalışıyor\": true"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "1 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "headingHeight": 24,
+      "screenshot": "sheets_desktop_tr-TR_Settings-about.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.6248395061728395,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.9756234567901234,
+          "light": 0
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "sheets-text-2x|small-phone|tr-TR|Settings: palettes",
+      "variant": "sheets-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: palettes",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Renk paleti\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (65 %, dark.surface); dark surfaces 81 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 48 (×2.00)"
+        }
+      },
+      "headingHeight": 48,
+      "screenshot": "sheets-text-2x_small-phone_tr-TR_Settings-palettes.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.650625,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.8144140625,
+          "light": 0.00009765625
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets-text-2x|small-phone|tr-TR|Settings: app lock",
+      "variant": "sheets-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: app lock",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Kullanılmayınca kilitle\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #101819 (90 %, dark.surface); dark surfaces 90 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "105 labels read, no English word"
+        },
+        "lock_state_clear": {
+          "status": "PASS",
+          "detail": "reason shown: true; 2 lock controls, 0 enabled"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 96 (×4.00)"
+        }
+      },
+      "headingHeight": 96,
+      "screenshot": "sheets-text-2x_small-phone_tr-TR_Settings-app-lock.png",
+      "colours": {
+        "top": "101819",
+        "topShare": 0.8975390625,
+        "topIs": "dark.surface",
+        "share": {
+          "dark": 0.89859375,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "sheets-text-2x|small-phone|tr-TR|Settings: about",
+      "variant": "sheets-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: about",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Bu sürüm\""
+        },
+        "theme_applied": {
+          "status": "PASS",
+          "detail": "want dark; most common colour #172224 (70 %, dark.card); dark surfaces 91 %, light surfaces 0 %"
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "61 labels read, no English word"
+        },
+        "about_sections_clear": {
+          "status": "PASS",
+          "detail": "headings \"Bu sürüm\": true, \"Bu cihazda neler çalışıyor\": true"
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "1 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "1 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "heading height 24 → 48 (×2.00)"
+        }
+      },
+      "headingHeight": 48,
+      "screenshot": "sheets-text-2x_small-phone_tr-TR_Settings-about.png",
+      "colours": {
+        "top": "172224",
+        "topShare": 0.69818359375,
+        "topIs": "dark.card",
+        "share": {
+          "dark": 0.9065625,
+          "light": 0
+        }
+      },
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "u046|small-phone|en-US|Settings: theme under palette",
+      "variant": "u046",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: theme under palette",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"The Matrix palette (below) sets light or dark now. The choice ticked here is kep…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 63.5294189453125,
+        "lines": 3,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "u046_small-phone_en-US_Settings-theme-under-palette.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "u046|desktop|en-US|Settings: theme under palette",
+      "variant": "u046",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings: theme under palette",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"The Matrix palette (below) sets light or dark now. The choice ticked here is kep…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 21.176467895507812,
+        "lines": 1,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "u046_desktop_en-US_Settings-theme-under-palette.png",
+      "status": "PASS"
+    },
+    {
+      "id": "u046-text-2x|small-phone|en-US|Settings: theme under palette",
+      "variant": "u046-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: theme under palette",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"The Matrix palette (below) sets light or dark now. The choice ticked here is kep…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 63.5294189453125 px / 3 lines → 246.6666259765625 px / 6 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 246.6666259765625,
+        "lines": 6,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "u046-text-2x_small-phone_en-US_Settings-theme-under-palette.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "u046|small-phone|tr-TR|Settings: theme under palette",
+      "variant": "u046",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: theme under palette",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Matrix paleti belirliyor. Burada işaret…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "91 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 63.5294189453125,
+        "lines": 3,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "u046_small-phone_tr-TR_Settings-theme-under-palette.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "u046|desktop|tr-TR|Settings: theme under palette",
+      "variant": "u046",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings: theme under palette",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Matrix paleti belirliyor. Burada işaret…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 42.352935791015625,
+        "lines": 2,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "u046_desktop_tr-TR_Settings-theme-under-palette.png",
+      "status": "PASS"
+    },
+    {
+      "id": "u046-text-2x|small-phone|tr-TR|Settings: theme under palette",
+      "variant": "u046-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: theme under palette",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Matrix paleti belirliyor. Burada işaret…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 63.5294189453125 px / 3 lines → 287.77777099609375 px / 7 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 287.77777099609375,
+        "lines": 7,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "u046-text-2x_small-phone_tr-TR_Settings-theme-under-palette.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|small-phone|en-US|Settings: note under Matrix",
+      "variant": "q010-palette",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: note under Matrix",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Matrix\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"The Matrix palette (below) sets light or dark now. The choice ticked here is kep…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 63.5294189453125,
+        "lines": 3,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_small-phone_en-US_Settings-note-under-Matrix.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|small-phone|en-US|Settings: note under Axolotl",
+      "variant": "q010-palette",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: note under Axolotl",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Axolotl\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Axolotl chosen: true; note: \"The Axolotl palette (below) sets light or dark now. The choice ticked here is ke…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 63.5294189453125,
+        "lines": 3,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_small-phone_en-US_Settings-note-under-Axolotl.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|small-phone|en-US|Settings: note under Trans",
+      "variant": "q010-palette",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: note under Trans",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Trans\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Trans chosen: true; note: \"The Trans palette (below) sets light or dark now. The choice ticked here is kept…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 63.5294189453125,
+        "lines": 3,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_small-phone_en-US_Settings-note-under-Trans.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|desktop|en-US|Settings: note under Matrix",
+      "variant": "q010-palette",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings: note under Matrix",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Matrix\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"The Matrix palette (below) sets light or dark now. The choice ticked here is kep…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 21.176467895507812,
+        "lines": 1,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_desktop_en-US_Settings-note-under-Matrix.png",
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|desktop|en-US|Settings: note under Axolotl",
+      "variant": "q010-palette",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings: note under Axolotl",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Axolotl\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Axolotl chosen: true; note: \"The Axolotl palette (below) sets light or dark now. The choice ticked here is ke…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 21.176467895507812,
+        "lines": 1,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_desktop_en-US_Settings-note-under-Axolotl.png",
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|desktop|en-US|Settings: note under Trans",
+      "variant": "q010-palette",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "en-US",
+      "screen": "Settings: note under Trans",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Trans\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Trans chosen: true; note: \"The Trans palette (below) sets light or dark now. The choice ticked here is kept…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 21.176467895507812,
+        "lines": 1,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_desktop_en-US_Settings-note-under-Trans.png",
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette-text-2x|small-phone|en-US|Settings: note under Matrix",
+      "variant": "q010-palette-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: note under Matrix",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Matrix\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"The Matrix palette (below) sets light or dark now. The choice ticked here is kep…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 63.5294189453125 px / 3 lines → 246.6666259765625 px / 6 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 246.6666259765625,
+        "lines": 6,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "q010-palette-text-2x_small-phone_en-US_Settings-note-under-Matrix.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette-text-2x|small-phone|en-US|Settings: note under Axolotl",
+      "variant": "q010-palette-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: note under Axolotl",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Axolotl\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Axolotl chosen: true; note: \"The Axolotl palette (below) sets light or dark now. The choice ticked here is ke…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 63.5294189453125 px / 3 lines → 246.6666259765625 px / 6 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 246.6666259765625,
+        "lines": 6,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "q010-palette-text-2x_small-phone_en-US_Settings-note-under-Axolotl.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette-text-2x|small-phone|en-US|Settings: note under Trans",
+      "variant": "q010-palette-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "en-US",
+      "screen": "Settings: note under Trans",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Light or dark: Trans\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Trans chosen: true; note: \"The Trans palette (below) sets light or dark now. The choice ticked here is kept…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 63.5294189453125 px / 3 lines → 246.6666259765625 px / 6 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 246.6666259765625,
+        "lines": 6,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "q010-palette-text-2x_small-phone_en-US_Settings-note-under-Trans.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|small-phone|tr-TR|Settings: note under Matrix",
+      "variant": "q010-palette",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Matrix",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Matrix\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Matrix paleti belirliyor. Burada işaret…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "91 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 63.5294189453125,
+        "lines": 3,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_small-phone_tr-TR_Settings-note-under-Matrix.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|small-phone|tr-TR|Settings: note under Axolotl",
+      "variant": "q010-palette",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Axolotl",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Aksolotl\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Aksolotl chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Aksolotl paleti belirliyor. Burada işar…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "91 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 84.70587158203125,
+        "lines": 4,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_small-phone_tr-TR_Settings-note-under-Axolotl.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|small-phone|tr-TR|Settings: note under Trans",
+      "variant": "q010-palette",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Trans",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Trans\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Trans chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Trans paleti belirliyor. Burada işaretl…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "91 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 63.5294189453125,
+        "lines": 3,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_small-phone_tr-TR_Settings-note-under-Trans.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|desktop|tr-TR|Settings: note under Matrix",
+      "variant": "q010-palette",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Matrix",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Matrix\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Matrix paleti belirliyor. Burada işaret…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 42.352935791015625,
+        "lines": 2,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_desktop_tr-TR_Settings-note-under-Matrix.png",
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|desktop|tr-TR|Settings: note under Axolotl",
+      "variant": "q010-palette",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Axolotl",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Aksolotl\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Aksolotl chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Aksolotl paleti belirliyor. Burada işar…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 42.352935791015625,
+        "lines": 2,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_desktop_tr-TR_Settings-note-under-Axolotl.png",
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette|desktop|tr-TR|Settings: note under Trans",
+      "variant": "q010-palette",
+      "viewport": "desktop",
+      "size": "1440x900",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Trans",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Trans\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Trans chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Trans paleti belirliyor. Burada işaretl…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 1440 vs viewport 1440"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "NOT_APPLICABLE",
+          "detail": "desktop pointer viewport"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        }
+      },
+      "probeLines": {
+        "height": 42.352935791015625,
+        "lines": 2,
+        "lineHeight": 21.2
+      },
+      "headingHeight": 21.2,
+      "screenshot": "q010-palette_desktop_tr-TR_Settings-note-under-Trans.png",
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette-text-2x|small-phone|tr-TR|Settings: note under Matrix",
+      "variant": "q010-palette-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Matrix",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Matrix\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Matrix chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Matrix paleti belirliyor. Burada işaret…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 63.5294189453125 px / 3 lines → 287.77777099609375 px / 7 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 287.77777099609375,
+        "lines": 7,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "q010-palette-text-2x_small-phone_tr-TR_Settings-note-under-Matrix.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette-text-2x|small-phone|tr-TR|Settings: note under Axolotl",
+      "variant": "q010-palette-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Axolotl",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Aksolotl\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Aksolotl chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Aksolotl paleti belirliyor. Burada işar…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 84.70587158203125 px / 4 lines → 328.888916015625 px / 8 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 328.888916015625,
+        "lines": 8,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "q010-palette-text-2x_small-phone_tr-TR_Settings-note-under-Axolotl.png",
+      "smallTargets": [],
+      "status": "PASS"
+    },
+    {
+      "id": "q010-palette-text-2x|small-phone|tr-TR|Settings: note under Trans",
+      "variant": "q010-palette-text-2x",
+      "viewport": "small-phone",
+      "size": "320x640",
+      "locale": "tr-TR",
+      "screen": "Settings: note under Trans",
+      "checks": {
+        "heading_visible": {
+          "status": "PASS",
+          "detail": "\"Açık veya koyu: Trans\""
+        },
+        "no_stacked_headings": {
+          "status": "PASS",
+          "detail": "no heading directly above another"
+        },
+        "no_english_on_tr": {
+          "status": "PASS",
+          "detail": "107 labels read, no English word"
+        },
+        "theme_note_shown": {
+          "status": "PASS",
+          "detail": "Trans chosen: true; note: \"Açık ya da koyu görünümü şu an aşağıdaki Trans paleti belirliyor. Burada işaretl…\""
+        },
+        "not_cut_at_list_end": {
+          "status": "PASS",
+          "detail": "every revealed target ended at least 2 px above the bottom bar"
+        },
+        "no_page_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_console_errors": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_failed_requests": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_horizontal_scroll": {
+          "status": "PASS",
+          "detail": "scrollWidth 320 vs viewport 320"
+        },
+        "controls_named": {
+          "status": "PASS",
+          "detail": "34 buttons/links/tabs named"
+        },
+        "touch_targets": {
+          "status": "PASS",
+          "detail": "90 targets >= 48x48"
+        },
+        "no_flutter_overflow": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "no_flutter_exceptions": {
+          "status": "PASS",
+          "detail": ""
+        },
+        "text_scaled_2x": {
+          "status": "PASS",
+          "detail": "height per line 21.2 → 41.1 (×1.94; 63.5294189453125 px / 3 lines → 287.77777099609375 px / 7 lines)"
+        }
+      },
+      "probeLines": {
+        "height": 287.77777099609375,
+        "lines": 7,
+        "lineHeight": 41.1
+      },
+      "headingHeight": 41.1,
+      "screenshot": "q010-palette-text-2x_small-phone_tr-TR_Settings-note-under-Trans.png",
+      "smallTargets": [],
+      "status": "PASS"
+    }
+  ]
+}

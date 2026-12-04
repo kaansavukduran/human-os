@@ -346,6 +346,13 @@ ThemeData buildHumanOsTheme(
         iconSize: buttonIcon,
       ),
     ),
+    // An icon button takes its size from the ambient icon theme when its
+    // own theme gives none (Material 3), so the grown default above would
+    // grow every icon button outside the top bar. Keep them at Material's
+    // 24 (U050 review).
+    iconButtonTheme: grows
+        ? IconButtonThemeData(style: IconButton.styleFrom(iconSize: 24))
+        : null,
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: surface,
       indicatorColor: navIndicator,

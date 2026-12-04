@@ -95,10 +95,22 @@ void main() {
           for (final u in k.units) {
             expectCodeShown(p, u, person: scale, from: at);
           }
-          // The "·" stays with a code drawn whole.
+          // The "·" stays with the code, unless the two together are wider
+          // than the line at the floor (U050 review: then they break at the
+          // space between them, never inside a code that fits).
           final shown = p.text.toPlainText();
-          if (!shown.contains('\u200B')) {
-            expect(shown, contains('${k.code}\u00A0·'));
+          final i = shown.indexOf('${k.code} ·');
+          // (When the code itself breaks, expectCodeShown checked it.)
+          if (!shown.contains('${k.code}\u00A0·') && i >= 0) {
+            final width = p
+                .getBoxesForSelection(
+                  TextSelection(
+                    baseOffset: i,
+                    extentOffset: i + k.code.length + 2,
+                  ),
+                )
+                .fold(0.0, (w, b) => w + b.right - b.left);
+            expect(width, greaterThan(p.size.width - 1), reason: shown);
           }
         }
         expect(tester.takeException(), isNull);

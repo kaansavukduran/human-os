@@ -98,7 +98,15 @@ const double codeFloor = 0.8;
   if (measure.widest(codes, scaler) <= maxWidth) {
     return (scaler: scaler, text: text);
   }
-  return (scaler: scaler, text: breakableCodes(text));
+  // Only a code that does not fit whole gets break points: one that fits
+  // (a value such as 72.4, a date) stays whole on its line (U050 review).
+  return (
+    scaler: scaler,
+    text: breakableCodes(
+      text,
+      only: (w) => measure.widest([w], scaler) > maxWidth,
+    ),
+  );
 }
 
 /// Whether [word] is a code rather than a word of prose (U050): once the
@@ -120,10 +128,32 @@ bool isCodeWord(String word) {
 /// =`), at its no-break spaces, and between letters and the digits after
 /// them (`rs` | `12345`). The word joiners that held a code together are
 /// removed. Prose words are left as they are (U050).
-String breakableCodes(String text) => text.replaceAllMapped(
-  RegExp('[^ \t\n\r\u200B]+'),
-  (m) => isCodeWord(m[0]!) ? _breakable(m[0]!) : m[0]!,
-);
+///
+/// With [only], just the codes it accepts get break points: they break
+/// first at their no-break spaces (which become spaces) and after a `,`
+/// or `;`, and only a part between those that [only] also accepts breaks
+/// inside. Every other code, or part, that fits a line is held whole on
+/// one (U050 review: "Code: body.weight" broke inside the code, and the
+/// example's "mg/dL" at its slash).
+String breakableCodes(String text, {bool Function(String part)? only}) =>
+    text.replaceAllMapped(RegExp('[^ \t\n\r\u200B]+'), (m) {
+      final word = m[0]!;
+      if (!isCodeWord(word)) return word;
+      if (only == null) return _breakable(word);
+      if (!only(word)) return _joined(word);
+      return [
+        for (final segment in word.split('\u00A0'))
+          [
+            for (final part in RegExp('[^,;]+[,;]*|[,;]+').allMatches(segment))
+              only(part[0]!) ? _breakable(part[0]!) : _joined(part[0]!),
+          ].join('\u200B'),
+      ].join(' ');
+    });
+
+/// [part] held together: a word joiner after each `-` and `/`, where a
+/// line may otherwise break inside a word (U050 review: "mg/" | "dL").
+String _joined(String part) =>
+    part.replaceAllMapped(RegExp('[-/](?!\u2060)'), (m) => '${m[0]}\u2060');
 
 final _letter = RegExp(r'\p{L}', unicode: true);
 final _digit = RegExp('[0-9]');
@@ -248,6 +278,9 @@ class WholeWordText extends StatelessWidget {
             );
       return Text(
         text,
+        // A screen reader reads the code as given, without the break
+        // points (U050 review).
+        semanticsLabel: text == data ? null : data,
         style: this.style,
         textScaler: scaler,
         textAlign: textAlign,

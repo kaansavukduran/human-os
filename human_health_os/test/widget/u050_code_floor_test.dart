@@ -97,6 +97,18 @@ int expectCodeShown(
         lessThanOrEqualTo(person * codeFloor + 0.001),
         reason: '"$code" breaks only once it is at the floor',
       );
+      // U050 review: and only when the code itself is wider than the line
+      // there; one that fits stays whole.
+      final whole = p
+          .getBoxesForSelection(
+            TextSelection(baseOffset: start, extentOffset: end),
+          )
+          .fold(0.0, (w, box) => w + box.right - box.left);
+      expect(
+        whole,
+        greaterThan(p.size.width - 1),
+        reason: '"$code" fits whole on a line but is broken',
+      );
       if (!point(i - 1)) {
         // Inside a part: only when that part is wider than the line.
         var a = i - 1, b = i;

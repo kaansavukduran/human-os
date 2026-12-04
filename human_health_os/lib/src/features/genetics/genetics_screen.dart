@@ -1010,6 +1010,19 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
             style: text.bodyMedium?.copyWith(color: scheme.error),
           ),
         ),
+        // An earlier complete result stays (D-058); said here, so its counts
+        // below are not read as the refused file's (Q013).
+        if (result != null) ...[
+          const SizedBox(height: 4),
+          Semantics(
+            liveRegion: true,
+            child: WholeWordText(
+              s.clinvarEarlierKept,
+              key: const ValueKey('clinvar-earlier-kept'),
+              style: text.bodyMedium,
+            ),
+          ),
+        ],
       ],
       if (result != null) ...[
         const SizedBox(height: 12),

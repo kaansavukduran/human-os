@@ -2131,6 +2131,13 @@ class S {
     ),
     _ => _t('The file could not be read.', 'Dosya okunamadı.'),
   };
+
+  /// Q013: under a refusal, when the result of an earlier complete file is
+  /// still shown below it.
+  String get clinvarEarlierKept => _t(
+    'The results below are from the ClinVar file you loaded before.',
+    'Aşağıdaki sonuçlar daha önce yüklediğin ClinVar dosyasından.',
+  );
   String clinvarCounts(int lines, int found) => _t(
     '$lines lines read; $found ClinVar entries match variants in your DNA file.',
     '$lines satır okundu; $found ClinVar kaydı DNA dosyandaki varyantlarla eşleşiyor.',

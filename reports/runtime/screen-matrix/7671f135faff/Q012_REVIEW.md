@@ -41,7 +41,7 @@ Script counts and by-eye counts are kept apart.
 |---|---|---|---|
 | Script, whole matrix (`matrix.md`, 7671f13) | 574 | 574 | 0 |
 | of which q012 | 12 | 12 | 0 |
-| By eye (only the cells looked at, below) | 36 | 35 | 1 (finding 2) |
+| By eye (only the cells looked at, below; 36 screenshots of 35 cells) | 35 | 34 | 1 (finding 2) |
 | Script, affected cells re-run on the fix (`../d8028f9bd576/`) | 60 | 60 | 0 |
 | By eye, re-run | 2 | 2 | 0 |
 
@@ -90,7 +90,7 @@ What the new cells measured:
 
 ## By eye
 
-Against the standard: anti-slop, accessible, responsive, understandable with zero prior knowledge, complete Turkish, no judging colours, never diagnoses. 36 screenshots were looked at, at least one from every group:
+Against the standard: anti-slop, accessible, responsive, understandable with zero prior knowledge, complete Turkish, no judging colours, never diagnoses. 36 screenshots of 35 cells were looked at, at least one from every group family in the table (not from each of the 96 groups):
 
 | Group | Cells looked at |
 |---|---|
@@ -108,7 +108,7 @@ Against the standard: anti-slop, accessible, responsive, understandable with zer
 | q011 | 2× TR preview, tablet TR summary, Axolotl TR Timeline record, desktop EN guide |
 | q012 | the note at 320 1× EN and TR, 2× EN and TR, desktop EN and TR; desktop TR with ClinVar loaded; 2× TR right after the second file (the tool's `_after-load` shot) |
 
-The other 538 cells keep the script's verdict only.
+The other 539 cells keep the script's verdict only.
 
 PASS:
 
@@ -142,11 +142,11 @@ Finding 2 (d8028f9) touches one Settings string. Re-run in `reports/runtime/scre
 - **ClinVar on the native apps** (where finding 1 bit hardest), its .gz path in a browser (the web build cannot unpack .gz and says so), a real 400 MB summary, "Load ClinVar again" after the second file, Clear after ClinVar, the label and "only listed" filters tapped, the dbSNP, pack and UniProt loads.
 - **Other paths**: the rest of the import page's paths, Derived with other inputs, backups and export beyond the restore chooser's cancel.
 - **Platforms**: real devices, Firefox, Safari, the native desktop apps and screen readers (TalkBack, VoiceOver, NVDA) are not available in this container. The note is a live region, but no screen reader heard it; labels were read from the DOM.
-- **By eye**: the 538 cells not looked at keep only the script's verdict.
+- **By eye**: the 539 cells not looked at keep only the script's verdict.
 
 ## Screenshots
 
-36 are kept here (the cells looked at by eye), plus 2 in `../d8028f9bd576/` (the tablet Settings shots after finding 2's fix; 38 in all). The other 58 re-run shots were deleted. The other 538 here were emptied after their cells and then deleted for disk space. Their checks remain in `matrix.json`, whose `screenshot` field still names the deleted files.
+36 are kept here (the 35 cells looked at by eye, one of them also with its `_after-load` shot), plus 2 in `../d8028f9bd576/` (the tablet Settings shots after finding 2's fix; 38 in all). The other 58 re-run shots were deleted. The screenshots of the other 539 cells here were emptied after their cells and then deleted for disk space. Their checks remain in `matrix.json`, whose `screenshot` field still names the deleted files.
 
 ## Checks on the fixes
 

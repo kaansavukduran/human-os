@@ -3,48 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "Q013",
-    "contract": "v0.32",
-    "run_id": "Q013@v0.32",
-    "slice": "Targeted Chromium screen matrix after U049 and I002: the measurement import page with seconds, ISO 8601 with a zone that differs, a skipped fraction and a garbled long line (preview rows whole, text size kept), and Genetics with a cut-off ClinVar file (the reason whole, no partial counts), across EN/TR, 320 1x/2x, desktop and palettes; by-eye sample; fix what it finds with EN/TR tests; I002 L-2 wording for 24:00",
-    "goal": "Targeted Chromium screen matrix after U049 and I002: the measurement import page with seconds, ISO 8601 with a zone that differs, a skipped fraction and a garbled long line (preview rows whole, text size kept), and Genetics with a cut-off ClinVar file (the reason whole, no partial counts), across EN/TR, 320 1x/2x, desktop and palettes; by-eye sample; fix what it finds with EN/TR tests; I002 L-2 wording for 24:00",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "f8c84c9",
-    "app_revision": null,
-    "started_at": "2026-12-04T11:18:50Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os",
-      "tools",
-      "reports"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation f60f8da 5b7e389 f5d6d28 2c047eb 5a8737b 97eef6c"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "I002"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -55,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "I002@v0.32 (2026-12-04, source revision e5518085a26d)",
+  "last_completed_forge": "Q013@v0.32 (2026-12-04, source revision be238c908241)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -68,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-1860",
+      "evidence_id": "EV-TEST-F007-1874",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-1861",
+      "evidence_id": "EV-TEST-F007-1875",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-1862",
+      "evidence_id": "EV-TEST-F007-1876",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (1926 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-1863",
+      "gate": "flutter test, TZ=UTC (1951 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-1877",
       "criterion": "AC-1..AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-1864",
+      "evidence_id": "EV-TEST-F007-1878",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1865",
+      "evidence_id": "EV-BUILD-F007-1879",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-1866",
+      "evidence_id": "EV-RUNTIME-F007-1880",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-1873",
+      "evidence_id": "EV-RUNTIME-F007-1887",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-1867",
+      "evidence_id": "EV-TEST-F007-1881",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1868",
+      "evidence_id": "EV-BUILD-F007-1882",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (1927 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-1869",
+      "gate": "flutter test with TZ=America/New_York (1952 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-1883",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-1870",
+      "evidence_id": "EV-TEST-F007-1884",
       "criterion": "AC-1..AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-1871",
+      "evidence_id": "EV-TEST-F007-1885",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-1872",
+      "evidence_id": "EV-TEST-F007-1886",
       "criterion": "AC-4",
-      "source_revision": "e5518085a26d4727ff502cf57b774549aa090edd",
+      "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
       "result": "PASS"
     }
   ],
@@ -194,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "Q013",
+    "forge_id": "U050",
     "contract": "v0.32",
-    "run_id": "Q013@v0.32",
-    "slice": "Targeted Chromium screen matrix after U049 and I002: the measurement import page with seconds, ISO 8601 with a zone that differs, a skipped fraction and a garbled long line (preview rows whole, text size kept), and Genetics with a cut-off ClinVar file (the reason whole, no partial counts), across EN/TR, 320 1x/2x, desktop and palettes; by-eye sample; fix what it finds with EN/TR tests; I002 L-2 wording for 24:00",
-    "why": "U049 and I002 changed the Genetics refusal and the import preview rows; only widget tests cover them on screen.",
+    "run_id": "U050@v0.32",
+    "slice": "Accessibility follow-ups: icons beside text grow with the text scale at 2x (Q011 FU-3), long codes and file names in wide fonts keep a readable minimum size instead of shrinking (Q011 FU-1), a real CRC error in a ClinVar .gz named unreadable rather than incomplete (U049 R-3); EN/TR tests at 1x and 2x in every font",
+    "why": "Q011 left FU-1 and FU-3 open (AIONIA accessibility); U049 review R-3 names a damaged file as cut off.",
     "depends_on": [
-      "I002"
+      "Q013"
     ]
   },
-  "updated_at": "2026-12-04T09:42:08Z",
+  "updated_at": "2026-12-04T11:50:05Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -23690,6 +23651,161 @@
         "U049"
       ],
       "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. Time parsing confirmed on about 37 probe strings across several zones: local, Z, z, ±HH:MM, a space before the zone and lowercase t give the right instant; DST gaps and overlaps refused for local times and resolved by an offset; offsets outside −12:00…+14:00 or off 15-minute steps skipped and named; :60 skipped; .000 reads as the whole second, other fractions skipped; the future check includes seconds and offsets; the preview offset is the one at that moment. The dev web batch is all or nothing; vault, desktop and non-development web unchanged. Fixed before the gates (946d10c): a garbled preview row shrank to about 0.18x (M-1, now whole only for runs up to 40 characters), the zone note claimed where the device was (W-1), batch tests that a line-by-line sink fails (T-1). Open: instants cut to the minute lose seconds of historical offsets (L-1), 24:00 named not on the calendar (L-2), -00:00 read as UTC (L-3, instant right).",
+      "out_of_scope": []
+    },
+    "Q013@v0.32": {
+      "forge_id": "Q013",
+      "contract": "v0.32",
+      "run_id": "Q013@v0.32",
+      "slice": "Targeted Chromium screen matrix after U049 and I002: the measurement import page with seconds, ISO 8601 with a zone that differs, a skipped fraction and a garbled long line (preview rows whole, text size kept), and Genetics with a cut-off ClinVar file (the reason whole, no partial counts), across EN/TR, 320 1x/2x, desktop and palettes; by-eye sample; fix what it finds with EN/TR tests; I002 L-2 wording for 24:00",
+      "goal": "Targeted Chromium screen matrix after U049 and I002: the measurement import page with seconds, ISO 8601 with a zone that differs, a skipped fraction and a garbled long line (preview rows whole, text size kept), and Genetics with a cut-off ClinVar file (the reason whole, no partial counts), across EN/TR, 320 1x/2x, desktop and palettes; by-eye sample; fix what it finds with EN/TR tests; I002 L-2 wording for 24:00",
+      "status": "DONE",
+      "baseline_commit": "f8c84c9",
+      "app_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+      "started_at": "2026-12-04T11:18:50Z",
+      "finished_at": "2026-12-04T11:50:05Z",
+      "scope": [
+        "human_health_os",
+        "tools",
+        "reports"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation f60f8da 5b7e389 f5d6d28 2c047eb 5a8737b 97eef6c",
+        "GATES: 14 receipts on clean tree be238c9, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-1886",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-1874",
+        "EV-TEST-F007-1875",
+        "EV-TEST-F007-1876",
+        "EV-TEST-F007-1877",
+        "EV-TEST-F007-1878",
+        "EV-BUILD-F007-1879",
+        "EV-RUNTIME-F007-1880",
+        "EV-RUNTIME-F007-1887",
+        "EV-TEST-F007-1881",
+        "EV-BUILD-F007-1882",
+        "EV-RUNTIME-F007-1883",
+        "EV-TEST-F007-1884",
+        "EV-TEST-F007-1885",
+        "EV-TEST-F007-1886"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-1874",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-1875",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-1876",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (1951 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-1877",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-1878",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1879",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-1880",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-1887",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-1881",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1882",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1952 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-1883",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-1884",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-1885",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-1886",
+          "criterion": "AC-4",
+          "source_revision": "be238c9082417fc1a76176081639aabafdce19d5",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "Q013_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "I002"
+      ],
+      "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. Both app fixes correct and their tests fail on the old code; the earlier-result line shows exactly when a refusal sits over an earlier result, whole at 2x in every font; labelling is better than hiding (hiding would read as no ClinVar entries, against missing is not zero); the matrix tool loosens no check, allow-list additions are exactly the three new Genetics cell IDs, synthetic files made at run time; every report count matches matrix.json. Fixed before the gates (5a8737b): the 24:00 hint could point to a time that is itself skipped (invalid zone, future, a skipped midnight, year 10000), now the next-day line goes through the same rules and its own reason shows; seven EN/TR tests for the earlier-result line (success after refusal, new DNA file, Clear, language change, every font at 2x). Open (Info): the 1x garbled-row floor of 0.85 would pass a 10 percent shrink (the 2x check is strict); the web cut .gz cell shows the web build refusal of every .gz.",
       "out_of_scope": []
     }
   },

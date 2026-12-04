@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-04 · I002@v0.32 closed (import reads seconds and ISO 8601 times as the exact instant, D-059; development web writes a batch once); 14 gates PASS (EV-*-F007-1860…1873). U049, Q012, U048, P001, U047, Q011, I001, S002 and S001 closed before it.
+- CONFIRMED · 2026-12-04 · Q013@v0.32 closed (targeted screen matrix 124 cells PASS; earlier ClinVar results labelled under a refusal; 24:00 has its own reason); 14 gates PASS (EV-*-F007-1874…1887). I002, U049, Q012, U048, P001, U047, Q011, I001, S002 and S001 closed before it.
 
 ## Next step
-- PLANNED · Q013@v0.32: targeted screen matrix for the import page (I002) and the Genetics cut-file refusal (U049).
+- PLANNED · U050@v0.32: icons grow with text at 2x, long codes keep a readable size in wide fonts, a damaged ClinVar .gz named unreadable.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

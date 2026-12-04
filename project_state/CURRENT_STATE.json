@@ -3,9 +3,49 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "I002",
+    "contract": "v0.32",
+    "run_id": "I002@v0.32",
+    "slice": "Measurement import follow-ups from I001: times with seconds (HH:MM:SS) and ISO 8601 times (T separator, Z or a UTC offset, kept as the exact instant, never shifted silently) read and shown on the preview; the development web store writes a whole batch once instead of once per line; EN/TR guide and reasons updated; tests for each",
+    "goal": "Measurement import follow-ups from I001: times with seconds (HH:MM:SS) and ISO 8601 times (T separator, Z or a UTC offset, kept as the exact instant, never shifted silently) read and shown on the preview; the development web store writes a whole batch once instead of once per line; EN/TR guide and reasons updated; tests for each",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "967dcd6",
+    "app_revision": null,
+    "started_at": "2026-12-04T09:13:09Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "reports",
+      "LORE",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation f03bf1e 946d10c a0c495f"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U049"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U048",
+    "contract": "v0.32",
+    "run_id": "U048@v0.32",
+    "slice": "Robustness follow-ups after P001: if closing pages during the app lock throws, nothing of the record pages stays above the gate (P-8a); if detaching the preference store throws, the next unlock still adopts the new vault preferences (P-8b, tested with a real file store); ClinVar results loaded for an earlier genome file are cleared or re-matched when a new file is loaded (P-3); a test that catches a per-build map back in the dbSNP section (P-6); each with tests that fail on the old code",
+    "goal": "Robustness follow-ups after P001: if closing pages during the app lock throws, nothing of the record pages stays above the gate (P-8a); if detaching the preference store throws, the next unlock still adopts the new vault preferences (P-8b, tested with a real file store); ClinVar results loaded for an earlier genome file are cleared or re-matched when a new file is loaded (P-3); a test that catches a per-build map back in the dbSNP section (P-6); each with tests that fail on the old code",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "fe4b3af",
+    "app_revision": null,
+    "started_at": "2026-12-04T01:13:57Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os/lib/src/app",
+      "human_health_os/lib/src/features/genetics",
+      "human_health_os/lib/src/l10n"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation b439bcb 4e73019 6f8b38d f957fd7 5daca71 88127fa"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "P001"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

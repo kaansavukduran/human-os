@@ -6,6 +6,7 @@ import '../../l10n/strings.dart';
 import '../../app/appearance_scope.dart';
 import '../../domain/settings/appearance.dart';
 import '../../presentation/theme/spacing.dart';
+import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/tool_row.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 
@@ -81,7 +82,7 @@ class _GlossaryScreenState extends State<GlossaryScreen> {
                 key: const ValueKey('glossary-search'),
                 decoration: InputDecoration(
                   labelText: labelText,
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const TextIcon(Icons.search, size: 24),
                 ),
                 onChanged: (v) => setState(() => _q = v),
               ),

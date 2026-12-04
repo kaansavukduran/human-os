@@ -15,8 +15,8 @@ import 'package:human_health_os/src/l10n/strings.dart';
 import 'f005s2_web_restore_test.dart' show FakePicker;
 import 'i001_import_screen_test.dart'
     show anyContains, boot, choose, host, small, sweep, tap;
-import 'q011_import_whole_words_test.dart'
-    show linesOf, paragraph, reveal, screenScroll;
+import 'q011_import_whole_words_test.dart' show paragraph, reveal, screenScroll;
+import 'u050_code_floor_test.dart' show expectCodeShown;
 
 const file =
     'date,kind,value,unit\n'
@@ -53,22 +53,24 @@ void main() {
         final guide = await sweep(tester);
         expect(anyContains(guide, s.fileImportDateRule), isTrue);
         expect(anyContains(guide, s.fileImportIsoRule), isTrue);
-        // The ISO example is one word, never broken inside.
+        // The ISO example is one word, never broken inside, or (U050) at
+        // 0.8 of the person's size and broken only at its punctuation.
+        String plain(String t) => t.replaceAll(RegExp('[\\u200B\\u2060]'), '');
         final iso = find.byWidgetPredicate(
-          (w) => w is RichText && w.text.toPlainText() == s.fileImportIsoRule,
+          (w) =>
+              w is RichText &&
+              plain(w.text.toPlainText()) == plain(s.fileImportIsoRule),
         );
         await reveal(tester, iso);
         final example = '${unbrokenId('2026-11-30')}T07:45:30';
-        expect(
-          linesOf(
-            paragraph(
-              tester,
-              find.byKey(const ValueKey('screen-import')),
-              (t) => t == s.fileImportIsoRule,
-            ),
-            example,
+        expectCodeShown(
+          paragraph(
+            tester,
+            find.byKey(const ValueKey('screen-import')),
+            (t) => plain(t) == plain(s.fileImportIsoRule),
           ),
-          1,
+          example,
+          person: scale,
         );
 
         tester.state<ScrollableState>(screenScroll()).position.jumpTo(0);
@@ -128,13 +130,15 @@ void main() {
         // The line with local seconds names no zone.
         await reveal(tester, find.byKey(const ValueKey('import-row-2')));
         expect(find.byKey(const ValueKey('import-zone-2')), findsNothing);
-        // The ISO time of line 3 is one word on its line.
+        // The ISO time of line 3 is one word on its line (or, U050, at its
+        // floor and broken only at its punctuation).
         final row3 = find.byKey(const ValueKey('import-row-3'));
         await reveal(tester, row3);
         final isoTime = '${unbrokenId('2025-11-30')}T21:15:09+03:00';
-        expect(
-          linesOf(paragraph(tester, row3, (t) => t.contains(isoTime)), isoTime),
-          1,
+        expectCodeShown(
+          paragraph(tester, row3, (t) => plain(t).contains(plain(isoTime))),
+          isoTime,
+          person: scale,
         );
 
         tester.state<ScrollableState>(screenScroll()).position.jumpTo(0);

@@ -16,6 +16,7 @@ import '../../domain/records/health_record.dart';
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_words.dart';
 import '../../presentation/widgets/wrapping_title_bar.dart';
 import '../today/backup_file_picker.dart';
@@ -325,6 +326,9 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
             s.lang == AppLang.tr ? ';' : ',',
           ),
           style: t.bodyMedium?.copyWith(height: 1.6),
+          // Never below 0.8 of the person's size; a part wider than the
+          // box breaks after its punctuation instead (U050).
+          codes: true,
         ),
       ),
       const SizedBox(height: Space.s),
@@ -469,7 +473,9 @@ class _WhatText extends StatelessWidget {
         .replaceAll('⁠', '')
         .split(RegExp('[ \t\n\r​]+'))
         .fold(0, (most, w) => w.length > most ? w.length : most);
-    return longest <= _longestWhole ? WholeWordText(text) : Text(text);
+    return longest <= _longestWhole
+        ? WholeWordText(text, codes: true)
+        : Text(text);
   }
 }
 
@@ -488,7 +494,7 @@ class _Bullet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const ExcludeSemantics(child: Text('•  ')),
-        Expanded(child: whole ? WholeWordText(text) : Text(text)),
+        Expanded(child: whole ? WholeWordText(text, codes: true) : Text(text)),
       ],
     ),
   );
@@ -516,7 +522,10 @@ class _KindLine extends StatelessWidget {
             Text(s.recordKind(kind), style: t.titleSmall),
             // A code is never broken inside (Q011): drawn just small
             // enough when it is wider than the line.
-            WholeWordText(s.fileImportKindDetails(kind.code, kind.units)),
+            WholeWordText(
+              s.fileImportKindDetails(kind.code, kind.units),
+              codes: true,
+            ),
             Text(
               s.fileImportKindOtherName(other.recordKind(kind)),
               style: t.bodySmall,
@@ -582,7 +591,7 @@ class _RowTile extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
+                TextIcon(
                   row.willBeAdded
                       ? Icons.add_circle_outline
                       : Icons.remove_circle_outline,

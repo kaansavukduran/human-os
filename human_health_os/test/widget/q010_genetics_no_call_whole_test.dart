@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'g001_genetics_test.dart'
     show FakePicker, open, settle, tap, variantsFile;
+import 'u050_code_floor_test.dart' show expectCodeShown;
 
 void main() {
   for (final (locale, noCall) in [
@@ -77,7 +78,7 @@ void main() {
   }
 
   // Q010 review: the rsID shares the row with the call; a long (12
-  // character) invented rsID is one word too and is never broken inside.
+  // character) invented rsID is one word too: whole, or at its U050 floor.
   for (final locale in const [Locale('en'), Locale('tr')]) {
     testWidgets('${locale.languageCode}, 320x640, 2.0x text: a long rsID '
         'beside a no call stays on one line', (tester) async {
@@ -119,18 +120,19 @@ void main() {
             .first,
       );
       await tester.pumpAndSettle();
+      // Whole, or (U050) at 0.8 of the person's size and broken only
+      // between "rs" and its digits (or inside the digits when they alone
+      // are wider than the line).
       final p = tester.renderObject<RenderParagraph>(
         find.descendant(
           of: row,
           matching: find.byWidgetPredicate(
-            (w) => w is RichText && w.text.toPlainText() == id,
+            (w) =>
+                w is RichText && w.text.toPlainText().replaceAll('​', '') == id,
           ),
         ),
       );
-      final boxes = p.getBoxesForSelection(
-        const TextSelection(baseOffset: 0, extentOffset: id.length),
-      );
-      expect({for (final b in boxes) b.top.round()}.length, 1);
+      expectCodeShown(p, id, person: 2.0);
       expect(tester.takeException(), isNull);
     });
   }

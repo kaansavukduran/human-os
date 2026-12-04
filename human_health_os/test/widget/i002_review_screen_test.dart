@@ -10,7 +10,8 @@ import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'f005s2_web_restore_test.dart' show FakePicker;
 import 'i001_import_screen_test.dart' show boot, choose, host, small, tap;
-import 'q011_import_whole_words_test.dart' show linesOf, paragraph, reveal;
+import 'q011_import_whole_words_test.dart' show paragraph, reveal;
+import 'u050_code_floor_test.dart' show expectCodeShown;
 
 final garble = 'x' * 100;
 
@@ -52,13 +53,16 @@ void main() {
         await tap(tester, 'open-import');
         await choose(tester);
 
-        // The ISO time is still one word on its line.
+        // The ISO time is still one word on its line, or (U050) drawn at
+        // 0.8 of the person's size and broken only at its punctuation.
         final row2 = find.byKey(const ValueKey('import-row-2'));
         await reveal(tester, row2);
         final isoTime = '${unbrokenId('2025-11-30')}T21:15:09+03:00';
-        expect(
-          linesOf(paragraph(tester, row2, (t) => t.contains(isoTime)), isoTime),
-          1,
+        String plain(String t) => t.replaceAll(RegExp('[\\u200B\\u2060]'), '');
+        expectCodeShown(
+          paragraph(tester, row2, (t) => plain(t).contains(plain(isoTime))),
+          isoTime,
+          person: scale,
         );
 
         final row3 = find.byKey(const ValueKey('import-row-3'));

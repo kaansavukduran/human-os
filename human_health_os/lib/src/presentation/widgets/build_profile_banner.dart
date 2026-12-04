@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/app_config.dart';
 import '../../l10n/strings.dart';
+import 'text_icon.dart';
 
 /// Visible on every non-production build so test builds are never mistaken
 /// for a release (v0.27 doc 209 item 4).
@@ -87,7 +88,7 @@ class _BuildProfileBannerState extends State<BuildProfileBanner> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Row(
             children: [
-              Icon(
+              TextIcon(
                 Icons.science_outlined,
                 size: 16,
                 color: scheme.onTertiaryContainer,
@@ -96,7 +97,7 @@ class _BuildProfileBannerState extends State<BuildProfileBanner> {
               Expanded(child: line),
               if (!wholeFits) ...[
                 const SizedBox(width: 8),
-                Icon(
+                TextIcon(
                   _expanded ? Icons.expand_less : Icons.expand_more,
                   size: 16,
                   color: scheme.onTertiaryContainer,

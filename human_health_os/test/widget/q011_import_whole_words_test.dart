@@ -9,9 +9,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/application/heartbeat_service.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
+import 'package:human_health_os/src/presentation/widgets/whole_words.dart'
+    show isCodeWord;
 
 import 'f005s2_web_restore_test.dart' show FakePicker;
 import 'i001_import_screen_test.dart' show boot, choose, host, small, tap;
+import 'u050_code_floor_test.dart' show expectCodeShown;
 
 const synthetic =
     'date,kind,value,unit\n'
@@ -81,14 +84,22 @@ void main() {
         for (final k in importableKinds) {
           final line = find.byKey(ValueKey('import-kind-${k.code}'));
           await reveal(tester, line);
-          final p = paragraph(tester, line, (t) => t.contains(k.code));
-          expect(linesOf(p, k.code), 1, reason: k.code);
+          // U050: whole, or at 0.8 of the person's size and broken only at
+          // the break points the layout adds (Q011 FU-1).
+          final p = paragraph(
+            tester,
+            line,
+            (t) => t.replaceAll('\u200B', '').contains(k.code),
+          );
+          final at = expectCodeShown(p, k.code, person: scale);
           for (final u in k.units) {
-            final shown = u.replaceAll('/', '/\u2060');
-            expect(linesOf(p, shown), 1, reason: '$u (${k.code})');
+            expectCodeShown(p, u, person: scale, from: at);
           }
-          // The "·" stays with the code.
-          expect(p.text.toPlainText(), contains('${k.code}\u00A0·'));
+          // The "·" stays with a code drawn whole.
+          final shown = p.text.toPlainText();
+          if (!shown.contains('\u200B')) {
+            expect(shown, contains('${k.code}\u00A0·'));
+          }
         }
         expect(tester.takeException(), isNull);
       });
@@ -102,14 +113,22 @@ void main() {
         await tap(tester, 'open-import');
         final box = find.byKey(const ValueKey('import-example'));
         await reveal(tester, box);
-        final p = paragraph(tester, box, (t) => t.contains('07:45'));
+        final p = paragraph(
+          tester,
+          box,
+          (t) => t.replaceAll('\u200B', '').contains('07:45'),
+        );
         final text = p.text.toPlainText();
-        // Every part of every line (and each word of a two-word kind name)
-        // is drawn on one line.
+        // Every word of prose is drawn on one line; every code too, unless
+        // it is at its floor (U050) and breaks at a break point.
         var at = 0;
         for (final line in s.fileImportExample.split('\n')) {
           for (final part in line.split(sep)) {
             for (final word in unbrokenId(part).split(' ')) {
+              if (isCodeWord(word)) {
+                at = expectCodeShown(p, word, person: scale, from: at);
+                continue;
+              }
               final i = text.indexOf(word, at);
               expect(linesOf(p, word, from: at), 1, reason: '"$word"');
               at = i + word.length;

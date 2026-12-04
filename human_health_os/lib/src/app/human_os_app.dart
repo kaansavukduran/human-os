@@ -15,6 +15,7 @@ import '../l10n/strings.dart';
 import '../navigation/app_shell.dart';
 import '../presentation/theme/human_os_theme.dart';
 import '../presentation/widgets/interface_scale.dart';
+import '../presentation/widgets/text_icon.dart' show iconGrowth;
 import 'app_lock.dart';
 import 'app_services.dart';
 import 'appearance_scope.dart';
@@ -262,7 +263,7 @@ class _HumanOsAppState extends State<HumanOsApp> {
   Object? _themeKey;
   late (ThemeData, ThemeData) _themes;
 
-  (ThemeData, ThemeData) _themesFor(AppearanceSettings a) {
+  (ThemeData, ThemeData) _themesFor(AppearanceSettings a, double growth) {
     final key = (
       a.palette,
       a.accent,
@@ -271,6 +272,7 @@ class _HumanOsAppState extends State<HumanOsApp> {
       a.font,
       a.wideSpacing,
       a.reduceMotion,
+      growth,
     );
     if (key == _themeKey) return _themes;
     ThemeData build(Brightness b) => buildHumanOsTheme(
@@ -282,6 +284,7 @@ class _HumanOsAppState extends State<HumanOsApp> {
       fontFamily: fontFamilyFor(a.font),
       wideSpacing: a.wideSpacing,
       reduceMotion: a.reduceMotion,
+      iconGrowth: growth,
     );
     // A named palette has one look; both slots share it.
     final light = build(Brightness.light);
@@ -300,7 +303,15 @@ class _HumanOsAppState extends State<HumanOsApp> {
     // Every displayed time follows the chosen style (display only).
     displayDateOrder = a.dateOrder;
     displayClock = a.clock;
-    final themes = _themesFor(a);
+    // Icons beside text grow with the person's text size (the system's
+    // times the chosen size), within limits (U050); rounded, so a tiny
+    // change does not rebuild the themes.
+    final growth =
+        (iconGrowth(_Scaled(MediaQuery.textScalerOf(context), a.textFactor)) *
+                100)
+            .round() /
+        100;
+    final themes = _themesFor(a, growth);
     final lockable = _lockAvailability == AppLockAvailability.available;
     return AppearanceScope(
       controller: _appearance,

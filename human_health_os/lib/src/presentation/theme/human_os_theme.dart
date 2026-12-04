@@ -137,6 +137,7 @@ ThemeData buildHumanOsTheme(
   String? fontFamily,
   bool wideSpacing = false,
   bool reduceMotion = false,
+  double iconGrowth = 1.0,
 }) {
   // A named palette brings its own brightness and tokens (U031); the
   // accent choice applies to Standard only.
@@ -264,7 +265,14 @@ ThemeData buildHumanOsTheme(
           ? const Color(0xFF2E5F66)
           : const Color(0xFFBFE0E3));
   final radius = BorderRadius.circular(12);
-  return ThemeData(
+  // Icons beside text grow with it (U050, Q011 FU-3). [iconGrowth] is the
+  // person's text size limited to 1…2 (`text_icon.dart`): an icon without
+  // a size of its own (a ListTile's, one in a row of text) and a button's
+  // icon next to its label. Icon buttons, the top bar, the navigation and
+  // the fields' own icons keep Material's fixed sizes. At 1× nothing is set.
+  final grows = iconGrowth != 1.0;
+  final buttonIcon = grows ? 18 * iconGrowth : null;
+  final theme = ThemeData(
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {
         for (final p in TargetPlatform.values)
@@ -320,18 +328,23 @@ ThemeData buildHumanOsTheme(
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 48),
+        iconSize: buttonIcon,
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(48, 48),
+        iconSize: buttonIcon,
         side: BorderSide(color: hairline),
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        iconSize: buttonIcon,
+      ),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: surface,
@@ -364,6 +377,11 @@ ThemeData buildHumanOsTheme(
       ),
     ),
   );
+  return grows
+      ? theme.copyWith(
+          iconTheme: theme.iconTheme.copyWith(size: 24 * iconGrowth),
+        )
+      : theme;
 }
 
 /// Page transitions that honour "less motion" (the app setting) and the

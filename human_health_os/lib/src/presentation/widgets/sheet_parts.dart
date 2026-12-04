@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/strings.dart';
 import '../theme/spacing.dart';
+import 'text_icon.dart';
 import 'whole_chip.dart';
 
 /// A bottom-sheet form whose fields scroll while its buttons stay in view
@@ -255,7 +256,7 @@ class _FieldDetailsState extends State<FieldDetails> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ExcludeSemantics(
-                      child: Icon(
+                      child: TextIcon(
                         _open ? Icons.expand_less : Icons.help_outline,
                         size: 16,
                         color: scheme.primary,

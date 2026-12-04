@@ -152,8 +152,14 @@ Future<void> choose(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-bool anyContains(Set<String> texts, String part) =>
-    texts.any((t) => t.contains(part));
+/// Whether a text seen holds [part]. Break points and joiners are set
+/// aside and a no-break space reads as a space: a code drawn at its floor
+/// carries break points (U050).
+bool anyContains(Set<String> texts, String part) {
+  String plain(String t) =>
+      t.replaceAll(RegExp('[\u200B\u2060]'), '').replaceAll('\u00A0', ' ');
+  return texts.any((t) => plain(t).contains(plain(part)));
+}
 
 void main() {
   for (final (locale, lang) in [

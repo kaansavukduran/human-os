@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/strings.dart';
 import '../theme/spacing.dart';
+import 'text_icon.dart';
 
 /// "Details" / "Ayrıntılar" (U038): a quiet toggle for a record's
 /// machinery (where it came from, when it was saved, what else the report
@@ -56,7 +57,7 @@ class DetailsToggle extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ExcludeSemantics(
-                  child: Icon(
+                  child: TextIcon(
                     open ? Icons.expand_less : Icons.expand_more,
                     size: 18,
                     color: scheme.onSurfaceVariant,

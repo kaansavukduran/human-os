@@ -7,6 +7,7 @@ import '../../app/app_services.dart';
 import '../../domain/phyto/phyto_table.dart';
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
+import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
 import '../genetics/genome_file_picker.dart';
@@ -185,7 +186,7 @@ class _PhytoScreenState extends State<PhytoScreen> {
                   controller: _search,
                   decoration: InputDecoration(
                     labelText: labelText,
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const TextIcon(Icons.search, size: 24),
                   ),
                   onChanged: (v) => setState(() => _q = v),
                 ),

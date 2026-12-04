@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'text_icon.dart';
+
 enum StatusTone { ok, info, warn, muted }
 
 /// Icon + text chip: state is never encoded by colour alone.
@@ -27,7 +29,7 @@ class StatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
+          TextIcon(icon, size: 14, color: color),
           const SizedBox(width: 4),
           Flexible(
             child: Text(

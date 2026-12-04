@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import 'text_icon.dart';
 import 'whole_words.dart';
 
 /// A chip whose label is never cut and never broken inside a word (U043).
@@ -106,8 +107,6 @@ class WholeChip extends StatelessWidget {
     final padY = (6 + density.dy / 2).clamp(0.0, 14.0);
     final padX = (16 + density.dx / 2).clamp(8.0, 24.0);
     final targetPad = (48 - drawnMin) / 2;
-    // The tick grows with the text, as Material's does.
-    final tick = MediaQuery.textScalerOf(context).scale(18);
     Widget chip = Material(
       type: MaterialType.canvas,
       color: fill,
@@ -136,7 +135,7 @@ class WholeChip extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (on) ...[
-                      Icon(Icons.check, size: tick, color: ink),
+                      TextIcon(Icons.check, size: 18, color: ink),
                       const SizedBox(width: 8),
                     ],
                     // Read once, by the chip's own node.

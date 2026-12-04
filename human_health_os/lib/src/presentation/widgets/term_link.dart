@@ -6,6 +6,7 @@ import '../../domain/guide/glossary.dart';
 import '../../domain/settings/appearance.dart';
 import '../../features/guide/glossary_screen.dart';
 import '../../l10n/strings.dart';
+import 'text_icon.dart';
 
 String _pick(S s, Bilingual b) => s.lang == AppLang.tr ? b.$2 : b.$1;
 
@@ -55,7 +56,7 @@ class TermLink extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(Icons.help_outline, size: 16, color: color),
+                  TextIcon(Icons.help_outline, size: 16, color: color),
                 ],
               ),
             ),

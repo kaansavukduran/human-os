@@ -21,8 +21,9 @@ import 'gzip_incomplete.dart';
 /// between two members is itself a whole, valid gzip file and cannot be
 /// told apart from one.
 ///
-/// A file that is damaged (not gzip, or a member whose CRC fails before
-/// the file ends) throws the decoder's [FormatException], as before.
+/// A file that is damaged (not gzip, or a member whose CRC or length
+/// fails, the last member's included) throws the decoder's
+/// [FormatException], as before.
 Stream<List<int>> gunzipStream(Stream<List<int>> bytes) async* {
   final out = _Collected();
   final input = gzip.decoder.startChunkedConversion(out);
@@ -34,8 +35,12 @@ Stream<List<int>> gunzipStream(Stream<List<int>> bytes) async* {
       yield piece;
     }
   }
+  // The kept-back bytes are the file's own: a length (ISIZE) that fails
+  // there is damage, "could not be read", like a CRC or length that fails
+  // earlier (U050, U049 review R-3). Only the added member's failure says
+  // "cut".
+  if (held.isNotEmpty) input.add(held);
   try {
-    if (held.isNotEmpty) input.add(held);
     input.add(_endMember);
     input.close();
   } on FormatException {

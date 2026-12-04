@@ -18,6 +18,7 @@ import '../../presentation/theme/spacing.dart';
 import 'genome_file_picker.dart';
 import 'variant_index.dart';
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
 
@@ -680,7 +681,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
           enableIMEPersonalizedLearning: false,
           decoration: InputDecoration(
             labelText: labelText,
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const TextIcon(Icons.search, size: 24),
           ),
           onChanged: (v) => setState(() {
             _query = v;
@@ -773,7 +774,7 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
               children: [
                 // An rsID is one word of up to a dozen characters: kept
                 // whole as the call beside it (Q010 review).
-                Expanded(child: WholeWordText(v.rsid)),
+                Expanded(child: WholeWordText(v.rsid, codes: true)),
                 const SizedBox(width: 12),
                 Flexible(child: genotype),
               ],

@@ -18,6 +18,7 @@ import '../../presentation/widgets/whole_label_field.dart';
 import '../onboarding/first_run_screen.dart';
 import 'about_screen.dart';
 import 'change_passphrase_screen.dart';
+import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_words.dart';
 
@@ -838,7 +839,7 @@ class _PaletteSwatch extends StatelessWidget {
                   ),
                   if (selected) ...[
                     const SizedBox(width: 6),
-                    Icon(Icons.check, color: t.ink, size: 18),
+                    TextIcon(Icons.check, color: t.ink, size: 18),
                   ],
                 ],
               ),

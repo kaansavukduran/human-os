@@ -140,7 +140,7 @@ void main() {
       for (final font in FontChoice.values) {
         await controller.update(controller.value.copyWith(font: font));
         await tester.pumpAndSettle();
-        tester
+        final position = tester
             .state<ScrollableState>(
               find
                   .descendant(
@@ -149,8 +149,15 @@ void main() {
                   )
                   .first,
             )
-            .position
-            .jumpTo(0);
+            .position;
+        // To the top one window at a time, as a person scrolls (U050): one
+        // jump past dozens of rows laid out in the previous font makes the
+        // lazy list correct one row per layout pass and trips the
+        // viewport's debug-only cycle limit.
+        while (position.pixels > 0) {
+          position.jumpTo(position.pixels > 500 ? position.pixels - 500 : 0);
+          await tester.pump();
+        }
         await tester.pumpAndSettle();
         await reveal(tester, keptKey);
         final p = tester.renderObject<RenderParagraph>(

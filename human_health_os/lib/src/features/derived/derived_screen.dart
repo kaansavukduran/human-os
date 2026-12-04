@@ -279,7 +279,7 @@ class _TechnicalDetailsState extends State<_TechnicalDetails> {
           Semantics(
             label: id,
             excludeSemantics: true,
-            child: WholeWordText(unbrokenId(id), style: muted),
+            child: WholeWordText(unbrokenId(id), style: muted, codes: true),
           ),
         ],
       ),

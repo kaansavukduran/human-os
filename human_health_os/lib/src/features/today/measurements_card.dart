@@ -18,6 +18,7 @@ import '../../navigation/destination_switch.dart';
 import '../../navigation/destinations.dart';
 import '../measurements/measurement_format.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
+import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_chip.dart';
 
 /// Measurements typed by hand (ladder F007): a quiet grid of tiles that show
@@ -396,7 +397,7 @@ class _Tile extends StatelessWidget {
                         style: text.bodyMedium?.copyWith(color: scheme.outline),
                       ),
                     ),
-                    Icon(Icons.add, size: 20, color: scheme.primary),
+                    TextIcon(Icons.add, size: 20, color: scheme.primary),
                   ],
                 ),
                 const SizedBox(height: 6),

@@ -23,6 +23,7 @@ import 'f007_measurements_test.dart' show settle, tapKey;
 import 'u002_guide_test.dart' show reveal;
 import 'u029_derived_test.dart' show record;
 import 'u034_learn_test.dart' show openLearn, revealOnLearn;
+import 'u050_code_floor_test.dart' show expectCodeShown;
 
 const _langs = [
   (LanguageChoice.en, AppLang.en),
@@ -177,22 +178,26 @@ void main() {
               'DERIVED-WAIST_HEIGHT_RATIO-1',
               'MP-CORE-DERIVED-1',
             ]) {
+              // Whole on one line, or (U050) at 0.8 of the person's size
+              // and broken only after its punctuation.
               final f = find.descendant(
                 of: find.byKey(const ValueKey('$key-model')),
-                matching: find.text(unbrokenId(id)),
-              );
-              expect(f, findsOneWidget);
-              final p = tester.renderObject<RenderParagraph>(
-                find.descendant(of: f, matching: find.byType(RichText)),
-              );
-              final lines = p.getBoxesForSelection(
-                TextSelection(
-                  baseOffset: 0,
-                  extentOffset: unbrokenId(id).length,
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is RichText &&
+                      w.text.toPlainText().replaceAll(
+                            RegExp('[\u200B\u2060]'),
+                            '',
+                          ) ==
+                          id,
                 ),
               );
-              final tops = {for (final b in lines) b.top.round()};
-              expect(tops.length, 1, reason: '$id on one line');
+              expect(f, findsOneWidget);
+              expectCodeShown(
+                tester.renderObject<RenderParagraph>(f),
+                unbrokenId(id),
+                person: scale,
+              );
             }
             // Read as the name, then the ID without its word joiners.
             expect(find.text(s.derivedModelIdLabel('1')), findsOneWidget);

@@ -9,6 +9,7 @@ import '../domain/settings/appearance.dart';
 import '../domain/settings/date_style.dart';
 import '../features/onboarding/first_run_screen.dart';
 import '../data/local/encrypted_vault.dart';
+import '../data/local/sealed_preferences.dart' show SealedAppearanceStore;
 import '../features/vault/vault_gate_screen.dart';
 import '../l10n/strings.dart';
 import '../navigation/app_shell.dart';
@@ -71,9 +72,15 @@ class _HumanOsAppState extends State<HumanOsApp> {
       _lockedNotice = false;
     });
     final prefs = s.vaultPreferences;
+    final current = _appearance.store;
     // Only a session store is replaced: a store that already keeps choices
-    // (development desktop) stays as it is.
-    if (prefs != null && !_appearance.store.persistent) {
+    // (development desktop) stays as it is. A sealed store still attached
+    // belongs to a vault the app lock closed (its detach failed): it is
+    // replaced too, or later changes would go to the closed vault (U048,
+    // P001 review P-8b).
+    if (prefs != null &&
+        !identical(current, prefs) &&
+        (!current.persistent || current is SealedAppearanceStore)) {
       _appearance.adopt(prefs);
     }
   }
@@ -107,7 +114,9 @@ class _HumanOsAppState extends State<HumanOsApp> {
   /// The gate is shown because the app locked itself.
   bool _lockedNotice = false;
   bool _locking = false;
-  final _navigator = GlobalKey<NavigatorState>();
+
+  /// Replaced on each app lock, so the gate starts a new navigator stack.
+  var _navigator = GlobalKey<NavigatorState>();
 
   /// Snack bars are cleared on lock: an action on one ("Show on Timeline")
   /// must not act on a closed shell.
@@ -142,6 +151,10 @@ class _HumanOsAppState extends State<HumanOsApp> {
       _lockStep('gate', () {
         setState(() {
           _use(null);
+          // A new navigator: every page and sheet of the closed shell goes
+          // with the old one, even when closing them above failed, so
+          // nothing stays above the gate (U048, P001 review P-8a).
+          _navigator = GlobalKey<NavigatorState>();
           _gate = gate.withInspection(
             const VaultInspection(VaultAccess.unlock),
             pendingClose: closed.future,

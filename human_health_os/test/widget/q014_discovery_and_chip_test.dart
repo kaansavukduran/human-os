@@ -187,6 +187,65 @@ void _expectPersonSize(RenderParagraph p, double chosen) {
   }
 }
 
+/// The widest word of [p]'s text at text size [scale].
+double _widestWord(RenderParagraph p, double scale) {
+  var most = 0.0;
+  for (final w in p.text.toPlainText().split(RegExp(r'\s+'))) {
+    final painter = TextPainter(
+      text: TextSpan(text: w, style: p.text.style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.linear(scale),
+    )..layout();
+    if (painter.width > most) most = painter.width;
+    painter.dispose();
+  }
+  return most;
+}
+
+/// Independent review of Q014: a capability's name and detail are drawn at
+/// the person's [chosen] size whenever their longest word fits the whole
+/// row. Whole words alone would also pass if the chip stayed beside them
+/// at 2× and the words were drawn smaller to fit the column it leaves.
+void _expectCapabilityWordsAtPersonSize(
+  WidgetTester tester,
+  Finder section,
+  double chosen,
+) {
+  final rows = find.descendant(
+    of: section,
+    matching: find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('about-cap-'),
+    ),
+  );
+  for (final row in rows.evaluate()) {
+    final rowWidth = (row.renderObject! as RenderBox).size.width;
+    final chips = find.descendant(
+      of: find.byWidget(row.widget),
+      matching: find.byType(StatusChip),
+    );
+    final inChip = {
+      for (final e
+          in find
+              .descendant(of: chips, matching: find.byType(RichText))
+              .evaluate())
+        e.renderObject,
+    };
+    for (final p in _paragraphs(find.byWidget(row.widget))) {
+      if (inChip.contains(p)) continue;
+      if (_widestWord(p, chosen) > rowWidth) continue;
+      expect(
+        p.textScaler.scale(10) / 10,
+        closeTo(chosen, 0.001),
+        reason:
+            '"${p.text.toPlainText()}" drawn smaller than the '
+            "person's size though its words fit the row ($rowWidth)",
+      );
+    }
+  }
+}
+
 void main() {
   for (final (locale, name) in const [
     (Locale('en', 'US'), 'EN'),
@@ -254,6 +313,7 @@ void main() {
             for (final p in _paragraphs(section)) {
               expectWholeWords(p);
             }
+            _expectCapabilityWordsAtPersonSize(tester, section, scale);
             final chips = find.descendant(
               of: section,
               matching: find.byType(StatusChip),

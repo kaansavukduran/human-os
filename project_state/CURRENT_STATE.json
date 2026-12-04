@@ -3,49 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "U051",
-    "contract": "v0.32",
-    "run_id": "U051@v0.32",
-    "slice": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
-    "goal": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "bfd842b",
-    "app_revision": null,
-    "started_at": "2026-12-04T23:03:38Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os",
-      "tools",
-      "reports",
-      "docs"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 9a189b9 86f0922 aa6fedc"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "Q014"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -56,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "Q014@v0.32 (2026-12-04, source revision 4171fad96fa6)",
+  "last_completed_forge": "U051@v0.32 (2026-12-04, source revision 1f1174746bbc)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -69,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-1902",
+      "evidence_id": "EV-TEST-F007-1916",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-1903",
+      "evidence_id": "EV-TEST-F007-1917",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-1904",
+      "evidence_id": "EV-TEST-F007-1918",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (2028 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-1905",
+      "gate": "flutter test, TZ=UTC (2065 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-1919",
       "criterion": "AC-1..AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-1906",
+      "evidence_id": "EV-TEST-F007-1920",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1907",
+      "evidence_id": "EV-BUILD-F007-1921",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-1908",
+      "evidence_id": "EV-RUNTIME-F007-1922",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-1915",
+      "evidence_id": "EV-RUNTIME-F007-1929",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-1909",
+      "evidence_id": "EV-TEST-F007-1923",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1910",
+      "evidence_id": "EV-BUILD-F007-1924",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (2029 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-1911",
+      "gate": "flutter test with TZ=America/New_York (2066 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-1925",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-1912",
+      "evidence_id": "EV-TEST-F007-1926",
       "criterion": "AC-1..AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-1913",
+      "evidence_id": "EV-TEST-F007-1927",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-1914",
+      "evidence_id": "EV-TEST-F007-1928",
       "criterion": "AC-4",
-      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
       "result": "PASS"
     }
   ],
@@ -195,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "U051",
+    "forge_id": "Q015",
     "contract": "v0.32",
-    "run_id": "U051@v0.32",
-    "slice": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
-    "why": "Q014 fixed words broken inside the discovery steps and About but left the More sheet unseen at 2x, a shrunk word with no lower limit, and file names that cannot break; the tool icon edge has no upper bound.",
+    "run_id": "Q015@v0.32",
+    "slice": "Full Chromium screen matrix after U051 (word floor 0.8x with syllable breaks, tiles and icon buttons whole, file names as codes, theme font on titles, top bar half-window cap, tool icon edge cap 44 px): every group in release and debug at 320 1x/2x, desktop and the palettes; by-eye sample with attention to hyphen breaks, the More sheet at 2x, file names and titles in the chosen font; fix what it finds with EN/TR tests",
+    "why": "U051 changed how every prose word breaks and the theme font for titles; only widget tests in a 1 em test font cover it, and the 44 px tool cap has no receipt.",
     "depends_on": [
-      "Q014"
+      "U051"
     ]
   },
-  "updated_at": "2026-12-04T20:23:46Z",
+  "updated_at": "2026-12-04T23:36:12Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -24156,6 +24116,162 @@
         "U050"
       ],
       "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. No High or Medium defect; new tests fail on the old lib (6 of 12) and pass on the new; edge cases 1x/2x, 10-200 dp, RTL, empty label and one very long word probed with no error and no pill outline on a multi-line chip. Fixed before the gates (a39ad54): the About test only checked whole words and missed a chip left beside the text with shrunk words (R-1); it now also checks that name and detail keep the person text size when their longest word fits. Left: a too-wide chip word shrinks with no lower limit (R-2, design question, no real chip that narrow); the tool icon edge has no upper bound (R-3); Info R-4 to R-7 (locale-free wrap measure, duplicated chip paddings, chip has no intrinsic size, semantics unchanged). Matrix: 604/604 PASS at 0157b4d; fixes re-run 168 PASS plus 82/82 q011 with their import steps; 33 cells by eye.",
+      "out_of_scope": []
+    },
+    "U051@v0.32": {
+      "forge_id": "U051",
+      "contract": "v0.32",
+      "run_id": "U051@v0.32",
+      "slice": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
+      "goal": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
+      "status": "DONE",
+      "baseline_commit": "bfd842b",
+      "app_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+      "started_at": "2026-12-04T23:03:38Z",
+      "finished_at": "2026-12-04T23:36:12Z",
+      "scope": [
+        "human_health_os",
+        "tools",
+        "reports",
+        "docs"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 9a189b9 86f0922 aa6fedc",
+        "GATES: 14 receipts on clean tree 1f11747, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-1928",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-1916",
+        "EV-TEST-F007-1917",
+        "EV-TEST-F007-1918",
+        "EV-TEST-F007-1919",
+        "EV-TEST-F007-1920",
+        "EV-BUILD-F007-1921",
+        "EV-RUNTIME-F007-1922",
+        "EV-RUNTIME-F007-1929",
+        "EV-TEST-F007-1923",
+        "EV-BUILD-F007-1924",
+        "EV-RUNTIME-F007-1925",
+        "EV-TEST-F007-1926",
+        "EV-TEST-F007-1927",
+        "EV-TEST-F007-1928"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-1916",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-1917",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-1918",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (2065 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-1919",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-1920",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1921",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-1922",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-1929",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-1923",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1924",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (2066 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-1925",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-1926",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-1927",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-1928",
+          "criterion": "AC-4",
+          "source_revision": "1f1174746bbc7581d48d1fd5ce41f8f88c2c31b4",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "U051_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "Q014"
+      ],
+      "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. Older tests not loosened: deliberate mutations caught (a word broken when it fits 33 failures, a 0.6x floor 42, hyphens where shrinking sufficed 10); Turkish İ I ı ş ğ ç ö ü break correctly; numbers, dates, units, copied text and screen-reader labels get no hyphens; no layout cycle, the Genetics re-check stops after 3 frames; 1x unchanged where words fit. Fixed before the gates (86f0922): a hyphen could appear inside a code (a site address drawn phyto-/chem. at the floor, a file-name part when a neighbouring word was too wide; Medium), each word now handled on its own so a code only gets its break points; the size search stops below 0.8x. Left (Low): some ugly English syllable breaks, the top bar has no minimum size, a 9,000-letter word without spaces lays out in about 1.1 s (only file names reach it and they are never hyphenated), u042 and q010 accept a broken word of at least 0.97 line width; the 44 px tool cap not run.",
       "out_of_scope": []
     }
   },

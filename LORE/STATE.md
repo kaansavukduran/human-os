@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-04 · Q014@v0.32 closed (full screen matrix after U050: 604/604 PASS; discovery steps, wrapped status chips and About rows keep words whole at 2x); 14 gates PASS (EV-*-F007-1902…1915).
+- CONFIRMED · 2026-12-04 · U051@v0.32 closed (words never below 0.8x, syllable breaks only for words wider than the line; tiles and icon buttons keep words whole; file names break as codes; titles use the chosen font); 14 gates PASS (EV-*-F007-1916…1929).
 
 ## Next step
-- PLANNED · U051@v0.32: words whole and readable everywhere at 2x (More sheet tiles, a readable floor for shrunk words, unbreakable file names, matrix tool icon edge cap).
+- PLANNED · Q015@v0.32: full Chromium screen matrix after U051 (word floor, hyphen breaks, file names, titles in the chosen font).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

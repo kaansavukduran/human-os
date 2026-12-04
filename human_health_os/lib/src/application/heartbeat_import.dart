@@ -53,12 +53,19 @@ enum ImportSkip {
   /// comma-separated file.
   decimalCommaNeedsSemicolon,
 
-  /// The date is missing or not `YYYY-MM-DD HH:MM` (a date alone is
-  /// [timeMissing]).
+  /// The date is missing or not `YYYY-MM-DD HH:MM[:SS]`, with a space or
+  /// a `T` before the time (a date alone is [timeMissing]).
   dateFormat,
 
-  /// A day or time that is not on the calendar (2026-02-30, 25:00).
+  /// A day or time that is not on the calendar (2026-02-30, 25:00, :60).
   dateImpossible,
+
+  /// The seconds have a fraction other than zeros (`07:45:30.5`). Times are
+  /// kept to the whole second, never rounded or cut (I002).
+  fractionOfSecond,
+
+  /// The offset after the time is not a real one (`+15:00`, `+03:20`).
+  offsetImpossible,
 
   /// A date without a time. A measurement is kept only with the time it was
   /// taken; no time is made up for it (master FR-92, D-057 amendment).
@@ -134,8 +141,42 @@ class ImportRow {
   /// What the line is, once read; null when it could not be told.
   RecordKind? kind;
 
-  /// The moment it was measured (UTC).
+  /// The moment it was measured (UTC), to the second when the file gave
+  /// seconds.
   DateTime? at;
+
+  /// The file wrote seconds (`HH:MM:SS`): the time is shown with them.
+  /// Without them it is shown as `HH:MM`; seconds are never added (I002).
+  bool hasSeconds = false;
+
+  /// The zone written after the time (`Z`, `+03:00`) as in the file; null
+  /// when the line names local time.
+  String? offsetText;
+
+  /// For a line with [offsetText]: the offset it names, and this device's
+  /// offset at that moment (by the preview's zone). The preview shows the
+  /// moment in this device's time and says so when the two differ.
+  Duration? writtenOffset;
+  Duration? deviceOffset;
+
+  /// [at] on this device's clock, as `YYYY-MM-DD HH:MM[:SS]` (seconds only
+  /// when the file wrote them); null until [at] is known or when the line
+  /// named no zone (then the file's text is already local time).
+  String? get localText {
+    final a = at, dev = deviceOffset;
+    if (a == null || dev == null || offsetText == null) return null;
+    final l = a.add(dev);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${l.year.toString().padLeft(4, '0')}-${two(l.month)}-'
+        '${two(l.day)} ${two(l.hour)}:${two(l.minute)}'
+        '${hasSeconds ? ':${two(l.second)}' : ''}';
+  }
+
+  /// True when the line's zone is not this device's at that moment.
+  bool get offsetDiffers =>
+      writtenOffset != null &&
+      deviceOffset != null &&
+      writtenOffset != deviceOffset;
 
   /// The unit in the spelling the app keeps.
   String? unit;
@@ -279,8 +320,14 @@ const Set<String> _headerNames = {
 
 final RegExp _lineBreak = RegExp(r'\r\n|\r|\n');
 final RegExp _digits = RegExp(r'^\d+$');
+
+/// `YYYY-MM-DD`, then optionally a space or `T`, `HH:MM`, optional `:SS`
+/// with an optional fraction, and an optional zone (`Z`, `+03:00`): the
+/// space form and ISO 8601 / RFC 3339 (I002). `T` and `Z` in either case.
 final RegExp _dateGrammar = RegExp(
-  r'^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$',
+  r'^(\d{4})-(\d{2})-(\d{2})'
+  r'(?:[ Tt](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?'
+  r' ?([Zz]|[+-]\d{2}:\d{2})?)?$',
 );
 final RegExp _bpGrammar = RegExp(r'^([^/\s]+)\s*/\s*([^/\s]+)$');
 
@@ -451,12 +498,36 @@ ImportSkip? _readRow(
   // A date alone is read so the person is told the time is missing, not
   // that the date is malformed; it is never given a time of its own.
   if (m[4] == null) return ImportSkip.timeMissing;
+  final hour = int.parse(m[4]!), minute = int.parse(m[5]!);
+  final second = m[6] == null ? 0 : int.parse(m[6]!);
+  if (hour > 23 || minute > 59 || second > 59) {
+    return ImportSkip.dateImpossible;
+  }
+  // A fraction of only zeros is that exact second; any other fraction
+  // would have to be rounded or cut, and no time is changed (I002).
+  if (m[7] case final f? when f.replaceAll('0', '').isNotEmpty) {
+    return ImportSkip.fractionOfSecond;
+  }
+  final offset = m[8]?.toUpperCase();
+  if (offset != null) {
+    row.offsetText = offset;
+    final minutes = parseUtcOffset(offset);
+    if (minutes == null) return ImportSkip.offsetImpossible;
+    row.writtenOffset = Duration(minutes: minutes);
+  }
+  row.hasSeconds = m[6] != null;
   try {
-    row.at = parseMeasuredAt(
-      '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}',
+    // The minute by the typed-entry rules (clock changes, an offset, before
+    // 1900, the future), then the seconds as written; the future is checked
+    // again with them.
+    final minuteAt = parseMeasuredAt(
+      '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}${offset ?? ''}',
       nowUtc: nowUtc,
       zone: zone,
-    );
+    )!;
+    final at = minuteAt.add(Duration(seconds: second));
+    if (isFutureTime(at, nowUtc)) return ImportSkip.future;
+    row.at = at;
   } on InputError catch (e) {
     return switch (e.code) {
       'TIME_DOES_NOT_EXIST' => ImportSkip.timeDoesNotExist,
@@ -465,6 +536,20 @@ ImportSkip? _readRow(
       'FUTURE_TIME' => ImportSkip.future,
       _ => ImportSkip.dateImpossible,
     };
+  }
+  if (row.writtenOffset != null) {
+    // The wall clock's fields, read as UTC, minus the instant: the
+    // device's offset then (a local DateTime's difference would be 0).
+    final at = row.at!;
+    final l = zone.toLocal(at);
+    row.deviceOffset = DateTime.utc(
+      l.year,
+      l.month,
+      l.day,
+      l.hour,
+      l.minute,
+      l.second,
+    ).difference(at);
   }
   final kind = row.kind;
   if (kind == null) return ImportSkip.unknownKind;

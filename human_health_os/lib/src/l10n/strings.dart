@@ -2781,13 +2781,73 @@ class S {
         'birim.',
   );
   String get fileImportDateRule => _t(
-    'Date and time: $_ymdHm (24-hour clock, the time on this device). The '
-        'time is needed: Human OS saves a measurement only with the time it '
-        'was taken, so a line with a date but no time is skipped.',
-    'Tarih ve saat: $_ymdHm (24 saat, bu cihazın saati). Saat gerekli: '
-        'Human OS bir ölçümü yalnız alındığı saatle kaydeder; tarihi olup '
-        'saati olmayan bir satır atlanır.',
+    'Date and time: $_ymdHm (24-hour clock, the time on this device). '
+        'Seconds may follow: 07:45:30; they are kept as written, and a time '
+        'without them is never given any. The time is needed: Human OS saves '
+        'a measurement only with the time it was taken, so a line with a date '
+        'but no time is skipped.',
+    'Tarih ve saat: $_ymdHm (24 saat, bu cihazın saati). Saniye de '
+        'eklenebilir: 07:45:30; saniye yazıldığı gibi kaydedilir, saniyesiz '
+        'bir saate saniye eklenmez. Saat gerekli: Human OS bir ölçümü yalnız '
+        'alındığı saatle kaydeder; tarihi olup saati olmayan bir satır atlanır.',
   );
+
+  /// I002: ISO 8601 times. Its examples are long unbroken words, so the
+  /// guide draws this bullet with WholeWordText.
+  String get fileImportIsoRule => _t(
+    'ISO 8601 also works, with a T between date and time: '
+        '${unbrokenId('2026-11-30')}T07:45:30. Without a time zone it is the '
+        'time on this device. With one, Z (UTC) or an offset such as +03:00, '
+        'the line names an exact moment: it is saved as that moment, and the '
+        'preview shows it in this device\'s time and says when the file\'s '
+        'zone is a different one. A fraction of a second (07:45:30.5) is '
+        'skipped: Human OS keeps times to the whole second and never rounds '
+        'them; .000 is read as the whole second.',
+    'ISO 8601 de olur; tarih ile saat arasında T ile: '
+        '${unbrokenId('2026-11-30')}T07:45:30. Saat dilimi yazılmamışsa bu '
+        'cihazın saatidir. Z (UTC) ya da +03:00 gibi bir saat dilimi '
+        'yazılmışsa satır kesin bir anı belirtir: o an olarak kaydedilir; '
+        'önizleme onu bu cihazın saatiyle gösterir ve dosyadaki saat dilimi '
+        'farklıysa bunu söyler. Saniyenin kesri olan bir saat (07:45:30.5) '
+        'atlanır: Human OS saatleri tam saniyeyle tutar ve asla yuvarlamaz; '
+        '.000 tam saniye olarak okunur.',
+  );
+
+  /// I002: "UTC", "UTC+03:00", "UTC−05:00" (a real minus sign).
+  String utcOffsetLabel(Duration d) {
+    if (d == Duration.zero) return 'UTC';
+    final m = d.inMinutes.abs();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return 'UTC${d.isNegative ? '\u2212' : '+'}${two(m ~/ 60)}:${two(m % 60)}';
+  }
+
+  /// I002: a line that named its zone, shown in this device's time. When
+  /// the zones differ, said plainly; the moment is never shifted.
+  String fileImportZoneNote({
+    required String local,
+    required Duration written,
+    required Duration device,
+  }) {
+    final shown = unbrokenId(local);
+    final w = utcOffsetLabel(written), d = utcOffsetLabel(device);
+    if (written == device) {
+      return _t(
+        'On this device\'s clock: $shown (the file\'s time zone, $w, is the '
+            'same as this device\'s).',
+        'Bu cihazın saatiyle: $shown (dosyadaki saat dilimi, $w, bu '
+            'cihazınkiyle aynı).',
+      );
+    }
+    return _t(
+      'The file gives this time in $w; this device was in $d then. On this '
+          'device\'s clock it is $shown. It is the same moment and is saved '
+          'as that moment.',
+      'Dosya bu saati $w saat dilimine göre veriyor; bu cihaz o tarihte $d '
+          'saat dilimindeydi. Bu cihazın saatiyle $shown. Aynı an; o an olarak '
+          'kaydedilir.',
+    );
+  }
+
   String get fileImportKindRule => _t(
     'Kind: one of the kinds listed below, by its English or Turkish name '
         'or by its code. Capital letters do not matter.',
@@ -2973,12 +3033,30 @@ class S {
             'ayrıldığında olur. 72.4 yaz ya da noktalı virgül kullan.',
       ),
       ImportSkip.dateFormat => _t(
-        'the date is missing or not written as $_ymdHm.',
-        'tarih yok ya da $_ymdHm biçiminde değil.',
+        'the date is missing or not written as $_ymdHm (seconds may '
+            'follow), or as ISO 8601 with a T between date and time.',
+        'tarih yok ya da $_ymdHm biçiminde (saniye de eklenebilir) veya '
+            'tarih ile saat arasında T olan ISO 8601 biçiminde yazılmamış.',
       ),
       ImportSkip.dateImpossible => _t(
         'this date or time is not on the calendar.',
         'bu tarih ya da saat takvimde yok.',
+      ),
+      ImportSkip.fractionOfSecond => _t(
+        'the time has a fraction of a second. Human OS keeps times to the '
+            'whole second and never rounds or cuts them, so this line is '
+            'skipped. To add it, write the time to the second, for example '
+            '07:45:30.',
+        'saatte saniyenin bir kesri var. Human OS saatleri tam saniyeyle '
+            'tutar, asla yuvarlamaz ya da kesmez; bu yüzden bu satır atlanır. '
+            'Eklemek için saati saniyesine kadar yaz, örneğin 07:45:30.',
+      ),
+      ImportSkip.offsetImpossible => _t(
+        '“$value” is not a real time zone. Time zones run from UTC\u221212:00 '
+            'to UTC+14:00, in steps of 15 minutes.',
+        '“$value” gerçek bir saat dilimi değil. Saat dilimleri '
+            'UTC\u221212:00 ile UTC+14:00 arasındadır ve 15 dakikalık '
+            'adımlarla değişir.',
       ),
       ImportSkip.timeMissing => _t(
         'the file gives no time for this measurement. Human OS saves a '

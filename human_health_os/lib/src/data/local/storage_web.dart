@@ -8,6 +8,7 @@ import '../../config/app_config.dart';
 import '../../domain/ports/health_repository.dart';
 import '../backup/data_files_web.dart';
 import 'log_repository.dart';
+import 'slot_log_sink.dart';
 import 'storage_status.dart';
 
 export 'storage_status.dart';
@@ -18,26 +19,6 @@ external BrowserStorage? get _localStorage;
 typedef _Storage = BrowserStorage;
 
 const String browserVaultKey = 'hhos.vault.v1';
-
-class _BrowserLogSink implements LogSink {
-  _BrowserLogSink(this._storage);
-
-  final _Storage _storage;
-
-  @override
-  Future<String?> read() async =>
-      _storage.getItem(browserVaultKey.toJS)?.toDart;
-
-  @override
-  Future<void> create(String text) async =>
-      _storage.setItem(browserVaultKey.toJS, '$text\n'.toJS);
-
-  @override
-  Future<void> appendLine(String line) async {
-    final current = _storage.getItem(browserVaultKey.toJS)?.toDart ?? '';
-    _storage.setItem(browserVaultKey.toJS, '$current$line\n'.toJS);
-  }
-}
 
 /// [env] and [executablePath] exist for the native adapter's signature;
 /// a browser has neither.
@@ -63,7 +44,8 @@ Future<StorageChoice> createPlatformRepository(
   }
   return StorageChoice(
     LogRepository(
-      sink: _BrowserLogSink(storage),
+      // One write per batch (I002), one per line otherwise.
+      sink: SlotLogSink(BrowserTextSlots(storage), browserVaultKey),
       durability: StorageDurability.browserStorage,
       location: 'browser storage ($browserVaultKey)',
     ),

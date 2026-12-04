@@ -190,19 +190,23 @@ DateTime? parseMeasuredAt(
   return instant;
 }
 
-int _offsetMinutes(String offset) {
+int _offsetMinutes(String offset) =>
+    parseUtcOffset(offset) ?? (throw _error('TIME_FORMAT'));
+
+/// The minutes of a UTC offset written `Z` or `+HH:MM` / `-HH:MM`, or null
+/// when it is not a real one: real offsets run from -12:00 to +14:00, in
+/// steps of 15 minutes.
+int? parseUtcOffset(String offset) {
   if (offset == 'Z') return 0;
+  if (!RegExp(r'^[+-]\d{2}:\d{2}$').hasMatch(offset)) return null;
   final sign = offset.startsWith('-') ? -1 : 1;
   final h = int.parse(offset.substring(1, 3));
   final mi = int.parse(offset.substring(4, 6));
-  // Real offsets run from -12:00 to +14:00.
-  if (sign < 0 && (h > 12 || (h == 12 && mi != 0))) {
-    throw _error('TIME_FORMAT');
-  }
+  if (sign < 0 && (h > 12 || (h == 12 && mi != 0))) return null;
   if (h > 14 ||
       (h == 14 && mi != 0) ||
       (mi != 0 && mi != 15 && mi != 30 && mi != 45)) {
-    throw _error('TIME_FORMAT');
+    return null;
   }
   return sign * (h * 60 + mi);
 }

@@ -41,8 +41,10 @@ extension type BrowserStorage(JSObject _) implements JSObject {
   external void removeItem(JSString key);
 }
 
-class _Slots implements TextSlots {
-  _Slots(this._storage);
+/// `localStorage` as [TextSlots]: the restore gate and the development
+/// vault log (`SlotLogSink`) use it.
+class BrowserTextSlots implements TextSlots {
+  BrowserTextSlots(this._storage);
 
   final BrowserStorage _storage;
 
@@ -58,7 +60,7 @@ class _Slots implements TextSlots {
 
 class BrowserDataFiles implements DataFiles {
   BrowserDataFiles(BrowserStorage storage, this.vaultKey)
-    : _slots = _Slots(storage);
+    : _slots = BrowserTextSlots(storage);
 
   final TextSlots _slots;
 

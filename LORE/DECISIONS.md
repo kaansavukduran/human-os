@@ -96,3 +96,9 @@ Karar: Yarıda kesilmiş bir ClinVar dosyası uyarıyla kısmen okunmaz, bütün
 Neden: Eksik ≠ sıfır: kesimden sonraki bir varyant "ClinVar kaydı yok" gibi görünürdü; uyarının yanında gösterilen kısmi sayı da sıfır gibi okunur. Doğru çözüm yeniden indirmektir.
 Reddedilen: Uyarıyla kısmi sonuç; yalnız dosyanın son 8 baytını (trailer) okumak (çok üyeli gzip'te yanlış); satır sonunu tek başına şart koşmak (satır sonsuz biten bütün dosyayı reddeder).
 Kısıt/Etki: Tam üye sınırında, satır sonunda veya son alanın içinde kesilmiş dosya bütün dosyadan ayırt edilemez; DNA dosyası okuyucusu sıkıştırılmış dosyayı zaten reddeder, etkilenmez.
+
+## D-059 · 2026-12-04 · KABUL
+Karar: Ölçüm dosyası (D-057'ye ek, I002) saniyeli saati (`YYYY-MM-DD HH:MM:SS`) ve ISO 8601'i (`T`, bölgesiz, `Z` ya da `+03:00`) okur. Saniye yazıldığı gibi saklanır, HH:MM'ye saniye eklenmez; bölgesiz saat cihazın saatidir; bölgeli satır kesin andır, o an saklanır, önizleme cihaz saatiyle gösterir ve bölge farklıysa açıkça söyler. Geliştirme web deposu bir partiyi tek yazmada yazar (`BatchLogSink`).
+Neden: Yaygın dışa aktarımlar atlanıyordu (inceleme F-9); bölgeli saati sessizce yerel saymak anı kaydırırdı. Web deposu her satırda bütün metni yeniden yazıyordu (F-7: O(n²), kota yarıda dolabilirdi).
+Reddedilen: Saniye kesrini yuvarlamak ya da kesmek (FR-92: uydurma/yitik kesinlik); kesri saklamak (web DateTime milisaniyede durur, hiçbir ekran göstermez); yalnız sıfırlardan oluşan kesir (`.000`) tam saniye okunur, diğerleri atlanır. `+0300`, `+03` biçimleri okunmaz.
+Kısıt/Etki: Saat değişimi, gelecek (5 dk, saniyesiyle) ve 1900 öncesi kuralları aynen geçerli; yalnız tarih hâlâ atlanır. Yeni alan/şema/göç yok. Web partisi ya hep ya hiç yazılır; şifreli kasa ve masaüstü günlüğü satır satır yazmaya devam eder; development dışı web yalnız bellek.

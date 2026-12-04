@@ -27,6 +27,14 @@ abstract interface class LogSink {
   Future<void> appendLine(String line);
 }
 
+/// A [LogSink] that appends several lines in one write: all of them land,
+/// or none (I002: the development browser store rewrites its whole text on
+/// every write, so a batch is written once).
+abstract interface class BatchLogSink {
+  /// Appends [lines], each with its newline, in one write.
+  Future<void> appendLines(List<String> lines);
+}
+
 /// A store that reports its size cheaply (bytes for a file). The encrypted
 /// sink compares it before each append, so lines another writer added (a
 /// second window of the app) are noticed before a sequence number is used.
@@ -287,6 +295,21 @@ class LogRepository implements HealthRepository {
     // One checkpoint for the batch, before its first line, decided by its
     // newest record schema (D-018).
     await _checkpointBefore(newest!);
+    if (sink case final BatchLogSink batchSink) {
+      // One write for the whole batch (I002): it lands whole or not at all.
+      final jsons = [for (final r in records) r.toJson()];
+      await batchSink.appendLines([
+        // Closes a line left open by an earlier failed write, as [_append].
+        if (_tailOpen) '',
+        for (final j in jsons) encodeOp('record.append', j),
+      ]);
+      _tailOpen = false;
+      for (final j in jsons) {
+        _s.apply('record.append', j);
+      }
+      afterRecordAppended?.call();
+      return;
+    }
     var written = 0;
     try {
       for (final r in records) {

@@ -295,6 +295,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
       _para(s.fileImportColumns),
       for (final rule in [
         s.fileImportDateRule,
+        s.fileImportIsoRule,
         s.fileImportKindRule,
         s.fileImportValueRule,
         s.fileImportUnitRule,
@@ -303,7 +304,9 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
         s.fileImportTextRule,
         s.fileImportLimitRule(maxImportRows),
       ])
-        _Bullet(rule),
+        // The ISO rule's examples are long unbroken words: never broken
+        // inside, drawn just small enough when wider than the line (I002).
+        _Bullet(rule, whole: rule == s.fileImportIsoRule),
       _heading(s.fileImportExampleTitle, t),
       Container(
         key: const ValueKey('import-example'),
@@ -447,9 +450,12 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
 }
 
 class _Bullet extends StatelessWidget {
-  const _Bullet(this.text);
+  const _Bullet(this.text, {this.whole = false});
 
   final String text;
+
+  /// Drawn with [WholeWordText]: no word is broken inside.
+  final bool whole;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -458,7 +464,7 @@ class _Bullet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const ExcludeSemantics(child: Text('•  ')),
-        Expanded(child: Text(text)),
+        Expanded(child: whole ? WholeWordText(text) : Text(text)),
       ],
     ),
   );
@@ -523,6 +529,16 @@ class _RowTile extends StatelessWidget {
             // A value and its unit stay on one line (Q011).
             importShownText('${row.value}\u00A0${row.unitText}'.trim()),
           ].where((p) => p.isNotEmpty).join(' · ');
+    // I002: a line that named its zone is shown in this device's time,
+    // and a different zone is said plainly.
+    final local = row.localText;
+    final zoneNote = local == null
+        ? null
+        : s.fileImportZoneNote(
+            local: local,
+            written: row.writtenOffset!,
+            device: row.deviceOffset!,
+          );
     final status = row.willBeAdded
         ? s.fileImportWillAdd
         : s.fileImportSkipped(_reason(s, row));
@@ -534,7 +550,10 @@ class _RowTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(s.fileImportLine(row.line), style: t.titleSmall),
-            Text(unbrokenId(what)),
+            // An ISO time is one long word: never broken inside (I002).
+            WholeWordText(unbrokenId(what)),
+            if (zoneNote != null)
+              Text(zoneNote, key: ValueKey('import-zone-${row.line}')),
             const SizedBox(height: Space.xs),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -576,7 +595,12 @@ String _reason(S s, ImportRow row) {
     row.skip!,
     kindText: importShownText(row.kindText),
     unitText: importShownText(row.unitText),
-    value: importShownText(row.value),
+    // An impossible zone is named in its reason (I002).
+    value: importShownText(
+      row.skip == ImportSkip.offsetImpossible
+          ? row.offsetText ?? row.value
+          : row.value,
+    ),
     expected: kind?.units ?? const [],
     upper: kind == null ? null : importUpperLimit(kind),
     sameAs: row.sameAsLine,

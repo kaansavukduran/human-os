@@ -210,7 +210,8 @@ class _SplitSink implements EventSink<String> {
 
 /// Reads ClinVar from decoded text (U049): split by [ClinVarLineSplitter],
 /// and a last line that was cut off (no line break and fewer fields than
-/// the header) refuses the whole file as `INCOMPLETE`. A cut exactly at a
+/// the header), or a text that ends inside its header line with no row,
+/// refuses the whole file as `INCOMPLETE`. A cut exactly at a
 /// line break, or inside the last field of a line, leaves no such trace
 /// and cannot be told apart from a whole file.
 Future<ClinVarResult> readClinVarText(
@@ -238,6 +239,8 @@ Future<ClinVarResult> readClinVar(
 }) async {
   Map<String, int>? col;
   String? last;
+  // The header was the last line read: no row followed it (U049 review).
+  var headerLast = false;
   final byKey = <String, ClinVarRecord>{};
   var read = 0;
   var capped = false;
@@ -251,6 +254,7 @@ Future<ClinVarResult> readClinVar(
     }
     if (identical(raw, clinVarLineTooLong)) {
       last = null;
+      headerLast = false;
       if (col == null && read > 5) {
         throw const ClinVarFormatError('NOT_CLINVAR');
       }
@@ -265,12 +269,14 @@ Future<ClinVarResult> readClinVar(
           throw const ClinVarFormatError('NOT_CLINVAR');
         }
         rsColumn = col['RS# (dbSNP)'];
+        headerLast = true;
       } else if (read > 5) {
         throw const ClinVarFormatError('NOT_CLINVAR');
       }
       continue;
     }
     last = line;
+    headerLast = false;
     if (line.length > maxClinVarLine) continue;
     final rsQuick = _field(line, rsColumn!).trim();
     if (rsQuick.isEmpty || rsQuick == '-1' || !wanted.contains('rs$rsQuick')) {
@@ -320,9 +326,11 @@ Future<ClinVarResult> readClinVar(
     );
   }
   if (col == null) throw const ClinVarFormatError('NOT_CLINVAR');
-  if (last != null &&
-      (endedInsideLine?.call() ?? false) &&
-      '\t'.allMatches(last).length + 1 < col.length) {
+  // A text that ended inside its header line (no row at all) was cut there
+  // too: read, it would show as "0 matches" (U049 review).
+  if ((endedInsideLine?.call() ?? false) &&
+      (headerLast ||
+          (last != null && '\t'.allMatches(last).length + 1 < col.length))) {
     throw const ClinVarFormatError('INCOMPLETE');
   }
   return ClinVarResult(

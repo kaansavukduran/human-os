@@ -179,6 +179,35 @@ void main() {
       }
     });
 
+    // Review fix: a file cut inside (or at the end of) its header line has
+    // no data row, so the field-count check had nothing to look at, and
+    // the file was read as "0 matches": missing shown as zero.
+    test('a file cut inside or right at the end of its header line (no '
+        'line break, no row) is refused as INCOMPLETE', () async {
+      final headerEnd = whole.indexOf('\n');
+      final rs = whole.indexOf('RS# (dbSNP)') + 'RS# (dbSNP)'.length;
+      for (final at in [rs, rs + 5, headerEnd]) {
+        await expectLater(
+          readClinVarText(pieces(whole.substring(0, at), 37), wanted),
+          throwsA(
+            isA<ClinVarFormatError>().having(
+              (e) => e.code,
+              'code',
+              'INCOMPLETE',
+            ),
+          ),
+          reason: 'cut at $at',
+        );
+      }
+      // The header with its line break and no row is not detectable as
+      // cut: it is read, with nothing found.
+      final r = await readClinVarText(
+        Stream.value(whole.substring(0, headerEnd + 1)),
+        wanted,
+      );
+      expect(r.records, isEmpty);
+    });
+
     test('line breaks split across chunks: \\n, \\r\\n and \\r', () async {
       final crlf = whole.replaceAll('\n', '\r\n');
       final cr = whole.replaceAll('\n', '\r');

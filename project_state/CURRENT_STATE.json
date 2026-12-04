@@ -3,49 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "P001",
-    "contract": "v0.32",
-    "run_id": "P001@v0.32",
-    "slice": "Performance and robustness after U047: Genetics builds its variant lookup maps once per loaded file, not on every rebuild (U047 review R-2: 370-650 ms per frame at 600,000 variants), measured before/after with a synthetic large genome; the app lock runs close() in try/finally even when a UI step throws (R-3); Try again shows the busy line during its wait (R-4); the Genetics list keeps announcing its size to screen readers after the CustomScrollView change; tests for each",
-    "goal": "Performance and robustness after U047: Genetics builds its variant lookup maps once per loaded file, not on every rebuild (U047 review R-2: 370-650 ms per frame at 600,000 variants), measured before/after with a synthetic large genome; the app lock runs close() in try/finally even when a UI step throws (R-3); Try again shows the busy line during its wait (R-4); the Genetics list keeps announcing its size to screen readers after the CustomScrollView change; tests for each",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "3e7ced8",
-    "app_revision": null,
-    "started_at": "2026-12-03T23:06:48Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os/lib/src/features/genetics",
-      "human_health_os/lib/src/app",
-      "human_health_os/lib/src/features/vault"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation b552b95 6088028 3baf118 037fde2 3c7870f",
-      "gate follow-up fe7d8ee: sealed-file leak checks no longer match random text (first gate run: EV-TEST-F007-1807 FAIL 1 of 1827, a 3-character search string found by chance in random vault id/base64, about 1 in 40; receipts of that run discarded)"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "U047"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -56,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "U047@v0.32 (2026-12-03, source revision 296b58169f0d)",
+  "last_completed_forge": "P001@v0.32 (2026-12-04, source revision 389fbdd30e98)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -69,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-1790",
+      "evidence_id": "EV-TEST-F007-1804",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-1791",
+      "evidence_id": "EV-TEST-F007-1805",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-1792",
+      "evidence_id": "EV-TEST-F007-1806",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (1809 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-1793",
+      "gate": "flutter test, TZ=UTC (1831 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-1807",
       "criterion": "AC-1..AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-1794",
+      "evidence_id": "EV-TEST-F007-1808",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1795",
+      "evidence_id": "EV-BUILD-F007-1809",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-1796",
+      "evidence_id": "EV-RUNTIME-F007-1810",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-1803",
+      "evidence_id": "EV-RUNTIME-F007-1817",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-1797",
+      "evidence_id": "EV-TEST-F007-1811",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1798",
+      "evidence_id": "EV-BUILD-F007-1812",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (1810 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-1799",
+      "gate": "flutter test with TZ=America/New_York (1832 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-1813",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-1800",
+      "evidence_id": "EV-TEST-F007-1814",
       "criterion": "AC-1..AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-1801",
+      "evidence_id": "EV-TEST-F007-1815",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-1802",
+      "evidence_id": "EV-TEST-F007-1816",
       "criterion": "AC-4",
-      "source_revision": "296b58169f0dade89e4cf676d27d021172f04ea4",
+      "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
       "result": "PASS"
     }
   ],
@@ -195,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "P001",
+    "forge_id": "U048",
     "contract": "v0.32",
-    "run_id": "P001@v0.32",
-    "slice": "Performance and robustness after U047: Genetics builds its variant lookup maps once per loaded file, not on every rebuild (U047 review R-2: 370-650 ms per frame at 600,000 variants), measured before/after with a synthetic large genome; the app lock runs close() in try/finally even when a UI step throws (R-3); Try again shows the busy line during its wait (R-4); the Genetics list keeps announcing its size to screen readers after the CustomScrollView change; tests for each",
-    "why": "Large real genome files are the heaviest input the app takes, and the last review found per-frame work proportional to the file.",
+    "run_id": "U048@v0.32",
+    "slice": "Robustness follow-ups after P001: if closing pages during the app lock throws, nothing of the record pages stays above the gate (P-8a); if detaching the preference store throws, the next unlock still adopts the new vault preferences (P-8b, tested with a real file store); ClinVar results loaded for an earlier genome file are cleared or re-matched when a new file is loaded (P-3); a test that catches a per-build map back in the dbSNP section (P-6); each with tests that fail on the old code",
+    "why": "P001 review left these open; P-8 touches what a person sees after locking, P-3 can hide ClinVar records for the new file.",
     "depends_on": [
-      "U047"
+      "P001"
     ]
   },
-  "updated_at": "2026-12-03T22:15:15Z",
+  "updated_at": "2026-12-04T00:06:39Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -22913,6 +22873,162 @@
         "Q011"
       ],
       "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. Vault close zeroes the key and releases the lock even when close throws; pendingClose completes once and never fails; the bounded 5 s wait disables Unlock and makes the passphrase read-only, no double unlock, no second session; unbrokenFileName is display only and joinTolerant matches only the exact name. Fixed before the gates (d9c7230, high): the committed Genetics fix laid out the whole page for one frame (about 2,040 paragraphs, 188-304 ms, layout-cycle error with 400 synthetic ClinVar cards, file line out of view); now a CustomScrollView keeps the top part built and the rest lazy, at most about 78 paragraphs per frame and no top frame. Open: lookup maps rebuilt per frame at large genomes (R-2), _lock without try/finally around UI steps (R-3), Try again without a busy line (R-4), possible loss of the item count for screen readers.",
+      "out_of_scope": []
+    },
+    "P001@v0.32": {
+      "forge_id": "P001",
+      "contract": "v0.32",
+      "run_id": "P001@v0.32",
+      "slice": "Performance and robustness after U047: Genetics builds its variant lookup maps once per loaded file, not on every rebuild (U047 review R-2: 370-650 ms per frame at 600,000 variants), measured before/after with a synthetic large genome; the app lock runs close() in try/finally even when a UI step throws (R-3); Try again shows the busy line during its wait (R-4); the Genetics list keeps announcing its size to screen readers after the CustomScrollView change; tests for each",
+      "goal": "Performance and robustness after U047: Genetics builds its variant lookup maps once per loaded file, not on every rebuild (U047 review R-2: 370-650 ms per frame at 600,000 variants), measured before/after with a synthetic large genome; the app lock runs close() in try/finally even when a UI step throws (R-3); Try again shows the busy line during its wait (R-4); the Genetics list keeps announcing its size to screen readers after the CustomScrollView change; tests for each",
+      "status": "DONE",
+      "baseline_commit": "3e7ced8",
+      "app_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+      "started_at": "2026-12-03T23:06:48Z",
+      "finished_at": "2026-12-04T00:06:39Z",
+      "scope": [
+        "human_health_os/lib/src/features/genetics",
+        "human_health_os/lib/src/app",
+        "human_health_os/lib/src/features/vault"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation b552b95 6088028 3baf118 037fde2 3c7870f",
+        "gate follow-up fe7d8ee: sealed-file leak checks no longer match random text (first gate run: EV-TEST-F007-1807 FAIL 1 of 1827, a 3-character search string found by chance in random vault id/base64, about 1 in 40; receipts of that run discarded)",
+        "GATES: 14 receipts on clean tree 389fbdd, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-1816",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-1804",
+        "EV-TEST-F007-1805",
+        "EV-TEST-F007-1806",
+        "EV-TEST-F007-1807",
+        "EV-TEST-F007-1808",
+        "EV-BUILD-F007-1809",
+        "EV-RUNTIME-F007-1810",
+        "EV-RUNTIME-F007-1817",
+        "EV-TEST-F007-1811",
+        "EV-BUILD-F007-1812",
+        "EV-RUNTIME-F007-1813",
+        "EV-TEST-F007-1814",
+        "EV-TEST-F007-1815",
+        "EV-TEST-F007-1816"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-1804",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-1805",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-1806",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (1831 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-1807",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-1808",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1809",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-1810",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-1817",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-1811",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1812",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1832 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-1813",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-1814",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-1815",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-1816",
+          "criterion": "AC-4",
+          "source_revision": "389fbdd30e982f8229a3e6e419e3de05108b4c48",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "P001_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "U047"
+      ],
+      "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. Index invalidation correct (new file, Clear, sample replace it; packs and dbSNP/ClinVar/UniProt loads do not change it), semanticChildCount equals the rows on the page with indexes 0..n-1, pendingClose completed once on every path, Continue without saving safe without the wait. Fixed before the gates (037fde2): a two-file test through the real isolate (keeping the old index or sharing the search cache across files passed every test before), Turkish İ/ı folded in the Genetics search. Gate follow-up (fe7d8ee): the first gate run failed one test (EV-TEST-F007-1807, 1 of 1827): a 3-character leak search (128) matched random vault id or base64 by chance about 1 in 40, a test defect, no plaintext written; leak checks now refuse short random-looking strings, search the plain record form and prove it on a development log; receipts of that run discarded, all 14 re-run. Open: P-8 lock steps that throw, ClinVar results kept across files (P-3), a per-build map in the dbSNP section not caught (P-6).",
       "out_of_scope": []
     }
   },

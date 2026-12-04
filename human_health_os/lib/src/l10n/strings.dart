@@ -1603,6 +1603,10 @@ class S {
     'No ClinVar entry matches the variants in your file with this filter.',
     'Bu süzgeçle, dosyandaki varyantlarla eşleşen ClinVar kaydı yok.',
   );
+  String get clinvarClearedForNewFile => _t(
+    'The ClinVar results were for the previous DNA file and have been cleared. Load the ClinVar summary file again to compare it with this file.',
+    'ClinVar sonuçları önceki DNA dosyası içindi ve temizlendi. Bu dosyayla karşılaştırmak için ClinVar özet dosyasını yeniden yükle.',
+  );
   String clinvarMore(int shown, int total) => _t(
     'Showing $shown of $total entries.',
     '$total kaydın $shown tanesi gösteriliyor.',

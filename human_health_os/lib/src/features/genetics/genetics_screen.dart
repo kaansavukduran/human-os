@@ -81,7 +81,18 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
   void _use(VariantIndex index, String name, {required bool sample}) {
     final file = index.file;
     final pack = sample ? parsePack(samplePackText) : null;
+    _revealLoadedNow();
     setState(() {
+      // ClinVar is read against one file's rsIDs and only its matches are
+      // kept, so they cannot be matched again for another file: they are
+      // dropped, and a note asks to load ClinVar again (U048, P001 review
+      // P-3). dbSNP stays: the whole summary is kept and matched against
+      // the current file on every build.
+      _clinvarCleared = _clinvarCleared || _clinvar != null;
+      _clinvar = null;
+      _clinvarRefusal = null;
+      _clinvarLabel = null;
+      _clinvarOnlyListed = false;
       _index = index;
       _name = name;
       _isSample = sample;
@@ -124,6 +135,29 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
       );
     });
+  }
+
+  /// When a file is already shown and the line naming it is out of the
+  /// window, the list moves to that line now, before the new file's frame
+  /// (U048): dropping the ClinVar cards can make the page much shorter,
+  /// and the list would otherwise be clamped to the new end and paint a
+  /// place between the old one and the line. The head is one box at the
+  /// top of the list, so the offsets read here stay right for the new
+  /// file; [_showLoaded] corrects the rest after the frame. No-duration
+  /// moves are made at once, without a frame between them.
+  void _revealLoadedNow() {
+    final c = _loadedKey.currentContext;
+    if (c == null || !c.mounted || !_outOfWindow(c)) return;
+    final b = _buttonsKey.currentContext;
+    if (b != null && b.mounted) Scrollable.ensureVisible(b);
+    Scrollable.ensureVisible(
+      c,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    );
+    Scrollable.ensureVisible(
+      c,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
   }
 
   /// True when no part of [c] is inside the list's window.
@@ -235,6 +269,10 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
   bool _clinvarReadingNow = false;
   String? _clinvarLabel;
 
+  /// ClinVar results of an earlier file were dropped when another file was
+  /// loaded (U048); a note asks to load ClinVar again.
+  bool _clinvarCleared = false;
+
   Future<void> _chooseClinVar() async {
     final index = _index;
     if (index == null) return;
@@ -265,10 +303,13 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
             if (mounted) setState(() => _clinvarProgress = n);
           },
         );
-        if (mounted) {
+        // Only for the file it was read against (U048): results computed
+        // for another file are never shown.
+        if (mounted && identical(_index, index)) {
           setState(() {
             _clinvar = result;
             _clinvarLabel = null;
+            _clinvarCleared = false;
           });
         }
       } finally {
@@ -358,6 +399,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
     _dbsnpRefusal = null;
     _clinvar = null;
     _clinvarRefusal = null;
+    _clinvarLabel = null;
+    _clinvarOnlyListed = false;
+    _clinvarCleared = false;
     _uniprotQuery = '';
     _query = '';
     _search.clear();
@@ -931,6 +975,17 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         const SizedBox(height: 8),
         const LinearProgressIndicator(key: ValueKey('clinvar-progress')),
         if (_clinvarProgress > 0) Text(s.clinvarReading(_clinvarProgress)),
+      ],
+      if (_clinvarCleared && result == null) ...[
+        const SizedBox(height: 8),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            s.clinvarClearedForNewFile,
+            key: const ValueKey('clinvar-cleared'),
+            style: text.bodyMedium,
+          ),
+        ),
       ],
       if (_clinvarRefusal != null) ...[
         const SizedBox(height: 8),

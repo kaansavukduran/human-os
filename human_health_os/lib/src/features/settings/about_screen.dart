@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
@@ -6,6 +8,7 @@ import '../../domain/records/health_record.dart';
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/status_chip.dart';
+import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_words.dart';
 
 /// Settings → About Human OS (U032): the facts about this build (version,
@@ -20,7 +23,6 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final text = Theme.of(context).textTheme;
     return Scaffold(
       // Drawn smaller rather than ellipsized when the top bar is too narrow
       // for the title at the person's text size (Q003, matching U035).
@@ -71,51 +73,27 @@ class AboutScreen extends StatelessWidget {
                 children: [
                   for (final c in services.registry.capabilities)
                     Padding(
+                      key: ValueKey('about-cap-${c.id}'),
                       padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  s.capText(c.label),
-                                  style: text.titleMedium,
-                                ),
-                                Text(
-                                  s.capText(c.detail),
-                                  style: text.bodyMedium,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // May wrap: at 320 dp with 2x text a fixed chip
-                          // overflowed the row (found by the F007 layout test).
-                          Flexible(
-                            child: StatusChip(
-                              label: switch (c.status) {
-                                CapabilityStatus.available => s.available,
-                                CapabilityStatus.notImplemented =>
-                                  s.notImplemented,
-                                CapabilityStatus.notRequired => s.notRequired,
-                                CapabilityStatus.off => s.savingOff,
-                                CapabilityStatus.unsupportedOnPlatform =>
-                                  s.unsupported,
-                              },
-                              tone: switch (c.status) {
-                                CapabilityStatus.available => StatusTone.ok,
-                                CapabilityStatus.notImplemented =>
-                                  StatusTone.muted,
-                                CapabilityStatus.notRequired => StatusTone.ok,
-                                CapabilityStatus.off => StatusTone.info,
-                                CapabilityStatus.unsupportedOnPlatform =>
-                                  StatusTone.info,
-                              },
-                            ),
-                          ),
-                        ],
+                      child: _CapabilityRow(
+                        title: s.capText(c.label),
+                        detail: s.capText(c.detail),
+                        label: switch (c.status) {
+                          CapabilityStatus.available => s.available,
+                          CapabilityStatus.notImplemented => s.notImplemented,
+                          CapabilityStatus.notRequired => s.notRequired,
+                          CapabilityStatus.off => s.savingOff,
+                          CapabilityStatus.unsupportedOnPlatform =>
+                            s.unsupported,
+                        },
+                        tone: switch (c.status) {
+                          CapabilityStatus.available => StatusTone.ok,
+                          CapabilityStatus.notImplemented => StatusTone.muted,
+                          CapabilityStatus.notRequired => StatusTone.ok,
+                          CapabilityStatus.off => StatusTone.info,
+                          CapabilityStatus.unsupportedOnPlatform =>
+                            StatusTone.info,
+                        },
                       ),
                     ),
                 ],
@@ -147,7 +125,7 @@ class _Section extends StatelessWidget {
             Semantics(
               container: true,
               header: true,
-              child: Text(
+              child: WholeWordText(
                 title,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -193,6 +171,89 @@ class _KeyValue extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A capability: its name and what it means here, with its status chip
+/// beside them when both fit, else under them (Q014: at 2× text on a
+/// 320 dp phone the chip beside them left a half-width column, and the
+/// name, the detail and the chip's own label broke inside words,
+/// "Anahtar koruma / sı", "Kullanı / labilir"). Words stay whole (U042).
+class _CapabilityRow extends StatelessWidget {
+  const _CapabilityRow({
+    required this.title,
+    required this.detail,
+    required this.label,
+    required this.tone,
+  });
+
+  final String title;
+  final String detail;
+  final String label;
+  final StatusTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    double width(String t, TextStyle? style) {
+      final p = TextPainter(
+        text: TextSpan(text: t, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = p.width;
+      p.dispose();
+      return w;
+    }
+
+    double widestWord(String t, TextStyle? style) => [
+      0.0,
+      for (final w in t.split(RegExp(r'\s+'))) width(w, style),
+    ].reduce(math.max);
+
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        WholeWordText(title, style: text.titleMedium),
+        WholeWordText(detail, style: text.bodyMedium),
+      ],
+    );
+    final chip = StatusChip(label: label, tone: tone);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The chip on one line (its label, icon, gap, padding and border).
+        final chipWidth =
+            width(
+              label,
+              text.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+            ) +
+            StatusChip.iconSize * iconGrowth(scaler) +
+            4 +
+            2 * 8 +
+            2 * 1;
+        final longest = math.max(
+          widestWord(title, text.titleMedium),
+          widestWord(detail, text.bodyMedium),
+        );
+        if (chipWidth + 8 + longest <= constraints.maxWidth) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: words),
+              const SizedBox(width: 8),
+              chip,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [words, const SizedBox(height: 4), chip],
+        );
+      },
     );
   }
 }

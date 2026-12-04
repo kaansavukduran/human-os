@@ -9,7 +9,13 @@
 //    999) at any height, so a label wrapped onto several lines got a
 //    near-circle whose arcs cut across its first and last lines. The ends
 //    keep the radius of a one-line chip; one line is still a pill.
-// EN and TR at 320x640, 1× and 2× text, in every font the app offers.
+// 3. About Human OS, "What works on this device": the chip beside each
+//    capability left a half-width column at 2× text on 320 dp, and the
+//    name, the detail and the chip's label broke inside words ("Anahtar
+//    koruma / sı", "Kullanı / labilir"). The chip moves under them when
+//    both do not fit; beside them on a wide window.
+// EN and TR at 320x640, 1× and 2× text, in every font the app offers
+// (About also on a 1440x900 window).
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -26,6 +32,7 @@ import 'package:human_health_os/src/presentation/widgets/status_chip.dart';
 import 'package:human_health_os/src/presentation/widgets/text_icon.dart';
 
 import 'f007_measurements_test.dart' show dev, settle;
+import 'about_helper.dart' show openAbout, scrollAboutTo;
 import 'u042_headings_titles_test.dart' show expectWholeWords;
 import 'u048_genetics_clinvar_new_file_test.dart' show loadBundledFonts;
 
@@ -34,8 +41,11 @@ Future<void> _launch(
   required Locale locale,
   required double textScale,
   required FontChoice font,
+  Size size = const Size(320, 640),
 }) async {
-  tester.view.physicalSize = const Size(320, 640);
+  // A fresh app for each font (none of the last one's pages kept).
+  await tester.pumpWidget(const SizedBox());
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -73,12 +83,23 @@ Future<void> _reveal(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+/// The texts under [of], icons' glyphs left out.
 Iterable<RenderParagraph> _paragraphs(Finder of) => find
-    .descendant(of: of, matching: find.byType(RichText))
+    .descendant(
+      of: of,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is RichText &&
+            !(w.text.toPlainText().runes.length == 1 &&
+                w.text.toPlainText().runes.first >= 0xE000 &&
+                w.text.toPlainText().runes.first <= 0xF8FF),
+      ),
+    )
     .evaluate()
     .map((e) => e.renderObject! as RenderParagraph);
 
-/// Every character drawn under [chip] lies inside its outline.
+/// A one-line [chip] is a pill; when its label wraps, every character
+/// drawn lies inside its outline.
 void _expectTextInsideOutline(WidgetTester tester, Finder chip) {
   final box = find.descendant(of: chip, matching: find.byType(Container)).first;
   final deco = tester.widget<Container>(box).decoration! as BoxDecoration;
@@ -87,7 +108,25 @@ void _expectTextInsideOutline(WidgetTester tester, Finder chip) {
       .resolve(TextDirection.ltr)
       .toRRect(rect)
       .scaleRadii();
-  for (final p in _paragraphs(chip)) {
+  final ps = _paragraphs(chip).toList();
+  expect(ps, hasLength(1));
+  final label = ps.single;
+  final lines = {
+    for (final b in label.getBoxesForSelection(
+      TextSelection(
+        baseOffset: 0,
+        extentOffset: label.text.toPlainText().length,
+      ),
+    ))
+      b.top.round(),
+  }.length;
+  if (lines == 1) {
+    // One line: still a pill.
+    final radius = deco.borderRadius!.resolve(TextDirection.ltr).topLeft.x;
+    expect(radius, greaterThanOrEqualTo(rect.height / 2 - 0.01));
+    return;
+  }
+  for (final p in ps) {
     final text = p.text.toPlainText();
     // Each drawn character (a space at a line's end may hang past it).
     for (final b in [
@@ -97,7 +136,9 @@ void _expectTextInsideOutline(WidgetTester tester, Finder chip) {
             TextSelection(baseOffset: i, extentOffset: i + 1),
           ),
     ]) {
-      final r = b.toRect().deflate(0.5);
+      // Inside the paragraph's own box: a font's line box may reach past
+      // it (OpenDyslexic's tall ascent) where nothing is drawn.
+      final r = b.toRect().intersect(Offset.zero & p.size).deflate(0.5);
       for (final corner in [
         r.topLeft,
         r.topRight,
@@ -171,6 +212,69 @@ void main() {
               _expectPersonSize(p, scale);
             }
           }
+          expect(tester.takeException(), isNull, reason: font.name);
+        }
+      });
+    }
+  }
+
+  for (final (locale, name) in const [
+    (Locale('en', 'US'), 'EN'),
+    (Locale('tr', 'TR'), 'TR'),
+  ]) {
+    for (final (window, size, scale) in const [
+      ('320 dp 1x', Size(320, 640), 1.0),
+      ('320 dp 2x', Size(320, 640), 2.0),
+      ('desktop', Size(1440, 900), 1.0),
+    ]) {
+      testWidgets('$name $window: About, capabilities whole, every font', (
+        tester,
+      ) async {
+        await tester.runAsync(loadBundledFonts);
+        for (final font in FontChoice.values) {
+          await _launch(
+            tester,
+            locale: locale,
+            textScale: scale,
+            font: font,
+            size: size,
+          );
+          await openAbout(tester);
+          final section = find.byKey(const ValueKey('about-capabilities'));
+          await scrollAboutTo(tester, section);
+          final list = find
+              .descendant(
+                of: find.byKey(const ValueKey('screen-about')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          final chipsSeen = <String>{};
+          // Down the section in steps: every text and chip built on the way.
+          for (var i = 0; i < 40; i++) {
+            for (final p in _paragraphs(section)) {
+              expectWholeWords(p);
+            }
+            final chips = find.descendant(
+              of: section,
+              matching: find.byType(StatusChip),
+            );
+            for (var k = 0; k < chips.evaluate().length; k++) {
+              final chip = chips.at(k);
+              chipsSeen.add(tester.widget<StatusChip>(chip).label);
+              _expectTextInsideOutline(tester, chip);
+              if (size.width > 1000) {
+                // Beside the capability's name on a wide window: in the
+                // right part of the card.
+                expect(
+                  tester.getRect(chip).left,
+                  greaterThan(tester.getRect(section).center.dx),
+                );
+              }
+            }
+            await tester.drag(list, const Offset(0, -150));
+            await tester.pump();
+          }
+          expect(chipsSeen, isNotEmpty);
           expect(tester.takeException(), isNull, reason: font.name);
         }
       });

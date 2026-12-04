@@ -980,7 +980,9 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
         const SizedBox(height: 8),
         Semantics(
           liveRegion: true,
-          child: Text(
+          // Whole words (U042): "karşılaştırmak" is wider than a 320 dp
+          // line at 2× text in OpenDyslexic (U048 review).
+          child: WholeWordText(
             s.clinvarClearedForNewFile,
             key: const ValueKey('clinvar-cleared'),
             style: text.bodyMedium,

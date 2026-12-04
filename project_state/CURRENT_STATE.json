@@ -3,48 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "Q014",
-    "contract": "v0.32",
-    "run_id": "Q014@v0.32",
-    "slice": "Full Chromium screen matrix after U050 (icons grow with text, the code floor): every group in release and debug, so the theme-wide icon change and the code breaks meet every screen at 320 1x/2x, desktop and the palettes; by-eye sample of each group with attention to icon balance and code breaks; fix what it finds with EN/TR tests",
-    "goal": "Full Chromium screen matrix after U050 (icons grow with text, the code floor): every group in release and debug, so the theme-wide icon change and the code breaks meet every screen at 320 1x/2x, desktop and the palettes; by-eye sample of each group with attention to icon balance and code breaks; fix what it finds with EN/TR tests",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "d5f32d8",
-    "app_revision": null,
-    "started_at": "2026-12-04T19:53:00Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os",
-      "tools",
-      "reports"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 0157b4d c29596d f9e33b0 61fc494 a39ad54 01d8972"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "U050"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -55,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "U050@v0.32 (2026-12-04, source revision 4458a5379817)",
+  "last_completed_forge": "Q014@v0.32 (2026-12-04, source revision 4171fad96fa6)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -68,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-1888",
+      "evidence_id": "EV-TEST-F007-1902",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-1889",
+      "evidence_id": "EV-TEST-F007-1903",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-1890",
+      "evidence_id": "EV-TEST-F007-1904",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (2016 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-1891",
+      "gate": "flutter test, TZ=UTC (2028 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-1905",
       "criterion": "AC-1..AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-1892",
+      "evidence_id": "EV-TEST-F007-1906",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1893",
+      "evidence_id": "EV-BUILD-F007-1907",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-1894",
+      "evidence_id": "EV-RUNTIME-F007-1908",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-1901",
+      "evidence_id": "EV-RUNTIME-F007-1915",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-1895",
+      "evidence_id": "EV-TEST-F007-1909",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1896",
+      "evidence_id": "EV-BUILD-F007-1910",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (2017 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-1897",
+      "gate": "flutter test with TZ=America/New_York (2029 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-1911",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-1898",
+      "evidence_id": "EV-TEST-F007-1912",
       "criterion": "AC-1..AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-1899",
+      "evidence_id": "EV-TEST-F007-1913",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-1900",
+      "evidence_id": "EV-TEST-F007-1914",
       "criterion": "AC-4",
-      "source_revision": "4458a537981756c0c3da8edee0028de2dbaf9bf8",
+      "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
       "result": "PASS"
     }
   ],
@@ -194,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "Q014",
+    "forge_id": "U051",
     "contract": "v0.32",
-    "run_id": "Q014@v0.32",
-    "slice": "Full Chromium screen matrix after U050 (icons grow with text, the code floor): every group in release and debug, so the theme-wide icon change and the code breaks meet every screen at 320 1x/2x, desktop and the palettes; by-eye sample of each group with attention to icon balance and code breaks; fix what it finds with EN/TR tests",
-    "why": "U050 changed the theme for every icon beside text and how codes break; only widget tests cover it on screen.",
+    "run_id": "U051@v0.32",
+    "slice": "Words stay whole and readable everywhere at 2x: the More sheet list tiles (same layout as the discovery steps Q014 fixed), a readable floor for a shrunk prose word (Q014 R-2), long file names that have no break points (U050 FU-2), and the matrix tool caps the icon edge so an icon touching text is reported (Q014 R-3); EN/TR tests that fail on the old code",
+    "why": "Q014 fixed words broken inside the discovery steps and About but left the More sheet unseen at 2x, a shrunk word with no lower limit, and file names that cannot break; the tool icon edge has no upper bound.",
     "depends_on": [
-      "U050"
+      "Q014"
     ]
   },
-  "updated_at": "2026-12-04T13:57:44Z",
+  "updated_at": "2026-12-04T20:23:46Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -24000,6 +23961,161 @@
         "Q013"
       ],
       "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. 1x pixel-identical; at 2x nothing overflows at 320 dp and icons stop growing at 2x; the gzip classification is right (length or CRC mismatch unreadable, a true cut incomplete, multi-member whole; every cut position at six chunk sizes and 200 damaged trailers fuzzed). Fixed before the gates (2b1348d): icon buttons took the grown theme size and became 48 dp at 2x (R-1, now held at 24 dp when icons grow); once one code was too wide every code in the text got break points, splitting short codes such as mg/dL or a date (R-2, the Q011 bug back; now only a code wider than the line breaks, others held with word joiners); the relaxed older tests made strict again (R-2b); break marks removed from the screen-reader label (R-3). Open: the layout-pass limit on a single far jump after a font change, not reproduced through _showLoaded in 22 scenes, guard test added (R-4).",
+      "out_of_scope": []
+    },
+    "Q014@v0.32": {
+      "forge_id": "Q014",
+      "contract": "v0.32",
+      "run_id": "Q014@v0.32",
+      "slice": "Full Chromium screen matrix after U050 (icons grow with text, the code floor): every group in release and debug, so the theme-wide icon change and the code breaks meet every screen at 320 1x/2x, desktop and the palettes; by-eye sample of each group with attention to icon balance and code breaks; fix what it finds with EN/TR tests",
+      "goal": "Full Chromium screen matrix after U050 (icons grow with text, the code floor): every group in release and debug, so the theme-wide icon change and the code breaks meet every screen at 320 1x/2x, desktop and the palettes; by-eye sample of each group with attention to icon balance and code breaks; fix what it finds with EN/TR tests",
+      "status": "DONE",
+      "baseline_commit": "d5f32d8",
+      "app_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+      "started_at": "2026-12-04T19:53:00Z",
+      "finished_at": "2026-12-04T20:23:46Z",
+      "scope": [
+        "human_health_os",
+        "tools",
+        "reports"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 0157b4d c29596d f9e33b0 61fc494 a39ad54 01d8972",
+        "GATES: 14 receipts on clean tree 4171fad, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-1914",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-1902",
+        "EV-TEST-F007-1903",
+        "EV-TEST-F007-1904",
+        "EV-TEST-F007-1905",
+        "EV-TEST-F007-1906",
+        "EV-BUILD-F007-1907",
+        "EV-RUNTIME-F007-1908",
+        "EV-RUNTIME-F007-1915",
+        "EV-TEST-F007-1909",
+        "EV-BUILD-F007-1910",
+        "EV-RUNTIME-F007-1911",
+        "EV-TEST-F007-1912",
+        "EV-TEST-F007-1913",
+        "EV-TEST-F007-1914"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-1902",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-1903",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-1904",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (2028 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-1905",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-1906",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1907",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-1908",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-1915",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-1909",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1910",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (2029 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-1911",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-1912",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-1913",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-1914",
+          "criterion": "AC-4",
+          "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "Q014_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "U050"
+      ],
+      "review": "Independent Opus review: APPROVE WITH FOLLOW-UPS. No High or Medium defect; new tests fail on the old lib (6 of 12) and pass on the new; edge cases 1x/2x, 10-200 dp, RTL, empty label and one very long word probed with no error and no pill outline on a multi-line chip. Fixed before the gates (a39ad54): the About test only checked whole words and missed a chip left beside the text with shrunk words (R-1); it now also checks that name and detail keep the person text size when their longest word fits. Left: a too-wide chip word shrinks with no lower limit (R-2, design question, no real chip that narrow); the tool icon edge has no upper bound (R-3); Info R-4 to R-7 (locale-free wrap measure, duplicated chip paddings, chip has no intrinsic size, semantics unchanged). Matrix: 604/604 PASS at 0157b4d; fixes re-run 168 PASS plus 82/82 q011 with their import steps; 33 cells by eye.",
       "out_of_scope": []
     }
   },

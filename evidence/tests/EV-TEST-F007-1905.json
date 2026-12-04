@@ -1,0 +1,55 @@
+{
+  "receipt_schema": 2,
+  "evidence_id": "EV-TEST-F007-1905",
+  "kind": "TEST",
+  "forge_id": "Q014@v0.32",
+  "source_revision": "4171fad96fa60a85ff3aa5580407f103e5d440e7",
+  "working_tree_dirty": false,
+  "dirty_source_paths": [],
+  "command": "env TZ=UTC flutter test",
+  "argv": [
+    "env",
+    "TZ=UTC",
+    "flutter",
+    "test"
+  ],
+  "cwd": "human_health_os",
+  "started_at": "2026-12-04T19:53:12.003Z",
+  "finished_at": "2026-12-04T20:04:41.916Z",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "result": "PASS",
+  "tool_versions": {
+    "flutter": "3.47.6",
+    "dart": "3.13.5",
+    "flutter_engine": "692136cb6582dbfc5af3fb33c2515a069f2f66d0",
+    "node": "v22.23.4",
+    "python": "Python 3.13.18"
+  },
+  "host": "Linux 6.18.44-fc-v1252 x86_64",
+  "summary": "11:19 +2028 ~1: All tests passed!",
+  "log_sha256": "df601cdd60320d0e254b110d8e26d8412bef9042fd237feccdf8c8b51e33098f",
+  "log_lines": 2392,
+  "log_tail": [
+    "11:18 +2017 ~1: /home/user/claudereponewscience/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: plain text a last line cut off (no line break, fewer fields than the header) refuses the whole file as INCOMPLETE",
+    "11:18 +2018 ~1: /home/user/claudereponewscience/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: plain text a file cut inside or right at the end of its header line (no line break, no row) is refused as INCOMPLETE",
+    "11:18 +2019 ~1: /home/user/claudereponewscience/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: plain text line breaks split across chunks: \\n, \\r\\n and \\r",
+    "11:18 +2020 ~1: /home/user/claudereponewscience/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: line cap while reading a line with no line break is never held longer than the cap, and is skipped",
+    "11:18 +2021 ~1: /home/user/claudereponewscience/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: line cap while reading a ClinVar file with one overlong row: the row is skipped, the rest is read",
+    "11:18 +2022 ~1: /home/user/claudereponewscience/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "11:18 +2023 ~1: /home/user/claudereponewscience/human_health_os/test/security/no_sensitive_logs_test.dart: an error is shown as its type and code, never its message",
+    "11:18 +2024 ~1: /home/user/claudereponewscience/human_health_os/test/security/no_sensitive_logs_test.dart: log events keep safe fields only",
+    "11:18 +2025 ~1: /home/user/claudereponewscience/human_health_os/test/security/no_sensitive_logs_test.dart: framework and uncaught errors are reported redacted",
+    "11:18 +2026 ~1: /home/user/claudereponewscience/human_health_os/test/security/no_sensitive_logs_test.dart: vault, records, wrong keys, tampering, backups and refused restores print nothing sensitive",
+    "11:18 +2027 ~1: /home/user/claudereponewscience/human_health_os/test/security/no_sensitive_logs_test.dart: a failing vault store: the gate and the log show only the error type",
+    "11:19 +2028 ~1: All tests passed!"
+  ],
+  "lockfile_sha256": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+  "lockfiles": {
+    "human_health_os/pubspec.lock": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+    "pnpm-lock.yaml": "ba397984506f24683f99799a41b2bb013e79b93647676ca0e82de32318734454"
+  },
+  "covers": [
+    "human_health_os"
+  ]
+}

@@ -285,8 +285,15 @@ class _GeneticsScreenState extends State<GeneticsScreen> {
       final picked = await _picker.pick(title: S.of(context).clinvarLoad);
       if (picked == null) return;
       try {
+        // The system chooser's stream is a Stream<Uint8List> at run time
+        // (file_picker's readAsByteStream). Stream.transform checks its
+        // transformer against that type, and the UTF-8 and gzip decoders
+        // take List<int>: the read threw and was reported as unreadable
+        // (Q012). Re-typed here so any picker's stream is a
+        // Stream<List<int>>.
         Stream<List<int>> bytes =
-            picked.openRead?.call() ?? Stream.fromFuture(picked.read());
+            (picked.openRead?.call() ?? Stream.fromFuture(picked.read()))
+                .map<List<int>>((chunk) => chunk);
         if (picked.name.toLowerCase().endsWith('.gz')) {
           if (!canGunzip) throw const ClinVarFormatError('GZ_HERE');
           bytes = gunzipStream(bytes);

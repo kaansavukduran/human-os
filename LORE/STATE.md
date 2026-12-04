@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-04 · P001@v0.32 closed (Genetics index once per file, 605 → 42 ms per rebuild at 600,000 synthetic variants on the debug host; lock close in finally; sealed-file leak checks that cannot match random text); 14 gates PASS (EV-*-F007-1804…1817). U047, Q011, I001, S002 and S001 closed before it.
+- CONFIRMED · 2026-12-04 · U048@v0.32 closed (a new navigator per lock, prefs adopted after a failed detach, ClinVar results cleared for a new DNA file); 14 gates PASS (EV-*-F007-1818…1831). P001, U047, Q011, I001, S002 and S001 closed before it.
 
 ## Next step
-- PLANNED · U048@v0.32: lock steps that throw leave nothing above the gate and keep preferences right; ClinVar results cleared or re-matched for a new genome file.
+- PLANNED · Q012@v0.32: full Chromium screen matrix after U048, Genetics with a second file after a ClinVar load.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

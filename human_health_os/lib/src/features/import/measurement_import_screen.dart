@@ -52,6 +52,17 @@ enum _Filter { all, added, skipped }
 
 class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
   _Stage _stage = _Stage.guide;
+
+  /// A new scroll view for each step the person moves to, so each starts
+  /// at its top (Q015 FU-1 re-run): counted, not keyed by the step, since
+  /// the guide can come back within one frame ("No file chosen").
+  int _view = 0;
+
+  void _toStep(_Stage stage) {
+    _stage = stage;
+    _view++;
+  }
+
   String _fileName = '';
   ImportPreview? _preview;
   ImportOutcome? _outcome;
@@ -62,34 +73,6 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
   List<ImportRow> _shown = const [];
 
   AppServices get _s => widget.services;
-
-  /// Each step starts at its top, where its counts or summary are.
-  final _scroll = ScrollController();
-  _Stage? _shownStage;
-
-  /// To the top, and again on the next frames (up to [tries]) while the
-  /// lazy list corrects the offset once it lays out the first rows with
-  /// their real heights: after "Add" at 2× text on 320 dp the summary was
-  /// left under the top bar (Q015 FU-1 re-run).
-  ///
-  /// The looks run in the frames right after the step changes (each asks
-  /// for the next frame), never later: a look left waiting for the next
-  /// frame ran in the frame of the person's first scroll and took it back
-  /// to the top.
-  void _toTop(int tries) {
-    if (!mounted || !_scroll.hasClients) return;
-    if (_scroll.offset != 0) _scroll.jumpTo(0);
-    if (tries > 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _toTop(tries - 1));
-      WidgetsBinding.instance.scheduleFrame();
-    }
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   bool get _canWrite =>
       _s.heartbeat.repository.writable && !(_s.restartRequired?.value ?? false);
@@ -115,7 +98,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
   Future<void> _choose(S s) async {
     final picker = _s.backupPicker ?? const SystemBackupFilePicker();
     setState(() {
-      _stage = _Stage.reading;
+      _toStep(_Stage.reading);
       _notice = null;
     });
     PickedBackup? picked;
@@ -145,14 +128,14 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
     // As it is kept in each record's provenance (no hidden marks).
     _fileName = importFileName(picked.name);
     _preview = preview;
-    _stage = _Stage.preview;
+    _toStep(_Stage.preview);
     _show(_Filter.all);
   }
 
   void _back(String notice) {
     if (!mounted) return;
     setState(() {
-      _stage = _Stage.guide;
+      _toStep(_Stage.guide);
       _preview = null;
       _shown = const [];
       _notice = notice;
@@ -174,14 +157,14 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
       if (!mounted) return;
       setState(() {
         _outcome = out;
-        _stage = _Stage.done;
+        _toStep(_Stage.done);
       });
     } on ImportSaveFailed catch (e) {
       if (!mounted) return;
       setState(() {
         _outcome = null;
         _notice = s.fileImportSavedPartly(e.saved, e.total, e.code);
-        _stage = _Stage.done;
+        _toStep(_Stage.done);
       });
     } on Object catch (e) {
       // Nothing was written: the preview stays, and the save can be tried
@@ -206,36 +189,40 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
         builder: (context) {
           final pad = readingPadding(context);
           final rows = _stage == _Stage.preview || _stage == _Stage.saving;
-          final step = _stage == _Stage.saving ? _Stage.preview : _stage;
-          if (_shownStage != step) {
-            _shownStage = step;
-            WidgetsBinding.instance.addPostFrameCallback((_) => _toTop(3));
-          }
-          return CustomScrollView(
-            key: const ValueKey('screen-import'),
-            controller: _scroll,
-            slivers: [
-              SliverPadding(
-                padding: rows ? pad.copyWith(bottom: 0) : pad,
-                sliver: SliverList.list(
-                  children: switch (_stage) {
-                    _Stage.guide => _guide(s),
-                    _Stage.reading => [_working(s.fileImportReading)],
-                    _Stage.preview || _Stage.saving => _previewHead(s),
-                    _Stage.done => _done(s),
-                  },
-                ),
-              ),
-              if (rows)
+          // Each step starts at its top, where its counts or summary are:
+          // a new scroll view for each step, laid out from its first row
+          // (Q015 FU-1 re-run). Jumping the old one to the top in the next
+          // frame left the lazy list to correct the offset once it laid
+          // out the first rows with their real heights: after "Add" at 2×
+          // text on 320 dp the summary sat under the top bar.
+          return KeyedSubtree(
+            key: ValueKey(_view),
+            child: CustomScrollView(
+              key: const ValueKey('screen-import'),
+              primary: false,
+              slivers: [
                 SliverPadding(
-                  padding: pad.copyWith(top: 0),
-                  // Built as they scroll into view: 10,000 lines stay quick.
-                  sliver: SliverList.builder(
-                    itemCount: _shown.length,
-                    itemBuilder: (context, i) => _RowTile(row: _shown[i]),
+                  padding: rows ? pad.copyWith(bottom: 0) : pad,
+                  sliver: SliverList.list(
+                    children: switch (_stage) {
+                      _Stage.guide => _guide(s),
+                      _Stage.reading => [_working(s.fileImportReading)],
+                      _Stage.preview || _Stage.saving => _previewHead(s),
+                      _Stage.done => _done(s),
+                    },
                   ),
                 ),
-            ],
+                if (rows)
+                  SliverPadding(
+                    padding: pad.copyWith(top: 0),
+                    // Built as they scroll into view: 10,000 lines stay quick.
+                    sliver: SliverList.builder(
+                      itemCount: _shown.length,
+                      itemBuilder: (context, i) => _RowTile(row: _shown[i]),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       ),
@@ -302,12 +289,15 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
   List<Widget> _guide(S s) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final intro = _para(s.fileImportIntro, key: const ValueKey('import-intro'));
+    final notice = _notice;
     return [
-      _para(s.fileImportIntro, key: const ValueKey('import-intro')),
-      if (_notice case final n?) ...[
-        const SizedBox(height: Space.s),
-        _noticeBox(n),
-      ],
+      // Back with a notice ("Nothing was saved.", a refused file): what
+      // happened first, with "Choose a file" right under it, then the
+      // introduction (Q011; Q015 FU-1 re-run: once the guide started at
+      // its top, the notice under a long introduction was below the
+      // window's bottom at 2× text on 320 dp).
+      if (notice == null) intro else _noticeBox(notice),
       const SizedBox(height: Space.m),
       Align(
         alignment: AlignmentDirectional.centerStart,
@@ -323,6 +313,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
         _para(s.fileImportCannotWrite),
       ],
       const SizedBox(height: Space.s),
+      if (notice != null) intro,
       _para(s.fileImportKeptWhere(_s.storage)),
       _heading(s.fileImportFileTitle, t),
       _para(s.fileImportColumns),

@@ -52,6 +52,41 @@ void main() {
   // never later: a first look left waiting for the next frame took the
   // person's first scroll of the preview back to the top (the screen
   // matrix's 1× preview could not reach its rows).
+  // After Cancel, "Nothing was saved." is in view below the top bar, with
+  // "Choose a file" right under it (Q011). Once the guide started at its
+  // top, the notice was under the window's bottom at 2× (screen matrix,
+  // 2× Cancel: 836 px down); it is now brought into view.
+  for (final locale in const [Locale('en'), Locale('tr')]) {
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('${locale.languageCode}, 320x640, $scale×, every font: '
+          'after Cancel the notice is in view below the top bar', (
+        tester,
+      ) async {
+        small(tester);
+        await tester.runAsync(loadBundledFonts);
+        for (final font in FontChoice.values) {
+          final services = await boot(tester, FakePicker(_file, _name));
+          await tester.pumpWidget(
+            themedHost(services, locale: locale, text: scale, font: font),
+          );
+          await tap(tester, 'open-import');
+          await choose(tester);
+          await tap(tester, 'import-cancel');
+          await tester.pumpAndSettle();
+          final bar = tester.getRect(find.byType(AppBar));
+          final r = tester.getRect(find.byKey(const ValueKey('import-notice')));
+          expect(r.top, greaterThanOrEqualTo(bar.bottom), reason: '$r');
+          expect(r.bottom, lessThanOrEqualTo(640), reason: '${font.name} $r');
+          final button = tester.getRect(
+            find.byKey(const ValueKey('import-choose')),
+          );
+          expect(button.bottom, lessThanOrEqualTo(640), reason: font.name);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    }
+  }
+
   for (final locale in const [Locale('en'), Locale('tr')]) {
     testWidgets('${locale.languageCode}, 320x640: the person\'s first scroll '
         'of the preview stays where they scrolled', (tester) async {

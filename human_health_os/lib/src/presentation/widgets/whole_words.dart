@@ -291,7 +291,13 @@ List<({String line, bool hyphen})> _lines(
 
 const _vowels = 'aeıioöuüâîûáéíóúàèìòùäëïæøå';
 
-bool _isVowel(String c) => _vowels.contains(c.toLowerCase());
+/// The capitals of [_vowels], written out (Q015): on the web `toLowerCase`
+/// turns "İ" into "i" and a combining dot (two code units), so "İ" was not
+/// a vowel there and a capital Turkish word broke between letters
+/// ("GELİŞTİR-ME" in About at 2× text) instead of between syllables.
+const _capitalVowels = 'AEIİOÖUÜÂÎÛÁÉÍÓÚÀÈÌÒÙÄËÏÆØÅ';
+
+bool _isVowel(String c) => _vowels.contains(c) || _capitalVowels.contains(c);
 
 bool _isLetter(String c) => _letter.hasMatch(c);
 
@@ -455,19 +461,29 @@ class _Measure {
   /// person's size), but in a paragraph the breaker may still put its
   /// first part at the end of a line: so each part is laid out on its own
   /// ("de-" and "duplicated,"). A code is laid out whole.
+  ///
+  /// The line is looked up at the word's second character, not its first
+  /// (Q015): when the word starts a line, its first offset is also the end
+  /// of the line before, and the web engine answers with that line, so on
+  /// the web every word that needed a line of its own was taken for a
+  /// broken one and the text was drawn smaller than it had to be (in About
+  /// at 2× text "bilinmiyor" shrank to share a line with "a "). Inside the
+  /// word both engines name the line that holds it.
   bool onLine(String word, TextScaler scaler, double max) {
     if (widest([word], scaler) > max) return false;
     final parts = isCodeWord(word)
         ? [word]
         : [for (final m in _ownParts.allMatches(word)) m[0]!];
     for (final text in parts) {
+      // One character cannot break inside.
+      if (text.length < 2) continue;
       final painter = TextPainter(
         text: TextSpan(text: 'a $text a', style: style),
         textDirection: textDirection,
         textScaler: scaler,
         locale: locale,
       )..layout(maxWidth: max);
-      final line = painter.getLineBoundary(const TextPosition(offset: 2));
+      final line = painter.getLineBoundary(const TextPosition(offset: 3));
       painter.dispose();
       if (line.start > 2 || line.end < 2 + text.length) return false;
     }

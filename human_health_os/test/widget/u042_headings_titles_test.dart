@@ -417,6 +417,21 @@ void main() {
             );
             final root = find.byKey(const ValueKey('screen-first-run'));
             for (final title in [s.firstWelcomeTitle, s.firstLookTitle]) {
+              // Q015: the title is under Aion and the line of the day; on
+              // a day with the longest line (day of the year % 6 == 2,
+              // e.g. 5 December) it starts past the part of the list that
+              // is built at 2× text on 320 dp, so it is scrolled to first.
+              final written = find.descendant(
+                of: root,
+                matching: findWritten(title),
+              );
+              if (written.evaluate().isEmpty) {
+                await tester.scrollUntilVisible(
+                  written,
+                  200,
+                  scrollable: _scrollableOf('screen-first-run'),
+                );
+              }
               final p = paragraphOf(tester, root, title);
               expectWholeWords(p);
               expectFittingScale(tester, p, scale);

@@ -455,7 +455,14 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   bool get writing => _rawWrites > 0;
 
   /// Runs [op], a write to [raw], counted in [writing].
+  ///
+  /// Refused with `VAULT_LOCKED` once the sink closed (S003 review): a
+  /// write that started before [close] goes on (its lines were sealed
+  /// before it began), but none starts after it. Without this, a passphrase
+  /// change whose Argon2id outlasted the app lock's bounded close stored a
+  /// slot wrapping the zeroed key, after the vault's lock was given up.
   Future<T> _rawWrite<T>(Future<T> Function() op) async {
+    if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
     _rawWrites++;
     try {
       return await op();

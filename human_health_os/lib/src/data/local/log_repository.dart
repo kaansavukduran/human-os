@@ -208,7 +208,9 @@ class LogRepository implements HealthRepository {
       try {
         await inFlight.timeout(closeWait);
       } on TimeoutException {
-        // Closed anyway: the key and the decrypted state go now.
+        // Closed anyway: the key and the decrypted state go now. Saves
+        // queued behind the one that hangs will never run: said now.
+        _refuseQueued();
       }
     }
     _closed = true;
@@ -221,6 +223,22 @@ class LogRepository implements HealthRepository {
     _stalled = true;
     _lockedCode ??= 'STORAGE_STOPPED';
     writeWatch.value = StorageWriteState.notResponding;
+    _refuseQueued();
+  }
+
+  /// Callers of writes still queued behind another one (not started).
+  final Set<void Function(String code)> _queued = {};
+
+  /// Tells the callers of queued writes, at once, that nothing of theirs
+  /// was written (S003 review): once the session stopped writing, a queued
+  /// write is refused by its own first check when its turn comes, so "may
+  /// or may not be saved" would be wrong for it.
+  void _refuseQueued() {
+    final code = _lockedCode;
+    if (code == null) return;
+    for (final refuse in List.of(_queued)) {
+      refuse(code);
+    }
   }
 
   /// [run], a write of the queue, as its caller sees it (S003, S002 review
@@ -228,9 +246,19 @@ class LogRepository implements HealthRepository {
   /// the caller gets [StorageNotResponding] and the session stops writing
   /// ([_stall]). The write itself is not cancelled (dart:io cannot cancel
   /// a write); its late outcome only updates memory, never the caller.
-  Future<void> _bounded(Future<void> run) {
+  ///
+  /// While [started] is false (the write waits behind another one) the
+  /// caller is refused at once when the session stops writing
+  /// ([_refuseQueued]).
+  Future<void> _bounded(Future<void> run, bool Function() started) {
     final caller = Completer<void>();
     _waiting++;
+    void refuse(String code) {
+      if (caller.isCompleted || started()) return;
+      caller.completeError(StorageWriteRefused(code));
+    }
+
+    _queued.add(refuse);
     final slow = Timer(slowAfter, () {
       if (!caller.isCompleted && !_stalled) {
         writeWatch.value = StorageWriteState.slow;
@@ -253,6 +281,7 @@ class LogRepository implements HealthRepository {
         .whenComplete(() {
           slow.cancel();
           giveUp.cancel();
+          _queued.remove(refuse);
           _waiting--;
           if (_waiting == 0 && !_stalled) {
             writeWatch.value = StorageWriteState.idle;
@@ -371,12 +400,21 @@ class LogRepository implements HealthRepository {
     _recordWrites = mine;
     // With nothing in flight the write starts now, so its checks see the
     // repository as it is at the call.
-    final run = previous == null ? write() : previous.then((_) => write());
+    // Every write checks first that the session still writes, so one that
+    // has not started when it stopped never reaches the store.
+    var started = previous == null;
+    final run = previous == null
+        ? write()
+        : previous.then((_) {
+            started = true;
+            return write();
+          });
     return _bounded(
       run.whenComplete(() {
         if (identical(_recordWrites, mine)) _recordWrites = null;
         done.complete();
       }),
+      () => started,
     );
   }
 

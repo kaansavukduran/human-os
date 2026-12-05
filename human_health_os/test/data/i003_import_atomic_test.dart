@@ -299,8 +299,13 @@ Matcher get nothingSaved => isA<StorageWriteRefused>().having(
 /// `<log>.<16 hex>.tmp`; builds before S003 used `<log>.tmp`).
 List<File> tempsOf(File log) => [
   for (final e in log.parent.listSync())
-    if (e is File && FileLogSink(log).isTempName(e.uri.pathSegments.last)) e,
+    if (e is File && _looksTemp(log, e.uri.pathSegments.last)) e,
 ];
+
+/// Any `<log>…tmp` beside [log], judged without the code under test (S003
+/// review: asking `isTempName` let a broken name check hide a leftover).
+bool _looksTemp(File log, String name) =>
+    name.startsWith(log.uri.pathSegments.last) && name.endsWith('.tmp');
 
 void main() {
   late Directory tmp;

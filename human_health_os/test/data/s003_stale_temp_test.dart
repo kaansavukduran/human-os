@@ -58,8 +58,13 @@ class _SwappedAfterRead implements File {
 
 List<File> tempsOf(File log) => [
   for (final e in log.parent.listSync())
-    if (e is File && FileLogSink(log).isTempName(e.uri.pathSegments.last)) e,
+    if (e is File && _looksTemp(log, e.uri.pathSegments.last)) e,
 ];
+
+/// Any `<log>…tmp` beside [log], judged without the code under test (S003
+/// review: asking `isTempName` let a broken name check hide a leftover).
+bool _looksTemp(File log, String name) =>
+    name.startsWith(log.uri.pathSegments.last) && name.endsWith('.tmp');
 
 Matcher refused(String code) =>
     throwsA(isA<StorageWriteRefused>().having((e) => e.code, 'code', code));

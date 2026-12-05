@@ -14,7 +14,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/app/bootstrap.dart' show closeVaultOf;
 import 'package:human_health_os/src/application/heartbeat_service.dart';
-import 'package:human_health_os/src/application/input_error.dart';
 import 'package:human_health_os/src/application/measured_at.dart';
 import 'package:human_health_os/src/data/crypto/recovery_key.dart';
 import 'package:human_health_os/src/data/crypto/vault_crypto.dart';

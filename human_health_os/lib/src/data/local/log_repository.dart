@@ -174,14 +174,37 @@ class LogRepository implements HealthRepository {
   /// A write that does not finish within [giveUpAfter] (S003) makes this
   /// throw [StorageNotResponding] instead of returning: something of this
   /// session may still reach the store, so nothing may move the file.
+  ///
+  /// Like the save waits, only disk work is counted (U052 review): while a
+  /// key is derived ([outsideDiskBounds]) the wait is stopped, and it
+  /// starts afresh after it, so a slow processor is never called a disk
+  /// that stopped answering.
   Future<void> lockAndDrain(String code) async {
     _lockedCode ??= code;
     final inFlight = _recordWrites;
     if (inFlight == null) return;
     if (_stalled) throw const StorageNotResponding();
-    try {
-      await inFlight.timeout(giveUpAfter);
-    } on TimeoutException {
+    final gaveUp = Completer<bool>();
+    final bound = _DiskBound(
+      done: () => gaveUp.isCompleted,
+      slowAfter: giveUpAfter,
+      giveUpAfter: giveUpAfter,
+      onSlow: () {},
+      onGiveUp: () {
+        if (!gaveUp.isCompleted) gaveUp.complete(true);
+      },
+    );
+    unawaited(
+      inFlight.whenComplete(() {
+        if (!gaveUp.isCompleted) gaveUp.complete(false);
+      }),
+    );
+    _bounds.add(bound);
+    if (_keyWork == 0) bound.arm();
+    final timedOut = await gaveUp.future;
+    bound.disarm();
+    _bounds.remove(bound);
+    if (timedOut) {
       _stall();
       throw const StorageNotResponding();
     }

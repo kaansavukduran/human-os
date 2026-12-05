@@ -506,6 +506,9 @@ class _LabSheetState extends State<_LabSheet> {
       _errorCode = e.code;
     } on StorageWriteRefused catch (e) {
       _errorCode = e.code;
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time; never "not saved".
+      _errorCode = e.code;
     } catch (_) {
       _errorCode = 'SAVE_FAILED';
     } finally {

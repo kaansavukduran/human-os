@@ -52,6 +52,27 @@ abstract interface class FirstLineReplaceable {
   Future<void> replaceFirstLine(String line);
 }
 
+/// A store that can remove temporary files earlier writes left beside it
+/// (S003, I003 review F-3). Called when the log is opened; never throws.
+abstract interface class StaleTempStore {
+  Future<void> removeStaleTemps();
+}
+
+/// After this long a write counts as slow, and the app says it is still
+/// saving (S003, S002 review R-6).
+const Duration storageSlowAfter = Duration(seconds: 2);
+
+/// After this long the app stops waiting for a write: the caller gets
+/// [StorageNotResponding] (outcome unknown) and the session saves nothing
+/// more (S003). Generous: a whole import into a 100 MB vault took about
+/// half a second on the I003 test host.
+const Duration storageGiveUpAfter = Duration(seconds: 20);
+
+/// How long closing a session (the app lock, the app closing) waits for a
+/// write in flight before it closes anyway (S003): the decrypted state and
+/// the key go, the gate is already showing.
+const Duration storageCloseWait = Duration(seconds: 5);
+
 class LogRepository implements HealthRepository {
   LogRepository({
     required this.sink,
@@ -62,7 +83,28 @@ class LogRepository implements HealthRepository {
     this.migrations = vaultMigrations,
     this.targetVersion = vaultFormatVersion,
     this.encrypted = false,
+    this.slowAfter = storageSlowAfter,
+    this.giveUpAfter = storageGiveUpAfter,
+    this.closeWait = storageCloseWait,
   }) : _ids = ids ?? UuidV4Generator();
+
+  /// See [storageSlowAfter], [storageGiveUpAfter], [storageCloseWait];
+  /// tests pass shorter ones.
+  final Duration slowAfter;
+  final Duration giveUpAfter;
+  final Duration closeWait;
+
+  /// Whether a write waits longer than usual or did not finish in time
+  /// (S003); the app shows it on every page.
+  final StorageWriteWatch writeWatch = StorageWriteWatch();
+
+  /// Writes started and not yet finished or given up.
+  int _waiting = 0;
+
+  /// True once a write was given up ([giveUpAfter]): the session then
+  /// refuses every later write with `STORAGE_STOPPED`.
+  bool get stalled => _stalled;
+  bool _stalled = false;
 
   final LogSink sink;
   final StorageDurability durability;
@@ -128,9 +170,21 @@ class LogRepository implements HealthRepository {
   /// returns, nothing of this session writes to the store any more. Unlike
   /// [close], what is in memory stays readable (R026: the restore and
   /// import switch waits on this before the vault file is moved).
+  ///
+  /// A write that does not finish within [giveUpAfter] (S003) makes this
+  /// throw [StorageNotResponding] instead of returning: something of this
+  /// session may still reach the store, so nothing may move the file.
   Future<void> lockAndDrain(String code) async {
     _lockedCode ??= code;
-    await _recordWrites;
+    final inFlight = _recordWrites;
+    if (inFlight == null) return;
+    if (_stalled) throw const StorageNotResponding();
+    try {
+      await inFlight.timeout(giveUpAfter);
+    } on TimeoutException {
+      _stall();
+      throw const StorageNotResponding();
+    }
   }
 
   /// True once [close] ran.
@@ -139,13 +193,72 @@ class LogRepository implements HealthRepository {
 
   /// Ends this session's use of the store (the app lock, G-36, D-046):
   /// every later write is refused with [code], a record write already in
-  /// flight finishes first (a saved record is never cut short), then the
+  /// flight may finish first (a saved record is never cut short), then the
   /// decrypted state is dropped. Writes nothing; reads return nothing.
+  ///
+  /// The wait is bounded (S003): at most [closeWait], and none once a
+  /// write was given up. A write still hanging then is left to finish or
+  /// fail on its own; whatever it stores is a complete line or a complete
+  /// rename (the log's own rules), shown at the next unlock, and nothing of
+  /// it reaches the closed session's memory.
   Future<void> close([String code = 'VAULT_LOCKED']) async {
     _lockedCode ??= code;
-    await _recordWrites;
+    final inFlight = _recordWrites;
+    if (inFlight != null && !_stalled) {
+      try {
+        await inFlight.timeout(closeWait);
+      } on TimeoutException {
+        // Closed anyway: the key and the decrypted state go now.
+      }
+    }
     _closed = true;
     _state = null;
+  }
+
+  /// Gives up on the writes in flight (S003): later writes are refused
+  /// with `STORAGE_STOPPED`, and the app says so.
+  void _stall() {
+    _stalled = true;
+    _lockedCode ??= 'STORAGE_STOPPED';
+    writeWatch.value = StorageWriteState.notResponding;
+  }
+
+  /// [run], a write of the queue, as its caller sees it (S003, S002 review
+  /// R-6): after [slowAfter] the watch says "slow"; after [giveUpAfter]
+  /// the caller gets [StorageNotResponding] and the session stops writing
+  /// ([_stall]). The write itself is not cancelled (dart:io cannot cancel
+  /// a write); its late outcome only updates memory, never the caller.
+  Future<void> _bounded(Future<void> run) {
+    final caller = Completer<void>();
+    _waiting++;
+    final slow = Timer(slowAfter, () {
+      if (!caller.isCompleted && !_stalled) {
+        writeWatch.value = StorageWriteState.slow;
+      }
+    });
+    final giveUp = Timer(giveUpAfter, () {
+      if (caller.isCompleted) return;
+      _stall();
+      caller.completeError(const StorageNotResponding());
+    });
+    run
+        .then<void>(
+          (_) {
+            if (!caller.isCompleted) caller.complete();
+          },
+          onError: (Object e, StackTrace st) {
+            if (!caller.isCompleted) caller.completeError(e, st);
+          },
+        )
+        .whenComplete(() {
+          slow.cancel();
+          giveUp.cancel();
+          _waiting--;
+          if (_waiting == 0 && !_stalled) {
+            writeWatch.value = StorageWriteState.idle;
+          }
+        });
+    return caller.future;
   }
 
   /// Runs [task], a change to the store outside the log itself (S001: a
@@ -182,6 +295,9 @@ class LogRepository implements HealthRepository {
 
   @override
   Future<LoadReport> open() async {
+    // Temporary files of earlier writes go first (S003, I003 review F-3):
+    // none is ever read as the log or renamed over it.
+    if (sink case final StaleTempStore store) await store.removeStaleTemps();
     final text = await sink.read();
     if (text == null || text.trim().isEmpty) {
       final header = VaultHeader(
@@ -222,7 +338,7 @@ class LogRepository implements HealthRepository {
     _checkWritable();
     final line = encodeOp('profile.put', profile.toJson());
     await _append(line);
-    _s.apply('profile.put', profile.toJson());
+    _state?.apply('profile.put', profile.toJson());
   });
 
   /// The end of the writes in flight: check, checkpoint and append of one
@@ -241,7 +357,14 @@ class LogRepository implements HealthRepository {
   /// Runs [write] after the writes already in flight (records and profiles
   /// alike), so [close] waits for it and a write that starts after a close
   /// began is refused with the close's code, never cut short.
+  ///
+  /// Once this session stopped writing ([lock], [close], a write given
+  /// up) a new write is refused at once with that code, never queued
+  /// behind a write that may hang (S003). Each caller waits a bounded time
+  /// ([_bounded]).
   Future<void> _serial(Future<void> Function() write) {
+    final locked = _lockedCode;
+    if (locked != null) return Future.error(StorageWriteRefused(locked));
     final previous = _recordWrites;
     final done = Completer<void>();
     final mine = done.future;
@@ -249,10 +372,12 @@ class LogRepository implements HealthRepository {
     // With nothing in flight the write starts now, so its checks see the
     // repository as it is at the call.
     final run = previous == null ? write() : previous.then((_) => write());
-    return run.whenComplete(() {
-      if (identical(_recordWrites, mine)) _recordWrites = null;
-      done.complete();
-    });
+    return _bounded(
+      run.whenComplete(() {
+        if (identical(_recordWrites, mine)) _recordWrites = null;
+        done.complete();
+      }),
+    );
   }
 
   Future<void> _appendRecord(HealthRecord record) async {
@@ -269,7 +394,7 @@ class LogRepository implements HealthRepository {
     await _checkpointBefore(record);
     // Write first, then update memory: memory never shows unsaved data.
     await _append(encodeOp('record.append', record.toJson()));
-    _s.apply('record.append', record.toJson());
+    _state?.apply('record.append', record.toJson());
     afterRecordAppended?.call();
   }
 
@@ -311,7 +436,7 @@ class LogRepository implements HealthRepository {
       ]);
       _tailOpen = false;
       for (final j in jsons) {
-        _s.apply('record.append', j);
+        _state?.apply('record.append', j);
       }
       afterRecordAppended?.call();
       return;
@@ -321,7 +446,7 @@ class LogRepository implements HealthRepository {
       for (final r in records) {
         final json = r.toJson();
         await _append(encodeOp('record.append', json));
-        _s.apply('record.append', json);
+        _state?.apply('record.append', json);
         written++;
       }
     } finally {

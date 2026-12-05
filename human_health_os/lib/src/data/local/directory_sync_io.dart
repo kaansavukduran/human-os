@@ -12,9 +12,12 @@
 /// - Windows: there is no directory fsync (NTFS journals its metadata, but
 ///   Dart's rename does not ask for write-through); always false.
 /// - any lookup or call that fails: false.
-/// A failed sync never turns a completed rename into a reported failure.
+/// A failed sync never turns a completed rename into a reported failure,
+/// and a sync that does not return holds a write for at most
+/// [directorySyncWait] (S003).
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -37,12 +40,37 @@ Future<bool> syncDirectory(Directory dir) async {
   }
 }
 
-/// Calls [sync] for the folder that holds [file]; never throws.
-Future<void> syncParentOf(File file, DirectorySync sync) async {
+/// How long a write waits for the folder sync after its rename (S003, S002
+/// review R-6). The rename is already done; a sync that never returns (a
+/// hung network mount) is left running in its isolate and the write goes
+/// on, reported as not synced.
+const Duration directorySyncWait = Duration(seconds: 5);
+
+/// Calls [sync] for the folder that holds [file], waiting at most [wait];
+/// never throws.
+Future<void> syncParentOf(
+  File file,
+  DirectorySync sync, {
+  Duration wait = directorySyncWait,
+}) async {
+  final done = Completer<void>();
+  void finish([Object? _]) {
+    if (!done.isCompleted) done.complete();
+  }
+
+  Timer? limit;
   try {
-    await sync(file.parent);
+    final running = sync(file.parent);
+    // A timer of the root zone: it only bounds this wait, so a test's fake
+    // clock does not count it as work left pending.
+    limit = Zone.root.createTimer(wait, finish);
+    unawaited(running.then(finish, onError: finish));
+    await done.future;
   } catch (_) {
-    // The rename is done; the sync only makes it durable sooner.
+    // The rename is done; the sync only makes it durable sooner. A sync
+    // still running after [wait] is left in its isolate.
+  } finally {
+    limit?.cancel();
   }
 }
 

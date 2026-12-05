@@ -552,6 +552,9 @@ class _EntrySheetState extends State<_EntrySheet> {
       _errorCode = e.code;
     } on StorageWriteRefused catch (e) {
       _errorCode = e.code;
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time; never "not saved".
+      _errorCode = e.code;
     } catch (_) {
       // Storage/IO failure: memory is only updated after a write, so
       // nothing is shown as saved.

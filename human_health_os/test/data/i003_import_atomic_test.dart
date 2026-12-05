@@ -295,6 +295,13 @@ Matcher get nothingSaved => isA<StorageWriteRefused>().having(
   'VAULT_WRITE_FAILED',
 );
 
+/// Temporary files of [log] beside it (S003: each write names its own,
+/// `<log>.<16 hex>.tmp`; builds before S003 used `<log>.tmp`).
+List<File> tempsOf(File log) => [
+  for (final e in log.parent.listSync())
+    if (e is File && FileLogSink(log).isTempName(e.uri.pathSegments.last)) e,
+];
+
 void main() {
   late Directory tmp;
   setUp(() => tmp = Directory.systemTemp.createTempSync('hhos-i003-'));
@@ -554,7 +561,7 @@ void main() {
       ),
     );
     expect(file.readAsStringSync(), '{"h":1}\n{"other":1}\n');
-    expect(File('${file.path}.tmp').existsSync(), isFalse);
+    expect(tempsOf(file), isEmpty);
   });
 
   test('a rename that fails leaves the log as it was and no temporary '
@@ -571,7 +578,7 @@ void main() {
       throwsA(nothingSaved),
     );
     expect(file.readAsStringSync(), '{"h":1}\n');
-    expect(File('${file.path}.tmp').existsSync(), isFalse);
+    expect(tempsOf(file), isEmpty);
     await FileLogSink(file).appendLines(['', '{"x":1}']);
     expect(file.readAsStringSync(), '{"h":1}\n\n{"x":1}\n');
   });
@@ -608,7 +615,7 @@ void main() {
       fileName: 'a.csv',
     );
     expect(out.added, rows);
-    expect(File('$location.tmp').existsSync(), isFalse);
+    expect(tempsOf(File(location)), isEmpty);
     // One more entry after it: numbered after the batch, not over it.
     await svc.recordWeightKg(
       profileId: me,
@@ -629,16 +636,21 @@ void main() {
     expect(await again.repository.records(me), hasLength(rows + 2));
   });
 
-  test('a temporary file left by a crash is never read as the log and is '
-      'replaced by the next batch', () async {
+  // S003 (I003 review F-3): a leftover is never reused or renamed over
+  // the log; it is removed when the log is opened.
+  test('a temporary file left by a crash is never read as the log, never '
+      'reused by the next batch, and removed when the log opens', () async {
     final file = File('${tmp.path}/log.jsonl');
     await FileLogSink(file).create('{"h":1}');
-    File('${file.path}.tmp').writeAsStringSync('{"h":1}\n{"half":');
+    final leftover = File('${file.path}.tmp')
+      ..writeAsStringSync('{"h":1}\n{"half":');
     final sink = FileLogSink(file);
     expect(await sink.read(), '{"h":1}\n');
     await sink.appendLines(['{"x":1}']);
     expect(file.readAsStringSync(), '{"h":1}\n{"x":1}\n');
-    expect(File('${file.path}.tmp').existsSync(), isFalse);
+    expect(leftover.readAsStringSync(), '{"h":1}\n{"half":');
+    await sink.removeStaleTemps();
+    expect(tempsOf(file), isEmpty);
   });
 }
 

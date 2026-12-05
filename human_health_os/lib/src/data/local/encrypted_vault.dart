@@ -271,6 +271,16 @@ class EncryptedVault {
 
   bool get canSetAside => setAsideStore != null;
 
+  /// True while this app itself still holds the vault's lock because the
+  /// last session's write to the disk has not ended (S003: the app lock
+  /// closed it while a write hung). The gate then says it waits for the
+  /// disk, not for "another window".
+  bool get waitingForLastSave =>
+      (lock?.heldByThisProcess ?? false) && (_lastSink?.writing ?? false);
+
+  /// The sink of the session opened last (S003).
+  EncryptedLogSink? _lastSink;
+
   /// Keeps the stored vault under a new name (key lost, or a damaged file)
   /// so a new one can be created. Returns where it was kept. Holds the
   /// single-instance lock while it moves the file (S002 review): throws
@@ -289,6 +299,7 @@ class EncryptedVault {
   Future<OpenedVault> _open(EncryptedLogSink sink, HeldVaultLock? held) async {
     // Given up when the sink closes (the app lock, or the app closing).
     if (held != null) sink.holdLock(held);
+    _lastSink = sink;
     final repository = LogRepository(
       sink: sink,
       durability: durability,

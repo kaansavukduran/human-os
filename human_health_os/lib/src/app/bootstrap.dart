@@ -325,6 +325,7 @@ Future<AppServices> servicesFor(
     changePassphrase: repo is LogRepository && repo.sink is EncryptedLogSink
         ? changePassphrase
         : null,
+    writeWatch: repo is LogRepository ? repo.writeWatch : null,
   );
 }
 
@@ -378,6 +379,13 @@ Future<StagedRestore> Function(ImportPlan, DateTime)? _importStager(
 /// The key is zeroed and the lock given up even when closing the
 /// repository throws (U047, S002 R-5); that error still reaches the caller,
 /// after the lock is free.
+///
+/// S003 (S002 review R-6): a write that hangs holds the repository's close
+/// for at most its close wait; the key is then zeroed all the same. The
+/// lock itself stays held until that write ends (see
+/// [EncryptedLogSink.close]), so this completes only then; the gate waits
+/// for it a bounded time (`pendingCloseWait`) and then says that the disk
+/// is still finishing the last save.
 Future<void> Function()? closeVaultOf(HealthRepository repo) {
   if (repo is! LogRepository) return null;
   final sink = repo.sink;

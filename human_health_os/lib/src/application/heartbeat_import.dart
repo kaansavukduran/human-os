@@ -665,9 +665,10 @@ ImportSkip? _readRow(
 /// typed-entry rules (`parseMeasuredAt`: clock changes, before 1900, the
 /// future), then the seconds are added. When the device's offset at that
 /// moment has seconds, the moment is taken from the full offset instead,
-/// so the device's clock reads exactly the written time (I003, D-060;
-/// typed entry still keeps the minute, I002 review L-1). The future and
-/// 1900 are checked again with the seconds.
+/// so the device's clock reads exactly the written time (I003, D-060). Since
+/// S003 (D-061) typed entry keeps that offset's seconds as well, so a line
+/// and a typed entry for the same minute are the same moment. The future
+/// and 1900 are checked again with the seconds.
 (DateTime?, ImportSkip?, Duration?) _momentOf(
   DateTime wall,
   Duration? offset,
@@ -708,9 +709,9 @@ ImportSkip? _readRow(
   Duration? localMean;
   final off = _offsetAt(zone, minuteAt);
   if (off.inSeconds % 60 != 0) {
-    // Typed entry cut this moment to the minute: take it from the full
-    // offset, and once more from the offset at that moment should the two
-    // differ (a change within the minute).
+    // Take the moment from the full offset (typed entry already did for
+    // the minute, D-061), and once more from the offset at that moment
+    // should the two differ (a change within the minute).
     at = wall.subtract(off);
     final again = _offsetAt(zone, at);
     if (again != off) at = wall.subtract(again);

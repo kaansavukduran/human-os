@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../application/heartbeat_service.dart';
 import '../../core/redact.dart' show errorCode;
+import '../../domain/ports/health_repository.dart' show StorageNotResponding;
 import '../../data/backup/backup_bundle.dart' show BackupError;
 import '../../domain/records/health_record.dart';
 import '../../l10n/strings.dart';
@@ -165,6 +166,14 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
         _outcome = null;
         _notice = s.fileImportSavedPartly(e.saved, e.total, e.code);
         _toStep(_Stage.done);
+      });
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time. The batch is all or nothing,
+      // but whether it landed is unknown: never "nothing was saved".
+      if (!mounted) return;
+      setState(() {
+        _notice = s.fileImportNotConfirmed(preview.toAdd, e.code);
+        _stage = _Stage.preview;
       });
     } on Object catch (e) {
       // Nothing was written: every store saves the batch all or nothing

@@ -688,6 +688,9 @@ class _EntryDetailState extends State<_EntryDetail> {
       setState(() => _errorCode = e.code);
     } on StorageWriteRefused catch (e) {
       setState(() => _errorCode = e.code);
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time; never "not saved".
+      setState(() => _errorCode = e.code);
     } catch (_) {
       setState(() => _errorCode = 'SAVE_FAILED');
     } finally {

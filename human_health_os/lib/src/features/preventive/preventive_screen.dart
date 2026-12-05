@@ -9,6 +9,7 @@ import '../../presentation/widgets/record_area_screen.dart';
 import '../../presentation/widgets/sheet_parts.dart';
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
+import '../../domain/ports/health_repository.dart' show StorageNotResponding;
 
 /// Preventive items (F009 slice 2): vaccinations, screenings and check-ups
 /// as the person names them, done, planned or unsure, with who they come
@@ -117,6 +118,11 @@ class _PreventiveSheetState extends State<_PreventiveSheet> {
     } on InputError catch (e) {
       _error = s.inputError(e.code);
       _errorField = e.field;
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time: the outcome is unknown, so
+      // never "nothing was written".
+      _error = s.inputError(e.code);
+      _errorField = null;
     } on Object {
       // A storage failure is said in words; nothing was written.
       _error = s.saveFailed;

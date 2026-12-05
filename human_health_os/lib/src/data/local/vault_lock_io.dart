@@ -83,6 +83,9 @@ class FileVaultLock implements VaultLock {
   static bool heldHere(File file) => _held.containsKey(file.absolute.path);
 
   @override
+  bool get heldByThisProcess => _held.containsKey(_path);
+
+  @override
   Future<bool> heldElsewhere() => _serial(() async {
     if (_held.containsKey(_path)) return true;
     // Reads only: a missing file means nobody has locked it yet.

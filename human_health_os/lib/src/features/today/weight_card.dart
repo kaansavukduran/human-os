@@ -103,6 +103,9 @@ class _WeightCardState extends State<WeightCard> {
       _errorCode = e.code;
     } on StorageWriteRefused catch (e) {
       _errorCode = e.code;
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time; never "not saved".
+      _errorCode = e.code;
     } catch (_) {
       // Storage/IO failure: say it was not saved (audit UX-2). Nothing is
       // shown as latest, because memory is only updated after a write.

@@ -49,6 +49,7 @@ class AppServices {
     this.planDevelopmentImport,
     this.stageDevelopmentImport,
     this.changePassphrase,
+    this.writeWatch,
   });
 
   final AppConfig config;
@@ -156,4 +157,9 @@ class AppServices {
   /// builds (memory only, G-32). Settings shows "Change passphrase" only
   /// when it is set.
   final PassphraseChanger? changePassphrase;
+
+  /// Whether a save waits longer than usual for the disk or did not finish
+  /// in time (S003, S002 review R-6); the app shows it above every page.
+  /// Null where the repository has no write queue to watch.
+  final StorageWriteWatch? writeWatch;
 }

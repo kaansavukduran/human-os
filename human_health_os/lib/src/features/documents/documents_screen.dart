@@ -9,6 +9,7 @@ import '../../presentation/widgets/record_area_screen.dart';
 import '../../presentation/widgets/sheet_parts.dart';
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
+import '../../domain/ports/health_repository.dart' show StorageNotResponding;
 
 /// Documents (F010 slice 1): references to the documents the person keeps,
 /// each field as typed: a title, what kind of document it is, its own date,
@@ -115,6 +116,11 @@ class _DocumentSheetState extends State<_DocumentSheet> {
     } on InputError catch (e) {
       _error = s.inputError(e.code);
       _errorField = e.field;
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time: the outcome is unknown, so
+      // never "nothing was written".
+      _error = s.inputError(e.code);
+      _errorField = null;
     } on Object {
       // A storage failure is said in words; nothing was written.
       _error = s.saveFailed;

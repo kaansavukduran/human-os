@@ -9,6 +9,7 @@ import '../domain/settings/appearance.dart';
 import '../domain/settings/date_style.dart';
 import '../features/onboarding/first_run_screen.dart';
 import '../data/local/encrypted_vault.dart';
+import '../data/local/log_repository.dart' show storageCloseWait;
 import '../data/local/sealed_preferences.dart' show SealedAppearanceStore;
 import '../features/vault/vault_gate_screen.dart';
 import '../l10n/strings.dart';
@@ -17,6 +18,7 @@ import '../presentation/theme/human_os_theme.dart';
 import '../presentation/widgets/interface_scale.dart';
 import '../presentation/widgets/text_icon.dart' show iconGrowth;
 import 'app_lock.dart';
+import 'save_status.dart';
 import 'app_services.dart';
 import 'appearance_scope.dart';
 import 'bootstrap.dart';
@@ -172,7 +174,12 @@ class _HumanOsAppState extends State<HumanOsApp> {
           _lockedNotice = true;
         });
       });
-      await _appearance.pendingSaves;
+      // Bounded (S003): a preferences save that hangs never keeps the
+      // vault open.
+      await _appearance.pendingSaves.timeout(
+        storageCloseWait,
+        onTimeout: () {},
+      );
     } catch (e) {
       logEvent('app_lock_failed', error: e);
     } finally {
@@ -372,8 +379,13 @@ class _HumanOsAppState extends State<HumanOsApp> {
                   // navigator in it) go before the new one is built; as a
                   // direct child of the guard's Stack, the new navigator
                   // would be built first and lose its HeroController.
-                  child: KeyedSubtree(
-                    child: ScaffoldMessenger(key: _messenger, child: child!),
+                  // A save that waits for the disk is said above every
+                  // page (S003).
+                  child: SaveStatusArea(
+                    watch: services?.writeWatch,
+                    child: KeyedSubtree(
+                      child: ScaffoldMessenger(key: _messenger, child: child!),
+                    ),
                   ),
                 ),
               ),

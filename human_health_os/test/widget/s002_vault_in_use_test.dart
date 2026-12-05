@@ -30,6 +30,9 @@ class FakeLock implements VaultLock {
   bool get heldHere => current != null && !current!.released;
 
   @override
+  bool get heldByThisProcess => heldHere;
+
+  @override
   Future<bool> heldElsewhere() async => other || heldHere;
 
   @override

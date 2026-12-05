@@ -10,6 +10,7 @@ import '../../presentation/widgets/whole_label_field.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_words.dart';
+import '../../domain/ports/health_repository.dart' show StorageNotResponding;
 
 /// Sleep on Today (F007 slice 3): the last nights as typed, going to bed and
 /// waking up, the time in bed between them and, if said, how waking felt.
@@ -208,6 +209,11 @@ class _NightSheetState extends State<_NightSheet> {
     } on InputError catch (e) {
       _error = s.inputError(e.code);
       _errorField = e.field;
+    } on StorageNotResponding catch (e) {
+      // S003: the disk did not answer in time: the outcome is unknown, so
+      // never "nothing was written".
+      _error = s.inputError(e.code);
+      _errorField = null;
     } on Object {
       _error = s.sleepSaveFailed;
       _errorField = null;

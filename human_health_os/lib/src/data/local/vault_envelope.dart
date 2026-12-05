@@ -19,6 +19,7 @@
 /// (gap G-35).
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' show max;
 import 'dart:typed_data';
@@ -28,7 +29,12 @@ import '../../domain/ports/health_repository.dart' show StorageWriteRefused;
 import '../crypto/recovery_key.dart';
 import '../crypto/vault_crypto.dart';
 import 'log_repository.dart'
-    show BatchLogSink, FirstLineReplaceable, LogSink, SizedLogStore;
+    show
+        BatchLogSink,
+        FirstLineReplaceable,
+        LogSink,
+        SizedLogStore,
+        StaleTempStore;
 import 'vault_lock.dart' show HeldVaultLock;
 
 export 'log_repository.dart' show encryptionEnvelopeV1;
@@ -354,7 +360,7 @@ String _firstLine(String text) =>
 
 /// A [LogSink] that seals every line before it reaches [raw] and opens them
 /// on read. Plaintext exists only in memory.
-class EncryptedLogSink implements LogSink, BatchLogSink {
+class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   EncryptedLogSink._(this.raw, this._dataKey, this._header, this._derive);
 
   /// A sink for a vault that does not exist yet. Both keys are wrapped when
@@ -425,6 +431,12 @@ class EncryptedLogSink implements LogSink, BatchLogSink {
   /// decrypted cannot be wiped (G-37); the app drops every reference.
   /// Then gives up the single-instance lock ([holdLock]); [lockReleased]
   /// completes once it is given up.
+  ///
+  /// A write to the stored file still in flight (one that hangs, S003)
+  /// keeps the lock until it ends, so no other window opens the vault while
+  /// a late rename or append of this session could still land; the key is
+  /// dropped at once all the same (every line of that write was sealed
+  /// before it started).
   void close() {
     if (_closed) return;
     _closed = true;
@@ -432,7 +444,40 @@ class EncryptedLogSink implements LogSink, BatchLogSink {
     _dataKey.fillRange(0, _dataKey.length, 0);
     final held = _lock;
     _lock = null;
-    if (held != null) _released = held.release();
+    if (held != null) _released = _rawSettled().then((_) => held.release());
+  }
+
+  /// Writes to [raw] in flight (S003).
+  int _rawWrites = 0;
+  Completer<void>? _rawIdle;
+
+  /// True while a write to the stored file has not ended (S003).
+  bool get writing => _rawWrites > 0;
+
+  /// Runs [op], a write to [raw], counted in [writing].
+  Future<T> _rawWrite<T>(Future<T> Function() op) async {
+    _rawWrites++;
+    try {
+      return await op();
+    } finally {
+      _rawWrites--;
+      if (_rawWrites == 0) {
+        _rawIdle?.complete();
+        _rawIdle = null;
+      }
+    }
+  }
+
+  Future<void> _rawSettled() => _rawWrites == 0
+      ? Future<void>.value()
+      : (_rawIdle ??= Completer<void>()).future;
+
+  /// Removes temporary files earlier writes left beside the stored file
+  /// (S003, I003 review F-3); runs when the vault opens, under its lock.
+  @override
+  Future<void> removeStaleTemps() async {
+    if (_closed) return;
+    if (raw case final StaleTempStore store) await store.removeStaleTemps();
   }
 
   /// The single-instance lock this sink's vault was opened under (S002).
@@ -442,7 +487,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink {
   /// Keeps [held] until [close] (S002, G-40).
   void holdLock(HeldVaultLock held) {
     if (_closed) {
-      _released = held.release();
+      _released = _rawSettled().then((_) => held.release());
       return;
     }
     _lock = held;
@@ -569,7 +614,8 @@ class EncryptedLogSink implements LogSink, BatchLogSink {
     final header = EnvelopeHeader(vaultId: id, slots: slots);
     // Header and sealed log header in one atomic write: a crash leaves no
     // envelope or a complete one.
-    await raw.create('${header.encode()}\n${_sealLine(id, 0, text)}');
+    final first = '${header.encode()}\n${_sealLine(id, 0, text)}';
+    await _rawWrite(() => raw.create(first));
     _header = header;
     _pending = null;
     _nextSeq = 1;
@@ -665,9 +711,9 @@ class EncryptedLogSink implements LogSink, BatchLogSink {
   Future<void> _writeAll(List<String> stored) async {
     try {
       if (raw case final BatchLogSink store) {
-        await store.appendLines(stored);
+        await _rawWrite(() => store.appendLines(stored));
       } else {
-        await raw.appendLine(stored.join('\n'));
+        await _rawWrite(() => raw.appendLine(stored.join('\n')));
       }
     } on StorageWriteRefused {
       rethrow; // nothing was written
@@ -684,7 +730,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink {
   /// Appends one stored line and keeps the expected size up to date.
   Future<void> _write(String stored) async {
     try {
-      await raw.appendLine(stored);
+      await _rawWrite(() => raw.appendLine(stored));
     } on StorageWriteRefused {
       rethrow; // nothing was written
     } catch (_) {
@@ -812,7 +858,10 @@ class EncryptedLogSink implements LogSink, BatchLogSink {
 
   /// Writes [updated] as line 1 in one atomic step where the store allows
   /// it; every byte after line 1 is kept.
-  Future<void> _writeHeader(EnvelopeHeader updated) async {
+  Future<void> _writeHeader(EnvelopeHeader updated) =>
+      _rawWrite(() => _writeHeaderNow(updated));
+
+  Future<void> _writeHeaderNow(EnvelopeHeader updated) async {
     final store = raw;
     if (store is FirstLineReplaceable) {
       // Byte for byte after line 1: a damaged line keeps its exact bytes

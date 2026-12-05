@@ -71,6 +71,13 @@ Matcher refused(String code) =>
 Matcher changeRefused(String code) =>
     throwsA(isA<PassphraseChangeRefused>().having((e) => e.code, 'code', code));
 
+/// Temporary files of [log] beside it (S003: each write names its own,
+/// `<log>.<16 hex>.tmp`; builds before S003 used `<log>.tmp`).
+List<File> tempsOf(File log) => [
+  for (final e in log.parent.listSync())
+    if (e is File && FileLogSink(log).isTempName(e.uri.pathSegments.last)) e,
+];
+
 void main() {
   group('S001 change the passphrase while unlocked', () {
     test('after a change the old passphrase fails, the new one opens the '
@@ -147,7 +154,7 @@ void main() {
       );
       expect(await file.readAsBytes(), bytes);
       expect(await file.lastModified(), modified);
-      expect(File('${file.path}.tmp').existsSync(), isFalse);
+      expect(tempsOf(file), isEmpty);
     });
 
     test('the rule of first setup and recovery applies; a new passphrase '
@@ -193,6 +200,9 @@ void main() {
         throwsA(isA<FileSystemException>()),
       );
       expect(await file.readAsBytes(), bytes, reason: 'vault untouched');
+      // What the rename would have put in place: a temp file of this write's
+      // own (S003); opening the vault again removes it.
+      final stagedBytes = tempsOf(file).single.readAsBytesSync();
       final reopen = vaultOn(FileLogSink(file));
       expect(
         await (await reopen.unlock(pass)).repository.records(me),
@@ -200,11 +210,17 @@ void main() {
       );
       await expectLater(reopen.unlock(next), cryptoFailure('NOT_AUTHENTIC'));
 
+      expect(tempsOf(file), isEmpty, reason: 'removed when it opened');
+
       // What the rename would have put in place is complete and opens with
       // the new passphrase only: either state of the file opens.
-      final tmp = File('${file.path}.tmp');
-      expect(tmp.existsSync(), isTrue);
-      final staged = vaultOn(FileLogSink(tmp));
+      final tmp = File('${file.path}.0123456789abcdef.tmp')
+        ..writeAsBytesSync(stagedBytes);
+      final staged = vaultOn(
+        FileLogSink(
+          File('${dir.path}/staged.hhosvault')..writeAsBytesSync(stagedBytes),
+        ),
+      );
       expect(
         await (await staged.unlock(next)).repository.records(me),
         hasLength(1),
@@ -212,17 +228,20 @@ void main() {
       await expectLater(staged.unlock(pass), cryptoFailure('NOT_AUTHENTIC'));
 
       // A torn temp file from an earlier crash is never read as the vault
-      // and is replaced by the next try.
+      // and never renamed over it: the next try writes a temp file of its
+      // own (S003, I003 review F-3); the leftover goes when the vault opens.
       await tmp.writeAsBytes((await tmp.readAsBytes()).sublist(0, 40));
+      final torn = await tmp.readAsBytes();
       expect(await file.readAsBytes(), bytes);
       crash = false;
       await o.changePassphrase!(current: pass, next: next);
-      expect(tmp.existsSync(), isFalse);
+      expect(await tmp.readAsBytes(), torn, reason: 'left as it was');
       expect(
         await (await vaultOn(FileLogSink(file)).unlock(next)).repository
             .records(me),
         hasLength(1),
       );
+      expect(tempsOf(file), isEmpty, reason: 'removed when it opened');
     });
 
     test('crash after the new line 1 was stored (outcome unknown): the file '

@@ -27,10 +27,18 @@ abstract interface class LocalZone {
   );
 }
 
-/// Every UTC instant (minute resolution) whose wall clock, by [toLocal],
-/// reads the given fields. Clock changes move by a few hours at most, so
-/// the neighbourhood of the first guess is scanned in quarter-hour steps
-/// (half-hour and 45-minute zones included).
+/// Every UTC instant whose wall clock, by [toLocal], reads exactly the
+/// given fields with seconds 0. Clock changes move by a few hours at most,
+/// so the offsets in force around the first guess are sampled in
+/// quarter-hour steps (half-hour and 45-minute zones included); each one
+/// gives the instant "wall time minus that offset", kept when the clock
+/// then reads that wall time exactly.
+///
+/// The instant keeps the offset's seconds (S003, D-061): in a zone whose
+/// offset had seconds (Istanbul +01:56:56 before October 1910) 07:45 is
+/// 05:48:04 UTC, the moment the clock read 07:45:00, never a minute-cut
+/// 05:48:00 (which read 07:44:56). For every whole-minute offset the
+/// result is the same as before.
 List<DateTime> _instantsFor(
   DateTime Function(DateTime utc) toLocal,
   DateTime guessUtc,
@@ -40,16 +48,40 @@ List<DateTime> _instantsFor(
   int h,
   int mi,
 ) {
+  final wall = DateTime.utc(y, mo, d, h, mi);
+  Duration offsetAt(DateTime t) {
+    final l = toLocal(t);
+    return DateTime.utc(
+      l.year,
+      l.month,
+      l.day,
+      l.hour,
+      l.minute,
+      l.second,
+    ).difference(t);
+  }
+
   final found = <DateTime>{};
   for (var m = -180; m <= 180; m += 15) {
     final t = guessUtc.add(Duration(minutes: m));
-    final l = toLocal(t);
+    final candidate = wall.subtract(offsetAt(t));
+    final l = toLocal(candidate);
     if (l.year == y &&
         l.month == mo &&
         l.day == d &&
         l.hour == h &&
-        l.minute == mi) {
-      found.add(DateTime.utc(t.year, t.month, t.day, t.hour, t.minute));
+        l.minute == mi &&
+        l.second == 0) {
+      found.add(
+        DateTime.utc(
+          candidate.year,
+          candidate.month,
+          candidate.day,
+          candidate.hour,
+          candidate.minute,
+          candidate.second,
+        ),
+      );
     }
   }
   return found.toList()..sort();
@@ -129,8 +161,10 @@ final DateTime earliestMeasuredAt = DateTime.utc(1900);
 
 InputError _error(String code) => InputError(code, 'when');
 
-/// Parses [raw] as typed in the "When" field into a UTC instant with
-/// seconds 0, or returns null for a blank field (the save time is used).
+/// Parses [raw] as typed in the "When" field into the UTC instant at which
+/// the clock read that time with seconds 0 (in a zone whose offset had
+/// seconds, the instant keeps them: S003, D-061), or returns null for a
+/// blank field (the save time is used).
 ///
 /// Accepted: `YYYY-MM-DD HH:MM` or `HH:MM` (today, by [zone] and [nowUtc]),
 /// both in local time, or with an explicit offset (`Z`, `+03:00`) after a

@@ -462,6 +462,16 @@ class S {
       'Not saved: the data file could not be opened for writing (another program may be using it, or its permissions changed). Nothing was written; try again.',
       'Kaydedilmedi: veri dosyası yazmak için açılamadı (başka bir program kullanıyor olabilir ya da izinleri değişmiş olabilir). Hiçbir şey yazılmadı; tekrar dene.',
     ),
+    // S003: a write the disk did not finish in time; its outcome is unknown.
+    'STORAGE_NOT_RESPONDING' => _t(
+      'Not confirmed: the disk did not answer in time, so this entry may or may not be saved. Nothing more can be saved in this session; close Human OS and open it again to see what was kept.',
+      'Doğrulanamadı: disk zamanında yanıt vermedi; bu kayıt kaydedilmiş de olabilir, kaydedilmemiş de. Bu oturumda başka bir şey kaydedilemez; neyin tutulduğunu görmek için Human OS\'u kapatıp yeniden aç.',
+    ),
+    // S003: refused at once after such a write; nothing reaches the disk.
+    'STORAGE_STOPPED' => _t(
+      'Not saved: the disk stopped answering earlier in this session. Nothing was written; close Human OS and open it again.',
+      'Kaydedilmedi: disk bu oturumda daha önce yanıt vermeyi bıraktı. Hiçbir şey yazılmadı; Human OS\'u kapatıp yeniden aç.',
+    ),
     // The write may have reached the file before the failure (e.g. a flush
     // that failed afterwards), so the text promises nothing either way.
     'SAVE_FAILED' => _t(
@@ -3245,6 +3255,19 @@ class S {
                   'hiçbiri tutulmadı'} ve zaman çizelgen değişmedi. Yeniden '
         'deneyebilirsin.',
   );
+
+  /// S003: the disk did not answer in time; the batch is all or nothing,
+  /// so it is either all there or not there at all.
+  String fileImportNotConfirmed(int total, String code) => _t(
+    'Not confirmed ($code). The disk did not answer in time, so '
+        '${total == 1 ? 'the measurement may or may not have been saved' : 'the ${_count(total)} measurements may or may not have been saved, all of them or none'}. '
+        'Nothing more can be saved in this session. Close Human OS and open '
+        'it again: your Timeline then shows what was kept.',
+    'Doğrulanamadı ($code). Disk zamanında yanıt vermedi; bu yüzden '
+        '${total == 1 ? 'ölçüm kaydedilmiş de olabilir, kaydedilmemiş de' : '${_count(total)} ölçüm ya hepsi birden kaydedildi ya da hiçbiri'}. '
+        'Bu oturumda başka bir şey kaydedilemez. Human OS\'u kapatıp yeniden '
+        'aç: zaman çizelgen neyin tutulduğunu gösterir.',
+  );
   String importedFromFile(String name) =>
       _t('From the file “$name”', '“$name” dosyasından');
 
@@ -3951,6 +3974,26 @@ class S {
   String get inUseBody => _t(
     'Your data is already open in another Human OS window. Only one window can open it at a time. Close that window, then try again.',
     'Verilerin başka bir Human OS penceresinde zaten açık. Aynı anda yalnızca bir pencere açabilir. O pencereyi kapat, sonra tekrar dene.',
+  );
+  // S003: this app's own last save still waits for the disk after the app
+  // lock, so the vault's lock is not given up yet.
+  String get savePendingTitle => _t('Waiting for the disk', 'Disk bekleniyor');
+  String get savePendingBody => _t(
+    'Human OS is still waiting for the disk to finish your last save, so it cannot open your data again yet. Try again in a moment.',
+    'Human OS son kaydının bitmesi için hâlâ diski bekliyor; bu yüzden verilerini henüz yeniden açamıyor. Biraz sonra tekrar dene.',
+  );
+  String get savePendingStill => _t(
+    'The disk has still not answered. If this keeps happening, close Human OS or restart this computer or phone; your data stays as the disk kept it.',
+    'Disk hâlâ yanıt vermedi. Bu sürerse Human OS\'u kapat ya da bu bilgisayarı veya telefonu yeniden başlat; verilerin diskin tuttuğu gibi kalır.',
+  );
+  // S003: shown above every page while a save waits for the disk.
+  String get saveSlow => _t(
+    'Still saving: the disk is slow to answer.',
+    'Hâlâ kaydediliyor: disk geç yanıt veriyor.',
+  );
+  String saveStopped(int seconds) => _t(
+    'Saving stopped: the disk did not answer within $seconds seconds. Your last entry may or may not be saved. Close Human OS and open it again to see what was kept.',
+    'Kaydetme durdu: disk $seconds saniye içinde yanıt vermedi. Son kaydın kaydedilmiş de olabilir, kaydedilmemiş de. Neyin tutulduğunu görmek için Human OS\'u kapatıp yeniden aç.',
   );
   String get inUseStill => _t(
     'It is still open in another window. Close that window first. If you cannot find it, restart this computer or phone: that closes it, and your data stays as it is.',

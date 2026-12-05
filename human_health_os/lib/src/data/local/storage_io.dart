@@ -8,6 +8,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show MethodChannel;
@@ -29,11 +30,17 @@ import 'vault_log.dart' show decodeLogBytes;
 export 'storage_status.dart';
 
 class FileLogSink
-    implements LogSink, BatchLogSink, FirstLineReplaceable, SizedLogStore {
+    implements
+        LogSink,
+        BatchLogSink,
+        FirstLineReplaceable,
+        SizedLogStore,
+        StaleTempStore {
   FileLogSink(
     this.file, {
     Future<void> Function(File tmp, String to)? rename,
     DirectorySync directorySync = syncDirectory,
+    this.syncWait = directorySyncWait,
   }) : _rename = rename ?? _renameFile,
        _syncDirectory = directorySync;
 
@@ -42,12 +49,76 @@ class FileLogSink
   /// Flushes the folder after each rename (S002, F-3); tests inject it.
   final DirectorySync _syncDirectory;
 
+  /// How long a write waits for that flush (S003, S002 review R-6).
+  final Duration syncWait;
+
   static Future<void> _renameFile(File tmp, String to) => tmp.rename(to);
 
   /// Moves the temp file over the vault in one step (POSIX rename(2); on
   /// Windows Dart's rename replaces an existing file). Tests replace it to
   /// simulate a crash before the move.
   final Future<void> Function(File tmp, String to) _rename;
+
+  static final Random _random = Random.secure();
+
+  /// A temporary file of its own for one write (S003, I003 review F-3):
+  /// `<log>.<16 hex characters>.tmp` beside the log, made with an exclusive
+  /// create, so a write only ever renames the file it has just written
+  /// itself. A leftover of an earlier write (a delete that failed, a
+  /// crash) is never truncated, reused or renamed over the log; no reader
+  /// opens it; [removeStaleTemps] removes it when the log is opened.
+  File _newTemp() {
+    final hex = StringBuffer();
+    for (var i = 0; i < 8; i++) {
+      hex.write(_random.nextInt(256).toRadixString(16).padLeft(2, '0'));
+    }
+    return File('${file.path}.$hex.tmp');
+  }
+
+  /// Whether [name] is a temporary file of this log: one of [_newTemp], or
+  /// `<log>.tmp` as builds before S003 named it.
+  bool isTempName(String name) {
+    final base = file.uri.pathSegments.last;
+    if (name == '$base.tmp') return true;
+    return name.startsWith(base) &&
+        RegExp(r'^\.[0-9a-f]{16}\.tmp$').hasMatch(name.substring(base.length));
+  }
+
+  /// Writes [bytes] to a new temporary file ([_newTemp]) with a flush.
+  /// On a failure the file, if this call made it, is removed again.
+  Future<File> _writeTemp(List<int> bytes) async {
+    final tmp = _newTemp();
+    var made = false;
+    try {
+      await tmp.create(exclusive: true);
+      made = true;
+      await tmp.writeAsBytes(bytes, flush: true);
+      return tmp;
+    } catch (_) {
+      if (made) await _deleteQuietly(tmp);
+      rethrow;
+    }
+  }
+
+  /// Removes temporary files of this log left by earlier writes (S003,
+  /// I003 review F-3): called when the log is opened, which for an
+  /// encrypted vault is after its single-instance lock is held. One that
+  /// cannot be removed stays where it is and is still never read or
+  /// renamed. Never throws.
+  @override
+  Future<void> removeStaleTemps() async {
+    try {
+      final dir = file.parent;
+      if (!await dir.exists()) return;
+      await for (final e in dir.list(followLinks: false)) {
+        if (e is File && isTempName(e.uri.pathSegments.last)) {
+          await _deleteQuietly(e);
+        }
+      }
+    } catch (_) {
+      // Left: never read, never renamed over the log.
+    }
+  }
 
   @override
   Future<String?> read() async =>
@@ -60,10 +131,9 @@ class FileLogSink
   Future<void> create(String text) async {
     await file.parent.create(recursive: true);
     // Write to a temp file and rename, so a crash never leaves a half header.
-    final tmp = File('${file.path}.tmp');
-    await tmp.writeAsString('$text\n', flush: true);
+    final tmp = await _writeTemp(utf8.encode('$text\n'));
     await tmp.rename(file.path);
-    await syncParentOf(file, _syncDirectory);
+    await syncParentOf(file, _syncDirectory, wait: syncWait);
   }
 
   /// Appends to the existing log only. A vault file that disappeared (moved
@@ -90,14 +160,17 @@ class FileLogSink
   }
 
   /// Appends a batch all or nothing (I003): the stored bytes, kept exactly,
-  /// and [lines] go to a temporary file beside the log, which then replaces
-  /// it in one rename (as [create] and [replaceFirstLine]). A write that
-  /// fails part way (a full disk) leaves the log as it was: the temporary
-  /// file is removed and [StorageWriteRefused] `VAULT_WRITE_FAILED` says
-  /// nothing was stored. A log that disappeared is never re-created
-  /// (`VAULT_MISSING`), and one that grew meanwhile (another window of a
-  /// development build) is not replaced (`VAULT_CHANGED`). Costs a copy of
-  /// the log per batch; batches are rare (an import), lines stay appends.
+  /// and [lines] go to a temporary file of this write's own ([_newTemp]),
+  /// which then replaces the log in one rename (as [create] and
+  /// [replaceFirstLine]). A write that fails part way (a full disk) leaves
+  /// the log as it was: the temporary file is removed and
+  /// [StorageWriteRefused] `VAULT_WRITE_FAILED` says nothing was stored. A
+  /// log that disappeared is never re-created (`VAULT_MISSING`), and one
+  /// whose bytes are no longer exactly the ones this write copied (another
+  /// window of a development build added a line, or the file was replaced)
+  /// is not replaced (`VAULT_CHANGED`; S003, I003 review F-3: before, only
+  /// the length was compared). Costs a copy of the log per batch, and one
+  /// more read; batches are rare (an import), lines stay appends.
   @override
   Future<void> appendLines(List<String> lines) async {
     if (lines.isEmpty) return;
@@ -114,28 +187,52 @@ class FileLogSink
         ..add(utf8.encode(l))
         ..addByte(0x0A);
     }
-    final tmp = File('${file.path}.tmp');
+    final staged = out.takeBytes();
+    File? tmp;
     var renaming = false;
     try {
-      await tmp.writeAsBytes(out.takeBytes(), flush: true);
-      if (await file.length() != bytes.length) {
+      tmp = await _writeTemp(staged);
+      if (!await _stillHolds(bytes)) {
         throw const StorageWriteRefused('VAULT_CHANGED');
       }
       renaming = true;
       await _rename(tmp, file.path);
     } catch (e) {
       // rename(2) is atomic: when it reports a failure the log is unchanged.
-      // A temporary file that is gone after a failed rename was moved after
-      // all (its outcome was reported wrongly): the batch is stored.
-      if (renaming && !await _exists(tmp)) {
-        await syncParentOf(file, _syncDirectory);
+      // A temporary file that is gone after a failed rename, with the log
+      // now exactly as long as what was staged, was moved after all (its
+      // outcome was reported wrongly): the batch is stored. A temporary
+      // file that only vanished (removed by someone else) is not.
+      if (renaming &&
+          !await _exists(tmp!) &&
+          await _lengthOr(file) == staged.length) {
+        await syncParentOf(file, _syncDirectory, wait: syncWait);
         return;
       }
-      await _deleteQuietly(tmp);
+      if (tmp != null) await _deleteQuietly(tmp);
       if (e is StorageWriteRefused) rethrow;
       throw const StorageWriteRefused('VAULT_WRITE_FAILED');
     }
-    await syncParentOf(file, _syncDirectory);
+    await syncParentOf(file, _syncDirectory, wait: syncWait);
+  }
+
+  /// True when the log still holds exactly [bytes].
+  Future<bool> _stillHolds(Uint8List bytes) async {
+    if (await file.length() != bytes.length) return false;
+    final now = await file.readAsBytes();
+    if (now.length != bytes.length) return false;
+    for (var i = 0; i < now.length; i++) {
+      if (now[i] != bytes[i]) return false;
+    }
+    return true;
+  }
+
+  static Future<int?> _lengthOr(File f) async {
+    try {
+      return await f.length();
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<bool> _exists(File f) async {
@@ -150,7 +247,7 @@ class FileLogSink
     try {
       if (await f.exists()) await f.delete();
     } catch (_) {
-      // Left behind: the next batch, create or header change replaces it.
+      // Left behind: never read or renamed; removed when the log opens.
     }
   }
 
@@ -166,10 +263,9 @@ class FileLogSink
       ..add(utf8.encode(line))
       ..addByte(0x0A);
     if (cut >= 0) out.add(Uint8List.sublistView(bytes, cut + 1));
-    final tmp = File('${file.path}.tmp');
-    await tmp.writeAsBytes(out.takeBytes(), flush: true);
+    final tmp = await _writeTemp(out.takeBytes());
     await _rename(tmp, file.path);
-    await syncParentOf(file, _syncDirectory);
+    await syncParentOf(file, _syncDirectory, wait: syncWait);
   }
 }
 

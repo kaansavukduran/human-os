@@ -22,6 +22,10 @@ abstract interface class VaultLock {
   /// a lock that is not [HeldVaultLock.enforced]: the vault opens as it
   /// did before S002, and the checks of the encrypted sink still apply.
   Future<HeldVaultLock> acquire();
+
+  /// True while this process itself holds the lock (S003): a session the
+  /// app lock closed whose last write to the disk has not ended yet.
+  bool get heldByThisProcess;
 }
 
 /// A lock this session holds.

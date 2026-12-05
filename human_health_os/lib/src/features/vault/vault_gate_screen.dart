@@ -130,6 +130,10 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
 
   /// "Try again" found the vault still open elsewhere (S002).
   bool _stillInUse = false;
+
+  /// The lock is this app's own: the session the app lock closed still
+  /// waits for the disk to finish its last write (S003).
+  bool _savePending = false;
   bool _checking = false;
   bool _busy = false;
   String? _error;
@@ -291,6 +295,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       logEvent(failed, error: e);
       _access = VaultAccess.inUse;
       _go(_Mode.inUse);
+      _savePending = _vault.waitingForLastSave;
     } on VaultEnvelopeError catch (e) {
       logEvent(failed, error: e);
       if (e.code == 'VAULT_EXISTS') {
@@ -371,6 +376,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       setState(() {
         _checking = false;
         _stillInUse = true;
+        _savePending = _vault.waitingForLastSave;
       });
       return;
     }
@@ -443,6 +449,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       logEvent('vault_set_aside_failed', error: e);
       _access = VaultAccess.inUse;
       _go(_Mode.inUse);
+      _savePending = _vault.waitingForLastSave;
     } catch (e) {
       logEvent('vault_set_aside_failed', error: e);
       _error = s.gateFailed(errorCode(e) ?? e.runtimeType.toString());
@@ -808,10 +815,16 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   /// Open in another window (S002, G-40). Plain words in the page's usual
   /// colours (not an error: nothing is wrong with the data); no unlock, no
   /// other way in, only "Try again".
+  ///
+  /// When the lock is this app's own (S003: the session the app lock closed
+  /// still waits for the disk), the words say that instead; the step and
+  /// its one button are the same.
   List<Widget> _inUse(S s, TextTheme text) => [
-    _title(s.inUseTitle, text, icon: Icons.filter_none_outlined),
+    _savePending
+        ? _title(s.savePendingTitle, text, icon: Icons.hourglass_top)
+        : _title(s.inUseTitle, text, icon: Icons.filter_none_outlined),
     Text(
-      s.inUseBody,
+      _savePending ? s.savePendingBody : s.inUseBody,
       key: const ValueKey('gate-in-use-body'),
       style: text.bodyLarge,
     ),
@@ -821,7 +834,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         child: Semantics(
           liveRegion: true,
           child: Text(
-            s.inUseStill,
+            _savePending ? s.savePendingStill : s.inUseStill,
             key: const ValueKey('gate-in-use-still'),
             style: text.bodyMedium,
           ),

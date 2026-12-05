@@ -130,6 +130,55 @@ class StorageWriteRefused implements Exception, CodedError {
   String toString() => 'StorageWriteRefused($code)';
 }
 
+/// A write that the store did not finish in the time the app waits for it
+/// (S003, S002 review R-6: a disk, flush or folder sync that hangs). Its
+/// outcome is unknown: the entry may or may not be stored, so this is never
+/// "nothing was written" and never "saved". The session then stops writing
+/// (`STORAGE_STOPPED`) so what it shows cannot drift from the file.
+class StorageNotResponding implements Exception, CodedError {
+  const StorageNotResponding();
+
+  @override
+  String get code => 'STORAGE_NOT_RESPONDING';
+
+  @override
+  String toString() => 'StorageNotResponding($code)';
+}
+
+/// How the writes of a session stand (S003).
+enum StorageWriteState {
+  /// Nothing waits, or what waits is still within the usual time.
+  idle,
+
+  /// A write has waited longer than usual for the disk.
+  slow,
+
+  /// A write did not finish in time: its outcome is unknown and the
+  /// session saves nothing more.
+  notResponding,
+}
+
+/// The current [StorageWriteState] of a session, with listeners. Pure
+/// Dart, so the data layer needs no Flutter; the app shows it.
+class StorageWriteWatch {
+  StorageWriteState _value = StorageWriteState.idle;
+  final List<void Function()> _listeners = [];
+
+  StorageWriteState get value => _value;
+
+  set value(StorageWriteState next) {
+    if (next == _value) return;
+    _value = next;
+    for (final l in List.of(_listeners)) {
+      l();
+    }
+  }
+
+  void addListener(void Function() l) => _listeners.add(l);
+
+  void removeListener(void Function() l) => _listeners.remove(l);
+}
+
 abstract interface class HealthRepository {
   StorageDescription get description;
 

@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-04 · U051@v0.32 closed (words never below 0.8x, syllable breaks only for words wider than the line; tiles and icon buttons keep words whole; file names break as codes; titles use the chosen font); 14 gates PASS (EV-*-F007-1916…1929).
+- CONFIRMED · 2026-12-05 · Q015@v0.32 closed (full screen matrix after U051: 604/604 PASS; on a line naming a file only the name may shrink; web word and İ fixes; import steps start at their top); 14 gates PASS (EV-*-F007-1930…1943).
 
 ## Next step
-- PLANNED · Q015@v0.32: full Chromium screen matrix after U051 (word floor, hyphen breaks, file names, titles in the chosen font).
+- PLANNED · I003@v0.32: import saved all or nothing on every store; -00:00 and historical offsets with seconds.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

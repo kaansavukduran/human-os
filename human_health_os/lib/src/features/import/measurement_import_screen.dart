@@ -71,11 +71,17 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
   /// lazy list corrects the offset once it lays out the first rows with
   /// their real heights: after "Add" at 2× text on 320 dp the summary was
   /// left under the top bar (Q015 FU-1 re-run).
+  ///
+  /// The looks run in the frames right after the step changes (each asks
+  /// for the next frame), never later: a look left waiting for the next
+  /// frame ran in the frame of the person's first scroll and took it back
+  /// to the top.
   void _toTop(int tries) {
     if (!mounted || !_scroll.hasClients) return;
     if (_scroll.offset != 0) _scroll.jumpTo(0);
     if (tries > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _toTop(tries - 1));
+      WidgetsBinding.instance.scheduleFrame();
     }
   }
 

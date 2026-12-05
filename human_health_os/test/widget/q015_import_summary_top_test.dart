@@ -36,7 +36,48 @@ final _file = [
   '',
 ].join('\n');
 
+ScrollPosition _position(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('screen-import')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;
+
 void main() {
+  // The second look happens in the frames right after the step changes,
+  // never later: a first look left waiting for the next frame took the
+  // person's first scroll of the preview back to the top (the screen
+  // matrix's 1× preview could not reach its rows).
+  for (final locale in const [Locale('en'), Locale('tr')]) {
+    testWidgets('${locale.languageCode}, 320x640: the person\'s first scroll '
+        'of the preview stays where they scrolled', (tester) async {
+      small(tester);
+      final services = await boot(tester, FakePicker(_file, _name));
+      await tester.pumpWidget(
+        themedHost(
+          services,
+          locale: locale,
+          text: 1.0,
+          font: FontChoice.system,
+        ),
+      );
+      await tap(tester, 'open-import');
+      await choose(tester);
+      expect(_position(tester).pixels, 0);
+      await tester.drag(
+        find.byKey(const ValueKey('screen-import')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(_position(tester).pixels, greaterThan(200));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   for (final locale in const [Locale('en'), Locale('tr')]) {
     for (final scale in const [1.0, 2.0]) {
       testWidgets('${locale.languageCode}, 320x640, $scale×, every font: '

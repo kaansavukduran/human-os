@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-05 · S003@v0.32 closed (a hanging write never freezes the app or the lock, never claimed saved; no write after the vault closes; per-write temp files; typed entry keeps offset seconds, D-061); 14 gates PASS (EV-*-F007-1958…1971).
+- CONFIRMED · 2026-12-05 · U052@v0.32 closed (the disk banner and stop count only disk work; five screens and the Medications sheets show honest save messages; lock wait tested); 14 gates PASS (EV-*-F007-1972…1985).
 
 ## Next step
-- PLANNED · U052@v0.32: saving states that tell the truth on every screen; no disk-slow banner during key derivation.
+- PLANNED · Q016@v0.32: full Chromium screen matrix after I003, S003 and U052 (save states, banner, gate).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

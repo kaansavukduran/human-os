@@ -3,48 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "U052",
-    "contract": "v0.32",
-    "run_id": "U052@v0.32",
-    "slice": "Saving states that tell the truth everywhere: the disk-slow banner and 20 s stop count only disk work, never the passphrase key derivation (S003 L-4, a plain EN/TR busy line for the key step instead); activity, conditions, nutrition, medications and the feeling card show their own honest message when a save may or may not have landed or was refused (S003 not reached); a test for the app lock bounded wait on a pending preferences save (S003 L-5); EN/TR at 1x and 2x on 320 dp, tests that fail on the old code",
-    "goal": "Saving states that tell the truth everywhere: the disk-slow banner and 20 s stop count only disk work, never the passphrase key derivation (S003 L-4, a plain EN/TR busy line for the key step instead); activity, conditions, nutrition, medications and the feeling card show their own honest message when a save may or may not have landed or was refused (S003 not reached); a test for the app lock bounded wait on a pending preferences save (S003 L-5); EN/TR at 1x and 2x on 320 dp, tests that fail on the old code",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "6f64e1c",
-    "app_revision": null,
-    "started_at": "2026-12-05T20:09:35Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os",
-      "docs",
-      "reports"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 2797552 aa651af 3417a01 bdd1248"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "S003"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -55,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "S003@v0.32 (2026-12-05, source revision d7f8d4a6b42e)",
+  "last_completed_forge": "U052@v0.32 (2026-12-05, source revision 5fb55bec646e)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -68,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-1958",
+      "evidence_id": "EV-TEST-F007-1972",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-1959",
+      "evidence_id": "EV-TEST-F007-1973",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-1960",
+      "evidence_id": "EV-TEST-F007-1974",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (2156 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-1961",
+      "gate": "flutter test, TZ=UTC (2223 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-1975",
       "criterion": "AC-1..AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-1962",
+      "evidence_id": "EV-TEST-F007-1976",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1963",
+      "evidence_id": "EV-BUILD-F007-1977",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-1964",
+      "evidence_id": "EV-RUNTIME-F007-1978",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-1971",
+      "evidence_id": "EV-RUNTIME-F007-1985",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-1965",
+      "evidence_id": "EV-TEST-F007-1979",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-1966",
+      "evidence_id": "EV-BUILD-F007-1980",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (2157 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-1967",
+      "gate": "flutter test with TZ=America/New_York (2224 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-1981",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-1968",
+      "evidence_id": "EV-TEST-F007-1982",
       "criterion": "AC-1..AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-1969",
+      "evidence_id": "EV-TEST-F007-1983",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-1970",
+      "evidence_id": "EV-TEST-F007-1984",
       "criterion": "AC-4",
-      "source_revision": "d7f8d4a6b42eaa9fdfba7010f33617121934c9af",
+      "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
       "result": "PASS"
     }
   ],
@@ -194,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "U052",
+    "forge_id": "Q016",
     "contract": "v0.32",
-    "run_id": "U052@v0.32",
-    "slice": "Saving states that tell the truth everywhere: the disk-slow banner and 20 s stop count only disk work, never the passphrase key derivation (S003 L-4, a plain EN/TR busy line for the key step instead); activity, conditions, nutrition, medications and the feeling card show their own honest message when a save may or may not have landed or was refused (S003 not reached); a test for the app lock bounded wait on a pending preferences save (S003 L-5); EN/TR at 1x and 2x on 320 dp, tests that fail on the old code",
-    "why": "S003 bounded hanging writes but a slow device can show a false disk-slow banner during a passphrase change, five screens show only the banner on a hang, and the lock wait has no test.",
+    "run_id": "Q016@v0.32",
+    "slice": "Full Chromium screen matrix after I003, S003 and U052 (the Nothing was saved import state, the still-saving banner and saving-stopped state, the five screens and Medications sheets with honest save messages, Preparing the new passphrase line, the Waiting for the disk gate): every group in release and debug at 320 1x/2x, desktop and the palettes, new cells for the save states where the web build can reach them; by-eye sample; fix what it finds with EN/TR tests",
+    "why": "I003, S003 and U052 added banners, gate states and save messages on many screens that only widget tests have seen.",
     "depends_on": [
-      "S003"
+      "U052"
     ]
   },
-  "updated_at": "2026-12-05T15:55:06Z",
+  "updated_at": "2026-12-05T20:55:55Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -24781,6 +24742,161 @@
         "I003"
       ],
       "review": "Independent Opus review: APPROVE AFTER FIXES. Fixed before the gates (57e6811, High H-1): with the lock bounded to 5 s a passphrase change still running its key derivation could write a slot wrapping the zeroed key after the vault lock was released, telling the person changed while neither passphrase opened the vault (confirmed on 062dd82); the encrypted sink now refuses any write that starts after it closes (VAULT_LOCKED), a write already in flight still finishes. Also fixed: saves queued behind a hung write are refused at once with nothing-written wording; three older tests un-loosened (own temp-name check, 2d28fa5); a sub-minute zone change test (3f49862). Checked: no plaintext fallback, vault lock held until the hung write ends, cleanup never removes the log or other files, D-061 round-trip over 9 zones and 12 dates (213,970 times), 19 of 21 mutation probes caught. Left (Low): the banner also counts key derivation (L-4), the lock wait on a pending preferences save untested (L-5), a development second-window cleanup race (L-6), about 0.37 s extra per import at 100 MB (I-1).",
+      "out_of_scope": []
+    },
+    "U052@v0.32": {
+      "forge_id": "U052",
+      "contract": "v0.32",
+      "run_id": "U052@v0.32",
+      "slice": "Saving states that tell the truth everywhere: the disk-slow banner and 20 s stop count only disk work, never the passphrase key derivation (S003 L-4, a plain EN/TR busy line for the key step instead); activity, conditions, nutrition, medications and the feeling card show their own honest message when a save may or may not have landed or was refused (S003 not reached); a test for the app lock bounded wait on a pending preferences save (S003 L-5); EN/TR at 1x and 2x on 320 dp, tests that fail on the old code",
+      "goal": "Saving states that tell the truth everywhere: the disk-slow banner and 20 s stop count only disk work, never the passphrase key derivation (S003 L-4, a plain EN/TR busy line for the key step instead); activity, conditions, nutrition, medications and the feeling card show their own honest message when a save may or may not have landed or was refused (S003 not reached); a test for the app lock bounded wait on a pending preferences save (S003 L-5); EN/TR at 1x and 2x on 320 dp, tests that fail on the old code",
+      "status": "DONE",
+      "baseline_commit": "6f64e1c",
+      "app_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+      "started_at": "2026-12-05T20:09:35Z",
+      "finished_at": "2026-12-05T20:55:55Z",
+      "scope": [
+        "human_health_os",
+        "docs",
+        "reports"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 2797552 aa651af 3417a01 bdd1248",
+        "GATES: 14 receipts on clean tree 5fb55be, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-1984",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-1972",
+        "EV-TEST-F007-1973",
+        "EV-TEST-F007-1974",
+        "EV-TEST-F007-1975",
+        "EV-TEST-F007-1976",
+        "EV-BUILD-F007-1977",
+        "EV-RUNTIME-F007-1978",
+        "EV-RUNTIME-F007-1985",
+        "EV-TEST-F007-1979",
+        "EV-BUILD-F007-1980",
+        "EV-RUNTIME-F007-1981",
+        "EV-TEST-F007-1982",
+        "EV-TEST-F007-1983",
+        "EV-TEST-F007-1984"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-1972",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-1973",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-1974",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (2223 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-1975",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-1976",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1977",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-1978",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-1985",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-1979",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-1980",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (2224 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-1981",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-1982",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-1983",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-1984",
+          "criterion": "AC-4",
+          "source_revision": "5fb55bec646e67fd75506844d8f794cd012a2b15",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "U052_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "S003"
+      ],
+      "review": "Independent Opus review: APPROVE AFTER FIXES. S003 H-1 protection holds with key derivation outside the disk timers (a slot wrapping zeros after the lock is refused VAULT_LOCKED), the app lock still closes within 5 s, key derivation never holds the vault lock, temporary keys and the data key zeroed. Fixed before the gates: the restore and import switch (lockAndDrain) counted key derivation as disk time and could stop saving on a healthy disk, now disk-only (3417a01, L-1); 13 tests for the Medications plan and dose sheets, pause after a lock and one Save at a time (aa651af, L-2). The 40 screen tests fail on the old screens; 12 mutations caught. Left (Low/Info): a second Save after a hang says Nothing was written (true, banner keeps unknown), the Medications Save button shows no progress, the preparing line also shows while the current passphrase is checked, the 2 x 20 s stop bound documented.",
       "out_of_scope": []
     }
   },

@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-05 · I003@v0.32 closed (an import is saved all or nothing on every store; -00:00 keeps UTC with the local zone unknown; offsets with seconds kept exactly; D-060); 14 gates PASS (EV-*-F007-1944…1957).
+- CONFIRMED · 2026-12-05 · S003@v0.32 closed (a hanging write never freezes the app or the lock, never claimed saved; no write after the vault closes; per-write temp files; typed entry keeps offset seconds, D-061); 14 gates PASS (EV-*-F007-1958…1971).
 
 ## Next step
-- PLANNED · S003@v0.32: a hanging disk write never freezes the app; stale .tmp; typed entry keeps seconds offsets.
+- PLANNED · U052@v0.32: saving states that tell the truth on every screen; no disk-slow banner during key derivation.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

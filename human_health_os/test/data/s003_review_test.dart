@@ -14,6 +14,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/app/bootstrap.dart' show closeVaultOf;
 import 'package:human_health_os/src/application/heartbeat_service.dart';
+import 'package:human_health_os/src/application/input_error.dart';
+import 'package:human_health_os/src/application/measured_at.dart';
 import 'package:human_health_os/src/data/crypto/recovery_key.dart';
 import 'package:human_health_os/src/data/crypto/vault_crypto.dart';
 import 'package:human_health_os/src/data/local/encrypted_vault.dart';
@@ -26,6 +28,15 @@ import 'encrypted_vault_test.dart' show cheap, pass;
 import 's003_hanging_write_test.dart' show HangingSink, TestLock, repoOn;
 
 const next = 'Yeşil-Balık 9 Kapı Masa!';
+
+/// Amsterdam as the zone database has it in 1937: +01:19:32 (summer time
+/// on local mean time) until 1937-06-30 22:40:28 UTC, +01:20 after. The
+/// clock went from 24:00:00 to 00:00:28: a change of less than a minute.
+const amsterdam = OffsetRuleZone(_amsterdam);
+Duration _amsterdam(DateTime u) =>
+    u.isBefore(DateTime.utc(1937, 6, 30, 22, 40, 28))
+    ? const Duration(hours: 1, minutes: 19, seconds: 32)
+    : const Duration(hours: 1, minutes: 20);
 
 Matcher refused(String code) =>
     throwsA(isA<StorageWriteRefused>().having((e) => e.code, 'code', code));
@@ -199,5 +210,22 @@ void main() {
     final left = {for (final e in dir.listSync()) e.uri.pathSegments.last};
     expect(left, {'vault.hhosvault', ...keep});
     expect(log.readAsStringSync(), '{"h":1}\n');
+  });
+
+  test('D-061 typed entry across a change of less than a minute: the '
+      'minute whose :00 never happened is refused, its neighbours keep '
+      'their exact moments', () {
+    final now = DateTime.utc(2026, 12, 5, 10);
+    DateTime? at(String t) => parseMeasuredAt(t, nowUtc: now, zone: amsterdam);
+    expect(at('1937-06-30 23:59'), DateTime.utc(1937, 6, 30, 22, 39, 28));
+    // 00:00:00 never showed (the clock read 00:00:28 at once), so the
+    // typed 00:00 has no moment; never 22:40:28 UTC, which read 00:00:28.
+    expect(
+      () => at('1937-07-01 00:00'),
+      throwsA(
+        isA<InputError>().having((e) => e.code, 'code', 'TIME_DOES_NOT_EXIST'),
+      ),
+    );
+    expect(at('1937-07-01 00:01'), DateTime.utc(1937, 6, 30, 22, 41));
   });
 }

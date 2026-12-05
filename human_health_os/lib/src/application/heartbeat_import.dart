@@ -187,8 +187,9 @@ class ImportRow {
   /// L-1); null for every whole-minute offset.
   Duration? localMeanOffset;
 
-  /// [at] on this device's clock, as `YYYY-MM-DD HH:MM[:SS]` (seconds only
-  /// when the file wrote them); null until [at] is known or when the line
+  /// [at] on this device's clock, as `YYYY-MM-DD HH:MM[:SS]` (seconds when
+  /// the file wrote them, or when an offset with seconds puts the clock off
+  /// the minute); null until [at] is known or when the line
   /// named no zone (then the file's text is already local time).
   String? get localText {
     final a = at, dev = deviceOffset;
@@ -197,7 +198,9 @@ class ImportRow {
     String two(int v) => v.toString().padLeft(2, '0');
     return '${l.year.toString().padLeft(4, '0')}-${two(l.month)}-'
         '${two(l.day)} ${two(l.hour)}:${two(l.minute)}'
-        '${hasSeconds ? ':${two(l.second)}' : ''}';
+        // An offset with seconds moves the clock off the minute: the
+        // seconds are shown then too, never cut away (I003 review).
+        '${hasSeconds || l.second != 0 ? ':${two(l.second)}' : ''}';
   }
 
   /// True when the line's zone is not this device's at that moment.

@@ -575,6 +575,71 @@ void main() {
     await FileLogSink(file).appendLines(['', '{"x":1}']);
     expect(file.readAsStringSync(), '{"h":1}\n\n{"x":1}\n');
   });
+
+  // I003 review: a rename that moved the file but reported a failure must
+  // count as stored. Called a failure, the encrypted vault would give its
+  // numbers back and seal the next lines with numbers already in the file.
+  test('a rename that moved the file but reported a failure counts as '
+      'stored; the encrypted vault never reuses those numbers', () async {
+    final location = '${tmp.path}/vault.hhosvault';
+    var wrongReport = false;
+    final raw = FileLogSink(
+      File(location),
+      rename: (t, to) async {
+        await t.rename(to);
+        if (wrongReport) {
+          wrongReport = false;
+          throw const FileSystemException('moved, reported as failed');
+        }
+      },
+    );
+    final opened = await EncryptedVault(
+      raw: raw,
+      location: location,
+      newKdf: cheap,
+    ).create(passphrase: pass, recoveryKey: newRecoveryKey());
+    final (svc, me) = await service(opened.repository);
+    await typedWeight(svc, me);
+    final p = await previewOf(svc, me);
+    wrongReport = true;
+    final out = await svc.saveMeasurementImport(
+      profileId: me,
+      preview: p,
+      fileName: 'a.csv',
+    );
+    expect(out.added, rows);
+    expect(File('$location.tmp').existsSync(), isFalse);
+    // One more entry after it: numbered after the batch, not over it.
+    await svc.recordWeightKg(
+      profileId: me,
+      input: '72',
+      observedAt: DateTime.utc(2026, 11, 2, 8),
+    );
+    final seqs = [
+      for (final l in File(location).readAsLinesSync().skip(1))
+        if (l.isNotEmpty) (jsonDecode(l) as Map)['s'] as int,
+    ];
+    expect(seqs.toSet(), hasLength(seqs.length), reason: 'a number reused');
+    final again = await EncryptedVault(
+      raw: FileLogSink(File(location)),
+      location: location,
+      newKdf: cheap,
+    ).unlock(pass);
+    expect(again.report.warnings, isEmpty);
+    expect(await again.repository.records(me), hasLength(rows + 2));
+  });
+
+  test('a temporary file left by a crash is never read as the log and is '
+      'replaced by the next batch', () async {
+    final file = File('${tmp.path}/log.jsonl');
+    await FileLogSink(file).create('{"h":1}');
+    File('${file.path}.tmp').writeAsStringSync('{"h":1}\n{"half":');
+    final sink = FileLogSink(file);
+    expect(await sink.read(), '{"h":1}\n');
+    await sink.appendLines(['{"x":1}']);
+    expect(file.readAsStringSync(), '{"h":1}\n{"x":1}\n');
+    expect(File('${file.path}.tmp').existsSync(), isFalse);
+  });
 }
 
 /// The log file, where a second writer appends a line right after this

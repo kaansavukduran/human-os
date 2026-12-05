@@ -131,7 +131,17 @@ void main() {
       // Without the seconds of the time it is the same rule.
       final hm = await one('1930-06-01 07:45+00:19:32');
       expect(hm.at, DateTime.utc(1930, 6, 1, 7, 25, 28));
-      expect(hm.localText, '1930-06-01 07:25');
+      // The device's clock is 07:25:28: its seconds are shown, never cut
+      // to "07:25" (I003 review).
+      expect(hm.localText, '1930-06-01 07:25:28');
+      // A file time without seconds on a device whose zone had seconds.
+      final dev = await one('1905-06-01T05:48Z', zone: istanbul);
+      expect(dev.localText, '1905-06-01 07:44:56');
+      // Whole-minute offsets keep the file's own precision (I002).
+      expect(
+        (await one('1930-06-01 07:45+03:00')).localText,
+        '1930-06-01 04:45',
+      );
     });
 
     test('a negative one (Liberia −00:44:30 until 1972)', () async {

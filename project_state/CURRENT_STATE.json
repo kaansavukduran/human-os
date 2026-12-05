@@ -3,9 +3,49 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q015",
+    "contract": "v0.32",
+    "run_id": "Q015@v0.32",
+    "slice": "Full Chromium screen matrix after U051 (word floor 0.8x with syllable breaks, tiles and icon buttons whole, file names as codes, theme font on titles, top bar half-window cap, tool icon edge cap 44 px): every group in release and debug at 320 1x/2x, desktop and the palettes; by-eye sample with attention to hyphen breaks, the More sheet at 2x, file names and titles in the chosen font; fix what it finds with EN/TR tests",
+    "goal": "Full Chromium screen matrix after U051 (word floor 0.8x with syllable breaks, tiles and icon buttons whole, file names as codes, theme font on titles, top bar half-window cap, tool icon edge cap 44 px): every group in release and debug at 320 1x/2x, desktop and the palettes; by-eye sample with attention to hyphen breaks, the More sheet at 2x, file names and titles in the chosen font; fix what it finds with EN/TR tests",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "f6196a6",
+    "app_revision": null,
+    "started_at": "2026-12-05T10:26:44Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "tools",
+      "reports",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 68df128 aa56bcc c600a5f 1313486 3b66299 6b9616e 786fc8b 1dcf1b4 08a9a81 1272c39"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U051"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

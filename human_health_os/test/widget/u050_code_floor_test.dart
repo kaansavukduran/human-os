@@ -37,6 +37,37 @@ const synthetic =
 /// The paragraph's own size as a share of 1×.
 double drawnScale(RenderParagraph p) => p.textScaler.scale(100) / 100;
 
+/// The font size each code unit of [p]'s text is drawn at, in pixels: its
+/// span's size (or the size it inherits) through the paragraph's scaler.
+/// A line may hold two sizes (Q015 FU-1: a file name smaller than the
+/// words around it).
+List<double> drawnSizes(RenderParagraph p) {
+  final out = <double>[];
+  void walk(InlineSpan span, double size) {
+    final own = span.style?.fontSize ?? size;
+    if (span is TextSpan) {
+      final text = span.text;
+      if (text != null) {
+        out.addAll(List.filled(text.length, p.textScaler.scale(own)));
+      }
+      for (final c in span.children ?? const <InlineSpan>[]) {
+        walk(c, own);
+      }
+    } else {
+      out.add(p.textScaler.scale(own));
+    }
+  }
+
+  walk(p.text, p.text.style?.fontSize ?? 14.0);
+  return out;
+}
+
+/// The size the code unit at [offset] of [p] is drawn at, as a share of
+/// 1× of the paragraph's own style: [drawnScale] where the line has one
+/// size.
+double drawnScaleAt(RenderParagraph p, int offset) =>
+    drawnSizes(p)[offset] / (p.text.style?.fontSize ?? 14.0);
+
 /// Checks the U050 rule for [code] in [p] (found at or after [from]) at
 /// the person's text size [person]: the paragraph is never drawn below
 /// [codeFloor] of it, and the code is either on one line, or drawn at the
@@ -61,7 +92,8 @@ int expectCodeShown(
   final m = RegExp(pattern).firstMatch(shown.substring(from));
   expect(m, isNotNull, reason: '"$code" in "$shown"');
   final start = from + m!.start, end = from + m.end;
-  final scale = drawnScale(p);
+  // The code's own size: a file name may be smaller than its line (Q015).
+  final scale = drawnScaleAt(p, start);
   if (scale < person * codeFloor - 0.001) {
     // Only a prose word that fills the line may draw the text this small.
     var widest = 0.0;

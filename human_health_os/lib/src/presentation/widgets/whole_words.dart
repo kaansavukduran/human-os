@@ -157,23 +157,7 @@ String _eachWord(String text, String Function(String word) f) =>
     for (final w in words)
       if (code(w)) w,
   ];
-  final floor = own * codeFloor;
-  final proseFloor = own * wordFloor;
-  final forProse = measure.fit(
-    prose,
-    base,
-    own,
-    maxWidth,
-    inText: true,
-    least: proseFloor,
-  );
-  final forCodes = measure.fit(codes, base, own, maxWidth, least: floor);
-  var factor = forCodes < floor ? floor : forCodes;
-  // Prose has its own floor (U051): it no longer pulls the codes below
-  // theirs.
-  final forWords = forProse < proseFloor ? proseFloor : forProse;
-  if (forWords < factor) factor = forWords;
-  if (own < factor) factor = own;
+  final factor = _codeFactor(measure, prose, codes, base, own, maxWidth);
   final scaler = factor >= own ? base : TextScaler.linear(factor);
   // Only a code that does not fit whole gets break points: one that fits
   // (a value such as 72.4, a date) stays whole on its line (U050 review).
@@ -197,6 +181,250 @@ String _eachWord(String text, String Function(String word) f) =>
       return breakWords ? _hyphenate(w, measure, scaler, maxWidth, null) : w;
     }),
   );
+}
+
+/// The factor [wholeCodeLayout] draws a text of [prose] words and [codes]
+/// at: the codes never below [codeFloor] of the person's size ([own]), the
+/// prose never below [wordFloor], and never above [own].
+double _codeFactor(
+  _Measure measure,
+  List<String> prose,
+  List<String> codes,
+  TextScaler base,
+  double own,
+  double maxWidth,
+) {
+  final floor = own * codeFloor;
+  final proseFloor = own * wordFloor;
+  final forProse = measure.fit(
+    prose,
+    base,
+    own,
+    maxWidth,
+    inText: true,
+    least: proseFloor,
+  );
+  final forCodes = measure.fit(codes, base, own, maxWidth, least: floor);
+  var factor = forCodes < floor ? floor : forCodes;
+  // Prose has its own floor (U051): it no longer pulls the codes below
+  // theirs.
+  final forWords = forProse < proseFloor ? proseFloor : forProse;
+  if (forWords < factor) factor = forWords;
+  if (own < factor) factor = own;
+  return factor;
+}
+
+/// How a line that names the file [name] is drawn on a line [maxWidth]
+/// wide (Q015, FU-1): in [runs], the name's own runs ([FileNameRun.name])
+/// and the rest.
+///
+/// The rest (the prose words and any other code) is drawn by
+/// [wholeCodeLayout]'s rule as if the name were not there: at the
+/// person's size while its words fit ([scaler]). Only the name, a code
+/// whatever its letters (U051 row 3), may be smaller, by [nameScale] of
+/// [scaler]: whole while it fits at [codeFloor] of the person's size or
+/// above, else drawn at that floor and broken only after its own
+/// `_ - . /` and at its spaces. The quotes and the colon around the name
+/// are the sentence's, drawn with the rest. When the name needs no
+/// smaller size than the rest, the result is [wholeCodeLayout]'s, to the
+/// pixel, in one run. Show [runs] with [text] as the screen-reader label.
+({TextScaler scaler, List<FileNameRun> runs, double nameScale}) fileNameLayout({
+  required String text,
+  required String name,
+  required TextStyle? style,
+  required TextScaler base,
+  required double maxWidth,
+  required TextDirection textDirection,
+  Locale? locale,
+}) {
+  final isName = _fileNameParts(name);
+  ({TextScaler scaler, List<FileNameRun> runs, double nameScale}) whole(
+    String text,
+  ) {
+    final r = wholeCodeLayout(
+      text: text,
+      style: style,
+      base: base,
+      maxWidth: maxWidth,
+      textDirection: textDirection,
+      locale: locale,
+      isCode: fileNameWords(name),
+    );
+    return (scaler: r.scaler, runs: [FileNameRun(r.text)], nameScale: 1.0);
+  }
+
+  if (!maxWidth.isFinite || maxWidth <= 0) return whole(text);
+  // Each word (between spaces and break points), and each name in it cut
+  // from the sentence's quotes and punctuation around it.
+  final pieces = <({String text, bool name, bool word})>[];
+  var at = 0;
+  for (final m in RegExp('[^ \t\n\r\u200B]+').allMatches(text)) {
+    if (m.start > at) {
+      pieces.add((text: text.substring(at, m.start), name: false, word: false));
+    }
+    at = m.end;
+    final w = m[0]!;
+    final core = RegExp('^([("\'“«]*)(.*?)([)"\'”»,.;:!?]*)\$').firstMatch(w)!;
+    // The whole word first: a name may start or end in such a mark.
+    final isWhole = isName(w.replaceAll('\u2060', ''));
+    if (!isWhole && !isName(core[2]!.replaceAll('\u2060', ''))) {
+      pieces.add((text: w, name: false, word: true));
+      continue;
+    }
+    // The name as written in [text] (it may hold word joiners): the
+    // word without the sentence's punctuation around it.
+    final lead = isWhole ? 0 : core[1]!.length;
+    final trail = isWhole ? 0 : core[3]!.length;
+    final inner = w.substring(lead, w.length - trail);
+    if (lead > 0) {
+      pieces.add((text: w.substring(0, lead), name: false, word: true));
+    }
+    pieces.add((text: inner, name: true, word: true));
+    if (trail > 0) {
+      pieces.add((
+        text: w.substring(w.length - trail),
+        name: false,
+        word: true,
+      ));
+    }
+  }
+  if (at < text.length) {
+    pieces.add((text: text.substring(at), name: false, word: false));
+  }
+  final names = [
+    for (final p in pieces)
+      if (p.name) p.text,
+  ];
+  if (names.isEmpty) return whole(text);
+  final measure = _Measure(style, textDirection, locale);
+  final size = style?.fontSize ?? 14.0;
+  final own = base.scale(size) / size;
+  final rest = [
+    for (final p in pieces)
+      if (p.word && !p.name) p.text,
+  ];
+  final prose = [
+    for (final w in rest)
+      if (!isCodeWord(w)) w,
+  ];
+  final codes = [
+    for (final w in rest)
+      if (isCodeWord(w)) w,
+  ];
+  final factor = _codeFactor(measure, prose, codes, base, own, maxWidth);
+  final scaler = TextScaler.linear(factor);
+  // The sentence's quotes and colon glued to the name, drawn with the
+  // rest: the name has the line less their width ("“…”" in the Timeline).
+  var glued = 0.0;
+  for (var i = 0; i < pieces.length; i++) {
+    if (!pieces[i].name) continue;
+    final around = [
+      if (i > 0 && pieces[i - 1].word && !pieces[i - 1].name)
+        pieces[i - 1].text,
+      if (i + 1 < pieces.length && pieces[i + 1].word && !pieces[i + 1].name)
+        pieces[i + 1].text,
+    ].join();
+    final w = around.isEmpty ? 0.0 : measure.widest([around], scaler);
+    if (w > glued) glued = w;
+  }
+  final room = maxWidth - glued;
+  final floor = own * codeFloor;
+  final forName = room <= 0
+      ? floor
+      : measure.fit(names, base, own, room, least: floor);
+  var nameFactor = forName < floor ? floor : forName;
+  if (factor < nameFactor) nameFactor = factor;
+  // As large as the rest: one size, as before Q015, but the name held
+  // together (a word joiner after its hyphens and slashes): one that fits
+  // whole is never broken at its own hyphen because it did not fit after
+  // the words before it ("Read from q010-synthetic- / genome.txt"); it
+  // breaks only where [wholeCodeLayout] gives it break points.
+  if (nameFactor >= factor) {
+    // On one line nothing can break: the text as given, unchanged.
+    final plain = whole(text);
+    final painter = TextPainter(
+      text: TextSpan(text: plain.runs.single.text, style: style),
+      textDirection: textDirection,
+      textScaler: plain.scaler,
+      locale: locale,
+    )..layout(maxWidth: maxWidth);
+    final oneLine = painter.computeLineMetrics().length <= 1;
+    painter.dispose();
+    if (oneLine) return plain;
+    return whole(
+      [for (final p in pieces) p.name ? _joined(p.text) : p.text].join(),
+    );
+  }
+
+  final nameScaler = TextScaler.linear(nameFactor);
+  final breakName = measure.widest(names, nameScaler) > room;
+  final breakCodes = measure.widest(codes, scaler) > maxWidth;
+  final breakWords = !measure.allOnLine(prose, scaler, maxWidth);
+  String shown(({String text, bool name, bool word}) p) {
+    if (!p.word) return p.text;
+    if (p.name) {
+      return breakName
+          ? breakableCodes(
+              p.text,
+              only: (part) => measure.widest([part], nameScaler) > room,
+              isCode: (_) => true,
+            )
+          // Whole on its line: smaller than the words around it, it may
+          // not fit after them, and must not break at its own hyphens.
+          : _joined(p.text);
+    }
+    if (isCodeWord(p.text)) {
+      return breakCodes
+          ? breakableCodes(
+              p.text,
+              only: (part) => measure.widest([part], scaler) > maxWidth,
+            )
+          : p.text;
+    }
+    return breakWords
+        ? _hyphenate(p.text, measure, scaler, maxWidth, null)
+        : p.text;
+  }
+
+  // A space between two parts of the name is the name's.
+  final runs = <FileNameRun>[];
+  for (var i = 0; i < pieces.length; i++) {
+    final p = pieces[i];
+    final name =
+        p.name ||
+        (!p.word &&
+            i > 0 &&
+            i + 1 < pieces.length &&
+            pieces[i - 1].name &&
+            pieces[i + 1].name);
+    final s = shown(p);
+    if (runs.isNotEmpty && runs.last.name == name) {
+      runs.last = FileNameRun(runs.last.text + s, name: name);
+    } else {
+      runs.add(FileNameRun(s, name: name));
+    }
+  }
+  return (scaler: scaler, runs: runs, nameScale: nameFactor / factor);
+}
+
+/// A run of a line that names a file ([fileNameLayout]): the name's own
+/// text when [name], else the sentence around it.
+class FileNameRun {
+  const FileNameRun(this.text, {this.name = false});
+
+  final String text;
+  final bool name;
+}
+
+/// Whether a word, the sentence's punctuation around it set aside, is the
+/// file name [name] or one of its parts between spaces.
+bool Function(String core) _fileNameParts(String name) {
+  final plain = name.replaceAll('\u2060', '');
+  final parts = {
+    plain,
+    ...plain.split(RegExp('[ \u00A0]+')).where((p) => p.isNotEmpty),
+  }..remove('');
+  return parts.contains;
 }
 
 /// [text] with each word wider than [max] at [scaler] broken onto lines
@@ -546,9 +774,11 @@ class WholeWordText extends StatelessWidget {
     this.maxLines,
     this.codes = false,
     this.isCode,
+    this.fileName,
     this.textKey,
   }) : assert(!codes || maxLines == null),
-       assert(isCode == null || codes);
+       assert(isCode == null || codes),
+       assert(fileName == null || (maxLines == null && isCode == null));
 
   final String data;
   final TextStyle? style;
@@ -569,6 +799,13 @@ class WholeWordText extends StatelessWidget {
   /// name is one whatever its letters ([fileNameWords], U051).
   final bool Function(String word)? isCode;
 
+  /// The file name the text shows, as shown (plain, or as
+  /// `unbrokenFileName` gives it): the name is a code whatever its letters
+  /// and only it may be drawn smaller than the person's size, never below
+  /// [codeFloor] of it; the words around it keep [wholeCodeLayout]'s rule
+  /// ([fileNameLayout], Q015 FU-1).
+  final String? fileName;
+
   /// The key of the [Text] it draws, where tests and tools look for it.
   final Key? textKey;
 
@@ -579,6 +816,39 @@ class WholeWordText extends StatelessWidget {
       final base = MediaQuery.textScalerOf(context);
       final direction = Directionality.of(context);
       final locale = Localizations.maybeLocaleOf(context);
+      if (fileName case final name?) {
+        final (:scaler, :runs, :nameScale) = fileNameLayout(
+          text: data,
+          name: name,
+          style: style,
+          base: base,
+          maxWidth: constraints.maxWidth,
+          textDirection: direction,
+          locale: locale,
+        );
+        if (runs.length == 1 && !runs.single.name) {
+          return _text(runs.single.text, scaler);
+        }
+        // Two sizes in one line: the name's runs at [nameScale] of the
+        // rest (Q015 FU-1).
+        final small = TextStyle(fontSize: (style.fontSize ?? 14.0) * nameScale);
+        final span = TextSpan(
+          children: [
+            for (final r in runs)
+              TextSpan(text: r.text, style: r.name ? small : null),
+          ],
+        );
+        return Text.rich(
+          span,
+          key: textKey,
+          semanticsLabel: data,
+          style: this.style,
+          textScaler: scaler,
+          textAlign: textAlign,
+          softWrap: true,
+          overflow: TextOverflow.visible,
+        );
+      }
       final (:scaler, :text) = codes
           ? wholeCodeLayout(
               text: data,
@@ -610,19 +880,21 @@ class WholeWordText extends StatelessWidget {
               textDirection: direction,
               locale: locale,
             );
-      return Text(
-        text,
-        key: textKey,
-        // A screen reader reads the text as given, without the break
-        // points or hyphens added here (U050 review, U051).
-        semanticsLabel: text == data ? null : data,
-        style: this.style,
-        textScaler: scaler,
-        textAlign: textAlign,
-        softWrap: true,
-        overflow: TextOverflow.visible,
-      );
+      return _text(text, scaler);
     },
+  );
+
+  Text _text(String text, TextScaler scaler) => Text(
+    text,
+    key: textKey,
+    // A screen reader reads the text as given, without the break points
+    // or hyphens added here (U050 review, U051).
+    semanticsLabel: text == data ? null : data,
+    style: style,
+    textScaler: scaler,
+    textAlign: textAlign,
+    softWrap: true,
+    overflow: TextOverflow.visible,
   );
 }
 

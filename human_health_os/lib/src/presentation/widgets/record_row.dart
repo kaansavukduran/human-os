@@ -172,8 +172,7 @@ class DetailLine extends StatelessWidget {
       child: switch (fileName) {
         final name? => WholeWordText(
           text,
-          codes: true,
-          isCode: fileNameWords(name),
+          fileName: name,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

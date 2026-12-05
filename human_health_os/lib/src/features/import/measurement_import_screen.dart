@@ -278,8 +278,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
       child: WholeWordText(
         line(shown),
         textKey: ValueKey(key),
-        codes: true,
-        isCode: fileNameWords(shown),
+        fileName: shown,
       ),
     );
   }

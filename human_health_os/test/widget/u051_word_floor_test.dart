@@ -26,15 +26,20 @@ String asWritten(String drawn) =>
     drawn.replaceAll('-\n', '').replaceAll('\u200B', '');
 
 /// As `find.text`, for a text U051 may draw with a word broken between
-/// syllables: matches the text as written.
-Finder findWritten(String text) => find.byWidgetPredicate(
-  (w) => switch (w) {
-    Text(:final data?) => asWritten(data) == text,
-    Text(:final textSpan?) => asWritten(textSpan.toPlainText()) == text,
-    _ => false,
-  },
-  description: 'text "$text" as written',
-);
+/// syllables: matches the text as written. Word joiners (invisible) are
+/// not compared: a file name is held together with them where it fits
+/// whole (Q015 FU-1).
+Finder findWritten(String text) {
+  String plain(String t) => asWritten(t).replaceAll('⁠', '');
+  return find.byWidgetPredicate(
+    (w) => switch (w) {
+      Text(:final data?) => plain(data) == plain(text),
+      Text(:final textSpan?) => plain(textSpan.toPlainText()) == plain(text),
+      _ => false,
+    },
+    description: 'text "$text" as written',
+  );
+}
 
 /// The paragraph's own size as a share of 1×.
 double drawnScale(RenderParagraph p) => p.textScaler.scale(100) / 100;

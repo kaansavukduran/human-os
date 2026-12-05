@@ -167,8 +167,7 @@ class _PhytoScreenState extends State<PhytoScreen> {
                   s.phytoLoaded(_name ?? '', t.rows.length),
                   textKey: const ValueKey('phyto-loaded'),
                   style: text.titleSmall,
-                  codes: true,
-                  isCode: fileNameWords(_name ?? ''),
+                  fileName: _name ?? '',
                 ),
               ),
               if (t.skipped > 0)

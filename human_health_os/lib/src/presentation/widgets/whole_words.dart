@@ -305,7 +305,8 @@ bool _isLetter(String c) => _letter.hasMatch(c);
 /// slash of its own, and before a consonant that is followed by a vowel
 /// and has a vowel before it ("Kay|det|tik|le|rin|den", "Con|di|tions"),
 /// keeping "ch", "sh", "th", "ph", "gh" and "wh" together. At least two
-/// letters stay before a break and three after it ("Pre|ven|tive").
+/// letters stay before a break and three after it ("Pre|ven|tive"). A
+/// "y" after a consonant counts as the vowel before ("symp|toms").
 List<int> _breakPoints(String word) {
   final out = <int>{};
   for (var i = 1; i < word.length; i++) {
@@ -323,9 +324,16 @@ List<int> _breakPoints(String word) {
       at = i - 1;
       if (at < 2 || !_isLetter(word[at - 1])) continue;
     }
+    // A "y" after a consonant sounds as a vowel in English ("symptoms"
+    // had no vowel before its break and broke between letters as
+    // "sympto-ms", Q015); it counts as the vowel before a break, never as
+    // the vowel after one. A Turkish "y" always has a vowel before it.
     var vowelBefore = false;
     for (var k = 0; k < at; k++) {
-      if (_isVowel(word[k])) vowelBefore = true;
+      if (_isVowel(word[k]) ||
+          (k > 0 && 'yY'.contains(word[k]) && !_isVowel(word[k - 1]))) {
+        vowelBefore = true;
+      }
     }
     if (vowelBefore) out.add(at);
   }

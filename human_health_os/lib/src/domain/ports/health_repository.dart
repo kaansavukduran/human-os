@@ -153,6 +153,11 @@ enum StorageWriteState {
   /// A write has waited longer than usual for the disk.
   slow,
 
+  /// A write waits for a key to be derived (a passphrase change, U052):
+  /// work of the processor, not of the disk, so no disk wait is counted
+  /// and nothing is said about the disk meanwhile.
+  preparingKey,
+
   /// A write did not finish in time: its outcome is unknown and the
   /// session saves nothing more.
   notResponding,

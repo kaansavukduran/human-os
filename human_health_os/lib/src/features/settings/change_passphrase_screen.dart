@@ -15,17 +15,22 @@ import 'package:flutter/material.dart';
 import '../../core/redact.dart';
 import '../../data/crypto/vault_crypto.dart' show CryptoFailure;
 import '../../data/local/encrypted_vault.dart';
-import '../../domain/ports/health_repository.dart' show StorageWriteRefused;
+import '../../domain/ports/health_repository.dart'
+    show StorageWriteRefused, StorageWriteState, StorageWriteWatch;
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
 
 class ChangePassphraseScreen extends StatefulWidget {
-  const ChangePassphraseScreen({super.key, required this.change});
+  const ChangePassphraseScreen({super.key, required this.change, this.watch});
 
   /// The open vault's change ([OpenedVault.changePassphrase]).
   final PassphraseChanger change;
+
+  /// The session's writes (U052): while the change derives a key it says
+  /// so ("Preparing the new passphrase…"), never that the disk is slow.
+  final StorageWriteWatch? watch;
 
   @override
   State<ChangePassphraseScreen> createState() => _ChangePassphraseState();
@@ -49,7 +54,27 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
   String? _general;
 
   @override
+  void initState() {
+    super.initState();
+    widget.watch?.addListener(_watched);
+  }
+
+  @override
+  void didUpdateWidget(ChangePassphraseScreen old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.watch, widget.watch)) {
+      old.watch?.removeListener(_watched);
+      widget.watch?.addListener(_watched);
+    }
+  }
+
+  void _watched() {
+    if (mounted && _busy) setState(() {});
+  }
+
+  @override
   void dispose() {
+    widget.watch?.removeListener(_watched);
     _clear();
     _current.dispose();
     _next.dispose();
@@ -262,10 +287,17 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
       const SizedBox(height: 16),
       const LinearProgressIndicator(),
       const SizedBox(height: 8),
-      Text(
-        s.derivingKey,
-        key: const ValueKey('cp-working'),
-        style: text.bodySmall,
+      // Which step runs (U052): a key being derived is the processor's
+      // work, so nothing here or above the page blames the disk for it.
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          widget.watch?.value == StorageWriteState.preparingKey
+              ? s.changePassPreparing
+              : s.changePassWorking,
+          key: const ValueKey('cp-working'),
+          style: text.bodySmall,
+        ),
       ),
     ],
   ];

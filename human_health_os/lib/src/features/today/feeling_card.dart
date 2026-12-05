@@ -182,6 +182,11 @@ class _FeelingSheetState extends State<_FeelingSheet> {
       saved = true;
     } on InputError catch (e) {
       _error = s.inputError(e.code);
+    } on Object catch (e) {
+      // U052 (S003): the store's answer in its own words: a write whose
+      // outcome is unknown "may or may not be saved", a refused one
+      // "nothing was written"; never "saved".
+      _error = s.saveError(e);
     } finally {
       if (mounted) {
         if (saved) {

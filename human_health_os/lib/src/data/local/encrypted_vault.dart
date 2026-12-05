@@ -338,8 +338,13 @@ class EncryptedVault {
       throw const PassphraseChangeRefused('PASSPHRASE_UNCHANGED');
     }
     await repository.exclusive(
-      () =>
-          sink.replacePassphrase(current: current, next: next, newKdf: newKdf),
+      () => sink.replacePassphrase(
+        current: current,
+        next: next,
+        newKdf: newKdf,
+        // Argon2id is not a wait for the disk (U052, S003 review L-4).
+        keyWork: repository.outsideDiskBounds,
+      ),
     );
   };
 }

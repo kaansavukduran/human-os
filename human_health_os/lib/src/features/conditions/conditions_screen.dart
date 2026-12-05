@@ -113,6 +113,12 @@ class _ConditionSheetState extends State<_ConditionSheet> {
     } on InputError catch (e) {
       _error = s.inputError(e.code);
       _errorField = e.field;
+    } on Object catch (e) {
+      // U052 (S003): the store's answer in its own words, on no field: a
+      // write whose outcome is unknown "may or may not be saved", a
+      // refused one "nothing was written"; never "saved".
+      _error = s.saveError(e);
+      _errorField = null;
     } finally {
       if (mounted) {
         if (saved) {

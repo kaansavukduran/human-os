@@ -59,6 +59,13 @@ typedef KeyDeriver = Future<Uint8List> Function(
 Future<Uint8List> deriveInline(String secret, KdfParams params) async =>
     deriveKey(secret, params);
 
+/// Runs a key derivation inside a write; the save queue passes
+/// `LogRepository.outsideDiskBounds` so the derivation is not counted as
+/// a wait for the disk (U052, S003 review L-4).
+typedef KeyWork = Future<T> Function<T>(Future<T> Function() work);
+
+Future<T> _keyWorkInline<T>(Future<T> Function() work) => work();
+
 /// The secret that wraps a copy of the data key.
 enum KeyKind { passphrase, recovery }
 
@@ -816,6 +823,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     required String current,
     required String next,
     required KdfParams Function() newKdf,
+    KeyWork keyWork = _keyWorkInline,
   }) async {
     if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
     final text = await raw.read();
@@ -833,7 +841,9 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     }
     final slot = stored.slot(KeyKind.passphrase);
     if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
-    final opened = await slot.unwrap(current, vaultId, _derive);
+    // Both derivations are processor work, never counted as a wait for
+    // the disk ([keyWork]); the read above and the write below are.
+    final opened = await keyWork(() => slot.unwrap(current, vaultId, _derive));
     try {
       // The stored slot must hold this session's key: a slot from another
       // key is never replaced by one wrapping this key.
@@ -843,13 +853,15 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     } finally {
       opened.fillRange(0, opened.length, 0);
     }
-    final replacement = await KeySlot.wrap(
-      KeyKind.passphrase,
-      next,
-      _key,
-      vaultId,
-      derive: _derive,
-      kdf: newKdf(),
+    final replacement = await keyWork(
+      () => KeySlot.wrap(
+        KeyKind.passphrase,
+        next,
+        _key,
+        vaultId,
+        derive: _derive,
+        kdf: newKdf(),
+      ),
     );
     // The slots as stored now: the recovery slot is kept as it is.
     final updated = stored.withSlot(replacement);

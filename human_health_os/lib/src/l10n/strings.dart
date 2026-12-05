@@ -6,6 +6,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../application/heartbeat_service.dart' show ImportSkip;
+import '../application/input_error.dart';
 import '../config/app_config.dart' show BuildProfile;
 import '../domain/ports/health_repository.dart';
 import '../domain/ports/storage_status.dart';
@@ -231,6 +232,20 @@ class S {
   String get latest => _t('Latest', 'Son');
   String get history => _t('History', 'Geçmiş');
   String get enteredAs => _t('entered as', 'girilen değer:');
+
+  /// What a form says when its save did not finish (U052, S003): a rule's
+  /// or the store's own words. A write whose outcome is unknown
+  /// (`STORAGE_NOT_RESPONDING`) "may or may not be saved"; a refused one
+  /// (`STORAGE_STOPPED`, `VAULT_LOCKED` …) "nothing was written"; any
+  /// other failure promises nothing either way (`SAVE_FAILED`).
+  String saveError(Object error) => switch (error) {
+    InputError(:final code) ||
+    RecordValidationError(:final code) ||
+    StorageWriteRefused(:final code) ||
+    StorageNotResponding(:final code) => inputError(code),
+    _ => inputError('SAVE_FAILED'),
+  };
+
   String inputError(String code) => switch (code) {
     'FUTURE_TIME' => _t('This date is in the future.', 'Bu tarih gelecekte.'),
     'FOOD_NUTRIENT_NOT_A_NUMBER' => _t(
@@ -466,6 +481,11 @@ class S {
     'STORAGE_NOT_RESPONDING' => _t(
       'Not confirmed: the disk did not answer in time, so this entry may or may not be saved. Nothing more can be saved in this session; close Human OS and open it again to see what was kept.',
       'Doğrulanamadı: disk zamanında yanıt vermedi; bu kayıt kaydedilmiş de olabilir, kaydedilmemiş de. Bu oturumda başka bir şey kaydedilemez; neyin tutulduğunu görmek için Human OS\'u kapatıp yeniden aç.',
+    ),
+    // U052: the app lock closed the vault before this write began.
+    'VAULT_LOCKED' => _t(
+      'Not saved: Human OS was locked before this could be written. Nothing was written; unlock it and enter this again.',
+      'Kaydedilmedi: bu yazılamadan Human OS kilitlendi. Hiçbir şey yazılmadı; kilidi açıp bunu yeniden gir.',
     ),
     // S003: refused at once after such a write; nothing reaches the disk.
     'STORAGE_STOPPED' => _t(
@@ -3889,6 +3909,14 @@ class S {
     'The passphrase could not be changed. Your records were not touched. The vault opens with one of the two passphrases: try the one you used before first, then the new one.\n${technicalDetail(code)}',
     'Parola değiştirilemedi. Kayıtlarına dokunulmadı. Kasa iki paroladan biriyle açılır: önce eskisini, sonra yenisini dene.\n${technicalDetail(code)}',
   );
+  // U052: while the new passphrase's key is derived (processor work, not
+  // the disk), and while the change reads or writes the file.
+  String get changePassPreparing => _t(
+    'Preparing the new passphrase… This takes a moment.',
+    'Yeni parola hazırlanıyor… Bu biraz sürer.',
+  );
+  String get changePassWorking =>
+      _t('Changing the passphrase…', 'Parola değiştiriliyor…');
   String get changePassDoneTitle =>
       _t('Passphrase changed', 'Parola değiştirildi');
   String get changePassDoneBody => _t(

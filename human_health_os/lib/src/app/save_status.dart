@@ -62,7 +62,9 @@ class _SaveStatusAreaState extends State<SaveStatusArea> {
   Widget build(BuildContext context) {
     final state = widget.watch?.value ?? StorageWriteState.idle;
     final banner = switch (state) {
-      StorageWriteState.idle => null,
+      // A key being derived is not a wait for the disk (U052): the page
+      // that asked for it says what is happening, nothing is said here.
+      StorageWriteState.idle || StorageWriteState.preparingKey => null,
       StorageWriteState.slow => _Banner(
         key: const ValueKey('save-status-slow'),
         stopped: false,

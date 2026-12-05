@@ -247,6 +247,9 @@ class LogRepository implements HealthRepository {
   /// ([_stall]). The write itself is not cancelled (dart:io cannot cancel
   /// a write); its late outcome only updates memory, never the caller.
   ///
+  /// Only disk work is counted (U052, S003 review L-4): while a key is
+  /// derived ([outsideDiskBounds]) the two waits are stopped.
+  ///
   /// While [started] is false (the write waits behind another one) the
   /// caller is refused at once when the session stops writing
   /// ([_refuseQueued]).
@@ -259,16 +262,26 @@ class LogRepository implements HealthRepository {
     }
 
     _queued.add(refuse);
-    final slow = Timer(slowAfter, () {
-      if (!caller.isCompleted && !_stalled) {
-        writeWatch.value = StorageWriteState.slow;
-      }
-    });
-    final giveUp = Timer(giveUpAfter, () {
-      if (caller.isCompleted) return;
-      _stall();
-      caller.completeError(const StorageNotResponding());
-    });
+    late final _DiskBound bound;
+    bound = _DiskBound(
+      done: () => caller.isCompleted,
+      slowAfter: slowAfter,
+      giveUpAfter: giveUpAfter,
+      onSlow: () {
+        if (!caller.isCompleted && !_stalled) {
+          writeWatch.value = StorageWriteState.slow;
+        }
+      },
+      onGiveUp: () {
+        bound.disarm();
+        _bounds.remove(bound);
+        if (caller.isCompleted) return;
+        _stall();
+        caller.completeError(const StorageNotResponding());
+      },
+    );
+    _bounds.add(bound);
+    if (_keyWork == 0) bound.arm();
     run
         .then<void>(
           (_) {
@@ -279,8 +292,8 @@ class LogRepository implements HealthRepository {
           },
         )
         .whenComplete(() {
-          slow.cancel();
-          giveUp.cancel();
+          bound.disarm();
+          _bounds.remove(bound);
           _queued.remove(refuse);
           _waiting--;
           if (_waiting == 0 && !_stalled) {
@@ -288,6 +301,40 @@ class LogRepository implements HealthRepository {
           }
         });
     return caller.future;
+  }
+
+  /// The waits of the writes not yet finished or given up ([_bounded]).
+  final Set<_DiskBound> _bounds = {};
+
+  /// Key derivations running inside a write ([outsideDiskBounds]).
+  int _keyWork = 0;
+
+  /// Runs [work], processor work inside a write of the queue (Argon2id
+  /// while the passphrase changes), outside the disk bounds (U052, S003
+  /// review L-4): a slow processor is not a slow disk. While it runs, no
+  /// "slow" or give-up wait counts and the watch says
+  /// [StorageWriteState.preparingKey]; once it ends, each write still
+  /// waiting gets its full waits again for the disk work left (the disk
+  /// wait before a derivation is not added to the one after it, so a
+  /// passphrase change, with disk work before and after its derivations,
+  /// stops at the latest after twice [giveUpAfter] of disk work).
+  Future<T> outsideDiskBounds<T>(Future<T> Function() work) async {
+    if (++_keyWork == 1) {
+      for (final b in _bounds) {
+        b.disarm();
+      }
+      if (!_stalled) writeWatch.value = StorageWriteState.preparingKey;
+    }
+    try {
+      return await work();
+    } finally {
+      if (--_keyWork == 0) {
+        if (!_stalled) writeWatch.value = StorageWriteState.idle;
+        for (final b in List.of(_bounds)) {
+          b.arm();
+        }
+      }
+    }
   }
 
   /// Runs [task], a change to the store outside the log itself (S001: a
@@ -572,3 +619,37 @@ LogRepository inMemoryRepository({
   clock: clock,
   ids: ids,
 );
+
+/// The two waits of one write ([LogRepository._bounded]), stopped while a
+/// key is derived and started afresh after it (U052).
+class _DiskBound {
+  _DiskBound({
+    required this.done,
+    required this.slowAfter,
+    required this.giveUpAfter,
+    required this.onSlow,
+    required this.onGiveUp,
+  });
+
+  /// True once the caller has its answer: nothing left to wait for.
+  final bool Function() done;
+  final Duration slowAfter;
+  final Duration giveUpAfter;
+  final void Function() onSlow;
+  final void Function() onGiveUp;
+  Timer? _slow;
+  Timer? _giveUp;
+
+  void arm() {
+    disarm();
+    if (done()) return;
+    _slow = Timer(slowAfter, onSlow);
+    _giveUp = Timer(giveUpAfter, onGiveUp);
+  }
+
+  void disarm() {
+    _slow?.cancel();
+    _giveUp?.cancel();
+    _slow = _giveUp = null;
+  }
+}

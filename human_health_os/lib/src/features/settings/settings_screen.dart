@@ -450,7 +450,10 @@ class SettingsScreen extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => ChangePassphraseScreen(change: change),
+                        builder: (_) => ChangePassphraseScreen(
+                          change: change,
+                          watch: services?.writeWatch,
+                        ),
                       ),
                     ),
                   ),

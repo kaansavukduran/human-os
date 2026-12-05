@@ -72,11 +72,14 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
         itemRootId: itemRootId,
         state: state,
       );
-    } on InputError catch (e) {
+    } on Object catch (e) {
+      // A rule's words, or the store's (U052, S003): "may or may not be
+      // saved" when the outcome is unknown, "nothing was written" when
+      // refused; never "saved".
       messenger?.showSnackBar(
         SnackBar(
           key: const ValueKey('meds-state-error'),
-          content: Text(s.inputError(e.code)),
+          content: Text(s.saveError(e)),
         ),
       );
     } finally {
@@ -357,6 +360,34 @@ mixin _SheetErrors<T extends StatefulWidget> on State<T> {
     focus.focusAfterFrame(this, errorField);
   }
 
+  /// True while a save of this sheet runs: Save does nothing meanwhile.
+  bool busy = false;
+
+  /// Runs [write], the sheet's save, once at a time (U052): closes the
+  /// sheet when it lands, says a rule's refusal on its field, and the
+  /// store's answer in its own words on the sheet's bottom line (S003): a
+  /// write whose outcome is unknown "may or may not be saved", a refused
+  /// one "nothing was written"; never "saved".
+  Future<void> saving(S s, Future<void> Function() write) async {
+    if (busy) return;
+    busy = true;
+    try {
+      await write();
+      if (mounted) Navigator.of(context).pop(true);
+    } on InputError catch (e) {
+      if (mounted) refused(s, e);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() {
+          errorText = s.saveError(e);
+          errorField = null;
+        });
+      }
+    } finally {
+      busy = false;
+    }
+  }
+
   void clearError() {
     if (errorText != null) {
       setState(() => errorText = errorField = null);
@@ -472,19 +503,17 @@ class _AddItemSheetState extends State<_AddItemSheet>
 
   Future<void> _save() async {
     final s = S.of(context);
-    try {
-      await widget.svc.addMedication(
+    await saving(
+      s,
+      () => widget.svc.addMedication(
         profileId: widget.me,
         name: _name.text,
         category: _category,
         ingredients: _ingredients.text,
         strength: _strength.text,
         form: _form.text,
-      );
-      if (mounted) Navigator.of(context).pop(true);
-    } on InputError catch (e) {
-      refused(s, e);
-    }
+      ),
+    );
   }
 
   @override
@@ -558,17 +587,15 @@ class _PlanSheetState extends State<_PlanSheet> with _SheetErrors<_PlanSheet> {
 
   Future<void> _save() async {
     final s = S.of(context);
-    try {
-      await widget.svc.planMedication(
+    await saving(
+      s,
+      () => widget.svc.planMedication(
         profileId: widget.me,
         itemRootId: widget.itemRootId,
         schedule: _schedule.text,
         source: _source,
-      );
-      if (mounted) Navigator.of(context).pop(true);
-    } on InputError catch (e) {
-      refused(s, e);
-    }
+      ),
+    );
   }
 
   @override
@@ -633,18 +660,16 @@ class _DoseSheetState extends State<_DoseSheet> with _SheetErrors<_DoseSheet> {
 
   Future<void> _save() async {
     final s = S.of(context);
-    try {
-      await widget.svc.recordDose(
+    await saving(
+      s,
+      () => widget.svc.recordDose(
         profileId: widget.me,
         itemRootId: widget.itemRootId,
         status: _status,
         amount: _amount.text,
         when: _when.text,
-      );
-      if (mounted) Navigator.of(context).pop(true);
-    } on InputError catch (e) {
-      refused(s, e);
-    }
+      ),
+    );
   }
 
   @override

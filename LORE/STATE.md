@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-05 · Q015@v0.32 closed (full screen matrix after U051: 604/604 PASS; on a line naming a file only the name may shrink; web word and İ fixes; import steps start at their top); 14 gates PASS (EV-*-F007-1930…1943).
+- CONFIRMED · 2026-12-05 · I003@v0.32 closed (an import is saved all or nothing on every store; -00:00 keeps UTC with the local zone unknown; offsets with seconds kept exactly; D-060); 14 gates PASS (EV-*-F007-1944…1957).
 
 ## Next step
-- PLANNED · I003@v0.32: import saved all or nothing on every store; -00:00 and historical offsets with seconds.
+- PLANNED · S003@v0.32: a hanging disk write never freezes the app; stale .tmp; typed entry keeps seconds offsets.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

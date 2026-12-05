@@ -107,6 +107,7 @@ No existing check was loosened. The screen matrix tool was not changed.
 ## Not reached
 
 - **FU-1** (above): the 6 `text_scaled_2x` FAILs need an owner decision between the U051 file-name floor and the check.
+  - Decided and re-run: see `Q015_FU1_RERUN.md` (same folder). Words keep the person's size and only the file name may drop to its 0.8 floor; at 786fc8b the full matrix is 604 cells, 604 PASS, 0 FAIL.
 - Run 3 covers the four EN 2× small-phone groups at aa56bcc, not a third full matrix; fix 3 changes only where an English word with a "y" breaks below the floor.
 - Real Android and iOS devices, the native desktop apps, Firefox and Safari, screen readers (TalkBack, VoiceOver, NVDA): not available in this container (`not_tested` in `matrix.json`). The hyphenated text's screen-reader label was read in widget tests only.
 - The encrypted vault: development web builds only.

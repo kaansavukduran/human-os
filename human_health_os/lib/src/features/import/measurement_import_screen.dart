@@ -67,6 +67,18 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
   final _scroll = ScrollController();
   _Stage? _shownStage;
 
+  /// To the top, and again on the next frames (up to [tries]) while the
+  /// lazy list corrects the offset once it lays out the first rows with
+  /// their real heights: after "Add" at 2× text on 320 dp the summary was
+  /// left under the top bar (Q015 FU-1 re-run).
+  void _toTop(int tries) {
+    if (!mounted || !_scroll.hasClients) return;
+    if (_scroll.offset != 0) _scroll.jumpTo(0);
+    if (tries > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toTop(tries - 1));
+    }
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -191,9 +203,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
           final step = _stage == _Stage.saving ? _Stage.preview : _stage;
           if (_shownStage != step) {
             _shownStage = step;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (_scroll.hasClients) _scroll.jumpTo(0);
-            });
+            WidgetsBinding.instance.addPostFrameCallback((_) => _toTop(3));
           }
           return CustomScrollView(
             key: const ValueKey('screen-import'),

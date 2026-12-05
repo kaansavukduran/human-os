@@ -2820,16 +2820,28 @@ class S {
         '.000 tam saniye olarak okunur.',
   );
 
-  /// I002: "UTC", "UTC+03:00", "UTC−05:00" (a real minus sign).
+  /// I002: "UTC", "UTC+03:00", "UTC−05:00" (a real minus sign). I003: an
+  /// old offset with seconds keeps them: "UTC+01:56:56".
   String utcOffsetLabel(Duration d) {
     if (d == Duration.zero) return 'UTC';
-    final m = d.inMinutes.abs();
+    final all = d.inSeconds.abs();
+    final m = all ~/ 60, sec = all % 60;
     String two(int v) => v.toString().padLeft(2, '0');
-    return 'UTC${d.isNegative ? '\u2212' : '+'}${two(m ~/ 60)}:${two(m % 60)}';
+    return 'UTC${d.isNegative ? '−' : '+'}${two(m ~/ 60)}:${two(m % 60)}'
+        '${sec == 0 ? '' : ':${two(sec)}'}';
   }
 
+  /// I003 (D-060): said once when an offset in a zone note has seconds.
+  String _localMeanSentence(String label) => _t(
+    ' $label is an old local time with seconds (local mean time); the '
+        'moment is kept exactly, to the second.',
+    ' $label saniyeli eski bir yerel saattir (yerel ortalama saat); an tam '
+        'olarak, saniyesiyle tutulur.',
+  );
+
   /// I002: a line that named its zone, shown in this device's time. When
-  /// the zones differ, said plainly; the moment is never shifted.
+  /// the zones differ, said plainly; the moment is never shifted. I003: an
+  /// offset with seconds is named as an old local time.
   String fileImportZoneNote({
     required String local,
     required Duration written,
@@ -2837,21 +2849,56 @@ class S {
   }) {
     final shown = unbrokenId(local);
     final w = utcOffsetLabel(written), d = utcOffsetLabel(device);
+    final withSeconds = written.inSeconds % 60 != 0
+        ? _localMeanSentence(w)
+        : device.inSeconds % 60 != 0
+        ? _localMeanSentence(d)
+        : '';
     if (written == device) {
       return _t(
-        'On this device\'s clock: $shown (the file\'s time zone, $w, is the '
-            'same as this device\'s).',
-        'Bu cihazın saatiyle: $shown (dosyadaki saat dilimi, $w, bu '
-            'cihazınkiyle aynı).',
-      );
+            'On this device\'s clock: $shown (the file\'s time zone, $w, is '
+                'the same as this device\'s).',
+            'Bu cihazın saatiyle: $shown (dosyadaki saat dilimi, $w, bu '
+                'cihazınkiyle aynı).',
+          ) +
+          withSeconds;
     }
     return _t(
-      'The file gives this time in $w; at that moment this device\'s time '
-          'zone is $d. On this device\'s clock it is $shown. It is the same '
-          'moment and is saved as that moment.',
-      'Dosya bu saati $w saat dilimine göre veriyor; o anda bu cihazın saat '
-          'dilimi $d. Bu cihazın saatiyle $shown. Aynı an; o an olarak '
-          'kaydedilir.',
+          'The file gives this time in $w; at that moment this device\'s '
+              'time zone is $d. On this device\'s clock it is $shown. It is '
+              'the same moment and is saved as that moment.',
+          'Dosya bu saati $w saat dilimine göre veriyor; o anda bu cihazın '
+              'saat dilimi $d. Bu cihazın saatiyle $shown. Aynı an; o an '
+              'olarak kaydedilir.',
+        ) +
+        withSeconds;
+  }
+
+  /// I003 (D-060, I002 review L-3): `-00:00` gives the time in UTC and says
+  /// the local zone is not known. It is never called this device's zone.
+  String fileImportZoneUnknownNote(String local) {
+    final shown = unbrokenId(local);
+    return _t(
+      'The file gives this time in UTC and writes −00:00, which means '
+          'its local time zone is not known. On this device\'s clock it is '
+          '$shown. It is saved as that moment.',
+      'Dosya bu saati UTC olarak veriyor ve −00:00 yazıyor; bu, yerel '
+          'saat diliminin bilinmediği anlamına gelir. Bu cihazın saatiyle '
+          '$shown. O an olarak kaydedilir.',
+    );
+  }
+
+  /// I003 (D-060, I002 review L-1): a line in local time at a date when
+  /// this device's zone had an offset with seconds.
+  String fileImportLocalMeanNote(Duration device) {
+    final d = utcOffsetLabel(device);
+    return _t(
+      'At that moment this device\'s time zone is $d, an old local time with '
+          'seconds (local mean time). The time is read in it exactly, to the '
+          'second, and saved as that moment.',
+      'O anda bu cihazın saat dilimi $d; saniyeli eski bir yerel saat '
+          '(yerel ortalama saat). Saat buna göre tam olarak, saniyesiyle '
+          'okunur ve o an olarak kaydedilir.',
     );
   }
 
@@ -3185,9 +3232,18 @@ class S {
         'Kalanları eklemek için aynı dosyayı yeniden içe aktar: '
         'kaydedilenler atlanır.',
   );
-  String fileImportNotSaved(String code) => _t(
-    'Nothing was saved ($code). You can try again.',
-    'Hiçbir şey kaydedilmedi ($code). Yeniden deneyebilirsin.',
+
+  /// I003: a confirmed import whose save failed. The batch is saved all or
+  /// nothing on every store, so none of it was kept.
+  String fileImportNothingSaved(int total, String code) => _t(
+    'Nothing was saved ($code). The save could not finish, so '
+        '${total == 1 ? 'the measurement was not kept' : 'none of the '
+                  '${_count(total)} measurements were kept'}, and your '
+        'Timeline is unchanged. You can try again.',
+    'Hiçbir şey kaydedilmedi ($code). Kaydetme tamamlanamadı; bu yüzden '
+        '${total == 1 ? 'ölçüm tutulmadı' : '${_count(total)} ölçümün '
+                  'hiçbiri tutulmadı'} ve zaman çizelgen değişmedi. Yeniden '
+        'deneyebilirsin.',
   );
   String importedFromFile(String name) =>
       _t('From the file “$name”', '“$name” dosyasından');

@@ -271,7 +271,11 @@ void main() {
     expect(sink.text, before);
   });
 
-  test('a write that fails part way says how many landed', () async {
+  // I003: every store of the app saves the batch in one write
+  // (i003_import_atomic_test). Only a sink that cannot batch, as this test
+  // double, still writes line by line and is counted.
+  test('a sink that cannot batch and fails part way says how many '
+      'landed', () async {
     final sink = MemoryLogSink();
     final repo = LogRepository(
       sink: sink,

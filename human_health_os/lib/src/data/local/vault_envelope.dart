@@ -27,7 +27,8 @@ import '../../domain/errors.dart';
 import '../../domain/ports/health_repository.dart' show StorageWriteRefused;
 import '../crypto/recovery_key.dart';
 import '../crypto/vault_crypto.dart';
-import 'log_repository.dart' show FirstLineReplaceable, LogSink, SizedLogStore;
+import 'log_repository.dart'
+    show BatchLogSink, FirstLineReplaceable, LogSink, SizedLogStore;
 import 'vault_lock.dart' show HeldVaultLock;
 
 export 'log_repository.dart' show encryptionEnvelopeV1;
@@ -353,7 +354,7 @@ String _firstLine(String text) =>
 
 /// A [LogSink] that seals every line before it reaches [raw] and opens them
 /// on read. Plaintext exists only in memory.
-class EncryptedLogSink implements LogSink {
+class EncryptedLogSink implements LogSink, BatchLogSink {
   EncryptedLogSink._(this.raw, this._dataKey, this._header, this._derive);
 
   /// A sink for a vault that does not exist yet. Both keys are wrapped when
@@ -634,6 +635,49 @@ class EncryptedLogSink implements LogSink {
       // and one that stored nothing leaves no false "removed entry".
       _nextSeq = seq;
       rethrow;
+    }
+  }
+
+  /// Seals [lines] with consecutive numbers and stores them in one write of
+  /// the stored file (I003): all of them land, or none. An empty line ends
+  /// a torn last line, as in [appendLine], and takes no number. When the
+  /// store cannot batch, the sealed lines go to it as one append. A write
+  /// that fails gives its numbers back, as [appendLine] does.
+  @override
+  Future<void> appendLines(List<String> lines) async {
+    if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
+    if (lines.isEmpty) return;
+    await _syncIfStale();
+    final first = _nextSeq;
+    var seq = first;
+    final stored = [
+      for (final l in lines) l.isEmpty ? '' : _sealLine(vaultId, seq++, l),
+    ];
+    _nextSeq = seq;
+    try {
+      await _writeAll(stored);
+    } catch (_) {
+      _nextSeq = first;
+      rethrow;
+    }
+  }
+
+  Future<void> _writeAll(List<String> stored) async {
+    try {
+      if (raw case final BatchLogSink store) {
+        await store.appendLines(stored);
+      } else {
+        await raw.appendLine(stored.join('\n'));
+      }
+    } on StorageWriteRefused {
+      rethrow; // nothing was written
+    } catch (_) {
+      _stale = true;
+      rethrow;
+    }
+    final size = _size;
+    if (size != null) {
+      _size = size + stored.fold<int>(0, (n, l) => n + l.length + 1);
     }
   }
 

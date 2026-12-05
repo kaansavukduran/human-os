@@ -28,7 +28,8 @@ import 'vault_log.dart' show decodeLogBytes;
 
 export 'storage_status.dart';
 
-class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
+class FileLogSink
+    implements LogSink, BatchLogSink, FirstLineReplaceable, SizedLogStore {
   FileLogSink(
     this.file, {
     Future<void> Function(File tmp, String to)? rename,
@@ -85,6 +86,71 @@ class FileLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
       await raf.flush();
     } finally {
       await raf.close();
+    }
+  }
+
+  /// Appends a batch all or nothing (I003): the stored bytes, kept exactly,
+  /// and [lines] go to a temporary file beside the log, which then replaces
+  /// it in one rename (as [create] and [replaceFirstLine]). A write that
+  /// fails part way (a full disk) leaves the log as it was: the temporary
+  /// file is removed and [StorageWriteRefused] `VAULT_WRITE_FAILED` says
+  /// nothing was stored. A log that disappeared is never re-created
+  /// (`VAULT_MISSING`), and one that grew meanwhile (another window of a
+  /// development build) is not replaced (`VAULT_CHANGED`). Costs a copy of
+  /// the log per batch; batches are rare (an import), lines stay appends.
+  @override
+  Future<void> appendLines(List<String> lines) async {
+    if (lines.isEmpty) return;
+    if (!await file.exists()) throw const StorageWriteRefused('VAULT_MISSING');
+    final Uint8List bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } on FileSystemException {
+      throw const StorageWriteRefused('VAULT_WRITE_REFUSED');
+    }
+    final out = BytesBuilder(copy: false)..add(bytes);
+    for (final l in lines) {
+      out
+        ..add(utf8.encode(l))
+        ..addByte(0x0A);
+    }
+    final tmp = File('${file.path}.tmp');
+    var renaming = false;
+    try {
+      await tmp.writeAsBytes(out.takeBytes(), flush: true);
+      if (await file.length() != bytes.length) {
+        throw const StorageWriteRefused('VAULT_CHANGED');
+      }
+      renaming = true;
+      await _rename(tmp, file.path);
+    } catch (e) {
+      // rename(2) is atomic: when it reports a failure the log is unchanged.
+      // A temporary file that is gone after a failed rename was moved after
+      // all (its outcome was reported wrongly): the batch is stored.
+      if (renaming && !await _exists(tmp)) {
+        await syncParentOf(file, _syncDirectory);
+        return;
+      }
+      await _deleteQuietly(tmp);
+      if (e is StorageWriteRefused) rethrow;
+      throw const StorageWriteRefused('VAULT_WRITE_FAILED');
+    }
+    await syncParentOf(file, _syncDirectory);
+  }
+
+  static Future<bool> _exists(File f) async {
+    try {
+      return await f.exists();
+    } catch (_) {
+      return true; // unknown: treat as not moved, so it is removed
+    }
+  }
+
+  static Future<void> _deleteQuietly(File f) async {
+    try {
+      if (await f.exists()) await f.delete();
+    } catch (_) {
+      // Left behind: the next batch, create or header change replaces it.
     }
   }
 

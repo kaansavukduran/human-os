@@ -167,11 +167,12 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
         _toStep(_Stage.done);
       });
     } on Object catch (e) {
-      // Nothing was written: the preview stays, and the save can be tried
-      // again.
+      // Nothing was written: every store saves the batch all or nothing
+      // (I003). The preview stays, and the save can be tried again.
       if (!mounted) return;
       setState(() {
-        _notice = s.fileImportNotSaved(
+        _notice = s.fileImportNothingSaved(
+          preview.toAdd,
           errorCode(e) ?? e.runtimeType.toString(),
         );
         _stage = _Stage.preview;
@@ -587,14 +588,21 @@ class _RowTile extends StatelessWidget {
           ].where((p) => p.isNotEmpty).join(' · ');
     // I002: a line that named its zone is shown in this device's time,
     // and a different zone is said plainly.
+    // I003 (D-060): -00:00 is UTC with the local zone not known, and an
+    // old local time with seconds is named.
     final local = row.localText;
-    final zoneNote = local == null
-        ? null
-        : s.fileImportZoneNote(
+    final localMean = row.localMeanOffset;
+    final zoneNote = local != null && row.offsetUnknown
+        ? s.fileImportZoneUnknownNote(local)
+        : local != null
+        ? s.fileImportZoneNote(
             local: local,
             written: row.writtenOffset!,
             device: row.deviceOffset!,
-          );
+          )
+        : localMean != null && row.at != null
+        ? s.fileImportLocalMeanNote(localMean)
+        : null;
     final status = row.willBeAdded
         ? s.fileImportWillAdd
         : s.fileImportSkipped(_reason(s, row));

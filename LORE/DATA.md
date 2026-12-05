@@ -60,7 +60,7 @@ Line 1: vault id + two wrapped copies of a random 256-bit data key (Argon2id fro
 ## Backup, export, import
 - Backup: `hhos-backup` bundle = manifest (format, app version/revision, vault id, schema versions, counts, SHA-256) + log bytes; restore runs the staged gate `stageRestore` before any write (F005).
 - Export: `hhos-export` v1 JSON, `encryption: none`; from an encrypted vault only behind the warning (D-044).
-- Import: development records enter only an empty encrypted vault (D-050); external formats not built (G-31).
+- Import: development records enter only an empty encrypted vault (D-050); measurements from a text file come in as one batch, saved all or nothing on every store (D-057, D-059, D-060); other external formats not built (G-31).
 
 ## TS reference API
 `services/api`: SQLite kernel `migrations/0001_kernel.sql`, invariants as CHECK constraints (PRESENT ⇒ value, COMPLETED ⇒ completion record).

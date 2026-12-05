@@ -29,9 +29,11 @@ abstract interface class LogSink {
 
 /// A [LogSink] that appends several lines in one write: all of them land,
 /// or none (I002: the development browser store rewrites its whole text on
-/// every write, so a batch is written once).
+/// every write, so a batch is written once; I003: every store the app
+/// writes to does this, so an import is saved all or nothing).
 abstract interface class BatchLogSink {
-  /// Appends [lines], each with its newline, in one write.
+  /// Appends [lines], each with its newline, in one write. When it throws
+  /// [StorageWriteRefused], nothing of [lines] was stored.
   Future<void> appendLines(List<String> lines);
 }
 
@@ -295,8 +297,12 @@ class LogRepository implements HealthRepository {
     // One checkpoint for the batch, before its first line, decided by its
     // newest record schema (D-018).
     await _checkpointBefore(newest!);
+    // Every store the app writes to batches (I003): the development browser
+    // store, the development file, the encrypted vault and memory. The
+    // line-by-line path below is left for a sink that cannot (test doubles).
     if (sink case final BatchLogSink batchSink) {
-      // One write for the whole batch (I002): it lands whole or not at all.
+      // One write for the whole batch (I002, I003): it lands whole or not at
+      // all, and memory changes only after it landed.
       final jsons = [for (final r in records) r.toJson()];
       await batchSink.appendLines([
         // Closes a line left open by an earlier failed write, as [_append].
@@ -360,7 +366,8 @@ class LogRepository implements HealthRepository {
 }
 
 /// Memory-only sink (tests and platforms without a persistent adapter yet).
-class MemoryLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
+class MemoryLogSink
+    implements LogSink, BatchLogSink, FirstLineReplaceable, SizedLogStore {
   /// Exposed for tests that simulate restarts or crashes.
   String? text;
 
@@ -372,6 +379,14 @@ class MemoryLogSink implements LogSink, FirstLineReplaceable, SizedLogStore {
 
   @override
   Future<void> appendLine(String line) async => text = '${text ?? ''}$line\n';
+
+  /// One [appendLine] call for the whole batch, so a subclass that fails a
+  /// write (a test's full disk) fails the batch as one write (I003).
+  @override
+  Future<void> appendLines(List<String> lines) async {
+    if (lines.isEmpty) return;
+    await appendLine(lines.join('\n'));
+  }
 
   @override
   Future<int?> size() async => text?.length;

@@ -71,7 +71,8 @@ enum ImportSkip {
   /// kept to the whole second, never rounded or cut (I002).
   fractionOfSecond,
 
-  /// The offset after the time is not a real one (`+15:00`, `+03:20`).
+  /// The offset after the time is not a real one (`+15:00`, `+03:20`,
+  /// `+15:00:10`).
   offsetImpossible,
 
   /// A date without a time. A measurement is kept only with the time it was
@@ -167,9 +168,24 @@ class ImportRow {
 
   /// For a line with [offsetText]: the offset it names, and this device's
   /// offset at that moment (by the preview's zone). The preview shows the
-  /// moment in this device's time and says so when the two differ.
+  /// moment in this device's time and says so when the two differ. An old
+  /// offset with seconds (`+00:19:32`, local mean time) is kept to the
+  /// second (I003, D-060).
   Duration? writtenOffset;
   Duration? deviceOffset;
+
+  /// The line wrote `-00:00` (RFC 3339: the time is given in UTC and the
+  /// local offset is not known). The moment is kept; the preview says the
+  /// file's local zone is not known and never calls it this device's
+  /// (I003, D-060).
+  bool offsetUnknown = false;
+
+  /// For a line in local time (no zone written): this device's offset at
+  /// that moment when it has seconds (an old local mean time, such as
+  /// UTC+01:56:56 before 1910 in Istanbul). The moment is kept to the
+  /// second and the preview names the offset (I003, D-060, I002 review
+  /// L-1); null for every whole-minute offset.
+  Duration? localMeanOffset;
 
   /// [at] on this device's clock, as `YYYY-MM-DD HH:MM[:SS]` (seconds only
   /// when the file wrote them); null until [at] is known or when the line
@@ -336,11 +352,43 @@ final RegExp _digits = RegExp(r'^\d+$');
 /// `YYYY-MM-DD`, then optionally a space or `T`, `HH:MM`, optional `:SS`
 /// with an optional fraction, and an optional zone (`Z`, `+03:00`): the
 /// space form and ISO 8601 / RFC 3339 (I002). `T` and `Z` in either case.
+/// An offset may carry seconds (`+00:19:32`, an old local mean time as
+/// some programs write it; I003, D-060).
 final RegExp _dateGrammar = RegExp(
   r'^(\d{4})-(\d{2})-(\d{2})'
   r'(?:[ Tt](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?'
-  r' ?([Zz]|[+-]\d{2}:\d{2})?)?$',
+  r' ?([Zz]|[+-]\d{2}:\d{2}(?::\d{2})?)?)?$',
 );
+
+/// The offset of a zone written in a measurements file, or null when it is
+/// not a real one (I003, D-060). `Z` and `±HH:MM` follow [parseUtcOffset]
+/// (−12:00 to +14:00, in 15-minute steps); `-00:00` is UTC with the local
+/// offset unknown ([importOffsetUnknown]). `±HH:MM:SS` with seconds `00` is
+/// that minute offset. With other seconds it is an old local mean time
+/// (`+00:19:32`, Amsterdam until 1937): such offsets were never in
+/// 15-minute steps, so only the range is checked, and the moment is kept
+/// exactly, to the second.
+Duration? importUtcOffset(String text) {
+  final t = text.toUpperCase();
+  if (RegExp(r'^[+-]\d{2}:\d{2}:\d{2}$').hasMatch(t)) {
+    final sec = int.parse(t.substring(7));
+    if (sec == 0) return importUtcOffset(t.substring(0, 6));
+    final h = int.parse(t.substring(1, 3));
+    final mi = int.parse(t.substring(4, 6));
+    if (mi > 59 || sec > 59) return null;
+    final total = (h * 60 + mi) * 60 + sec;
+    final negative = t.startsWith('-');
+    if (total > (negative ? 12 : 14) * 3600) return null;
+    return Duration(seconds: negative ? -total : total);
+  }
+  final minutes = parseUtcOffset(t);
+  return minutes == null ? null : Duration(minutes: minutes);
+}
+
+/// True for `-00:00` (and `-00:00:00`): RFC 3339's "the time is in UTC,
+/// the local offset is not known" (I003, D-060, I002 review L-3).
+bool importOffsetUnknown(String text) =>
+    text == '-00:00' || text == '-00:00:00';
 final RegExp _bpGrammar = RegExp(r'^([^/\s]+)\s*/\s*([^/\s]+)$');
 
 /// The parts of [line], each trimmed. A part in double quotes may hold the
@@ -526,15 +574,15 @@ ImportSkip? _readRow(
     // instead, so 24:00 never hides it (Q013 review).
     if (next.year > 9999) return ImportSkip.future;
     final zoneText = m[8]?.toUpperCase();
-    if (zoneText != null && parseUtcOffset(zoneText) == null) {
+    final nextOffset = zoneText == null ? null : importUtcOffset(zoneText);
+    if (zoneText != null && nextOffset == null) {
       row.offsetText = zoneText;
       return ImportSkip.offsetImpossible;
     }
     String two(int v) => v.toString().padLeft(2, '0');
-    final (_, nextProblem) = _momentOf(
-      '${next.year.toString().padLeft(4, '0')}-${two(next.month)}-'
-      '${two(next.day)} 00:00${zoneText ?? ''}',
-      0,
+    final (_, nextProblem, _) = _momentOf(
+      DateTime.utc(next.year, next.month, next.day),
+      nextOffset,
       nowUtc,
       zone,
     );
@@ -556,33 +604,22 @@ ImportSkip? _readRow(
   final offset = m[8]?.toUpperCase();
   if (offset != null) {
     row.offsetText = offset;
-    final minutes = parseUtcOffset(offset);
-    if (minutes == null) return ImportSkip.offsetImpossible;
-    row.writtenOffset = Duration(minutes: minutes);
+    final written = importUtcOffset(offset);
+    if (written == null) return ImportSkip.offsetImpossible;
+    row.writtenOffset = written;
+    row.offsetUnknown = importOffsetUnknown(offset);
   }
   row.hasSeconds = m[6] != null;
-  final (at, timeProblem) = _momentOf(
-    '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}${offset ?? ''}',
-    second,
+  final (at, timeProblem, localMean) = _momentOf(
+    DateTime.utc(y, mo, d, hour, minute, second),
+    row.writtenOffset,
     nowUtc,
     zone,
   );
   if (timeProblem != null) return timeProblem;
   row.at = at;
-  if (row.writtenOffset != null) {
-    // The wall clock's fields, read as UTC, minus the instant: the
-    // device's offset then (a local DateTime's difference would be 0).
-    final at = row.at!;
-    final l = zone.toLocal(at);
-    row.deviceOffset = DateTime.utc(
-      l.year,
-      l.month,
-      l.day,
-      l.hour,
-      l.minute,
-      l.second,
-    ).difference(at);
-  }
+  row.localMeanOffset = localMean;
+  if (row.writtenOffset != null) row.deviceOffset = _offsetAt(zone, at!);
   final kind = row.kind;
   if (kind == null) return ImportSkip.unknownKind;
   if (row.unitText.isEmpty) return ImportSkip.unitMissing;
@@ -616,21 +653,41 @@ ImportSkip? _readRow(
   return null;
 }
 
-/// The moment of [minuteText] (`YYYY-MM-DD HH:MM` and an optional zone)
-/// plus [second], or why it is skipped. The minute by the typed-entry rules
-/// (clock changes, an offset, before 1900, the future), then the seconds as
-/// written; the future is checked again with them.
-(DateTime?, ImportSkip?) _momentOf(
-  String minuteText,
-  int second,
+/// The moment of [wall] (the line's date and time, its fields read as
+/// UTC) or why it is skipped, and this device's offset then when it has
+/// seconds (an old local mean time; null otherwise).
+///
+/// With a zone ([offset]) the moment is [wall] minus it, exactly, to the
+/// second (also `+00:19:32`). Without one, the minute goes through the
+/// typed-entry rules (`parseMeasuredAt`: clock changes, before 1900, the
+/// future), then the seconds are added. When the device's offset at that
+/// moment has seconds, the moment is taken from the full offset instead,
+/// so the device's clock reads exactly the written time (I003, D-060;
+/// typed entry still keeps the minute, I002 review L-1). The future and
+/// 1900 are checked again with the seconds.
+(DateTime?, ImportSkip?, Duration?) _momentOf(
+  DateTime wall,
+  Duration? offset,
   DateTime nowUtc,
   LocalZone zone,
 ) {
+  if (offset != null) {
+    final at = wall.subtract(offset);
+    if (at.isBefore(earliestMeasuredAt)) {
+      return (null, ImportSkip.dateTooOld, null);
+    }
+    if (isFutureTime(at, nowUtc)) return (null, ImportSkip.future, null);
+    return (at, null, null);
+  }
+  final DateTime minuteAt;
   try {
-    final minuteAt = parseMeasuredAt(minuteText, nowUtc: nowUtc, zone: zone)!;
-    final at = minuteAt.add(Duration(seconds: second));
-    if (isFutureTime(at, nowUtc)) return (null, ImportSkip.future);
-    return (at, null);
+    String two(int v) => v.toString().padLeft(2, '0');
+    minuteAt = parseMeasuredAt(
+      '${wall.year.toString().padLeft(4, '0')}-${two(wall.month)}-'
+      '${two(wall.day)} ${two(wall.hour)}:${two(wall.minute)}',
+      nowUtc: nowUtc,
+      zone: zone,
+    )!;
   } on InputError catch (e) {
     return (
       null,
@@ -641,8 +698,42 @@ ImportSkip? _readRow(
         'FUTURE_TIME' => ImportSkip.future,
         _ => ImportSkip.dateImpossible,
       },
+      null,
     );
   }
+  var at = minuteAt.add(Duration(seconds: wall.second));
+  Duration? localMean;
+  final off = _offsetAt(zone, minuteAt);
+  if (off.inSeconds % 60 != 0) {
+    // Typed entry cut this moment to the minute: take it from the full
+    // offset, and once more from the offset at that moment should the two
+    // differ (a change within the minute).
+    at = wall.subtract(off);
+    final again = _offsetAt(zone, at);
+    if (again != off) at = wall.subtract(again);
+    localMean = _offsetAt(zone, at);
+    if (localMean.inSeconds % 60 == 0) localMean = null;
+  }
+  if (at.isBefore(earliestMeasuredAt)) {
+    return (null, ImportSkip.dateTooOld, null);
+  }
+  if (isFutureTime(at, nowUtc)) return (null, ImportSkip.future, null);
+  return (at, null, localMean);
+}
+
+/// This device's offset at [utc] by [zone], to the second: the wall
+/// clock's fields read as UTC, minus the instant (a local DateTime's
+/// difference would be 0).
+Duration _offsetAt(LocalZone zone, DateTime utc) {
+  final l = zone.toLocal(utc);
+  return DateTime.utc(
+    l.year,
+    l.month,
+    l.day,
+    l.hour,
+    l.minute,
+    l.second,
+  ).difference(utc);
 }
 
 /// A value as in the file: digits with one decimal mark, no spaces inside.
@@ -725,7 +816,10 @@ mixin _ImportUseCases on _HeartbeatCore {
   /// the person supplied (body fat stays the device's estimate, reported,
   /// D-048), with provenance `imported`, [fileName] and the import time.
   /// A line saved meanwhile by another entry is now a duplicate and is not
-  /// written. Throws [ImportSaveFailed] when the write stops part way.
+  /// written. Every store the app writes to saves the batch all or nothing
+  /// (I003): a failed write throws its own error and keeps none of it.
+  /// [ImportSaveFailed] remains for a store that cannot batch and stops
+  /// part way.
   Future<ImportOutcome> saveMeasurementImport({
     required String profileId,
     required ImportPreview preview,

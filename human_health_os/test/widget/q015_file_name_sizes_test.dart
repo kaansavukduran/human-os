@@ -137,6 +137,54 @@ void expectTwoSizes(
       expect(sizes[i], lessThanOrEqualTo(proseMin + 0.01));
     }
   }
+  // No smaller than it must be (Q015 independent review: drawing every
+  // name at the floor passed the checks above): a name smaller than the
+  // words around it would not fit whole on the line, less the sentence's
+  // quotes or colon glued to it, even at a little more than its size.
+  final at = [
+    for (var i = m.start; i < m.end; i++)
+      if (!blank(shown[i])) i,
+  ];
+  final nameSize = sizes[at.first];
+  if (proseMin.isFinite && nameSize < proseMin - 0.01) {
+    double wide(String t, double px) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: t,
+          style: root.copyWith(fontSize: px),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    var a = m.start, b = m.end;
+    while (a > 0 && !blank(shown[a - 1])) {
+      a--;
+    }
+    while (b < shown.length && !blank(shown[b])) {
+      b++;
+    }
+    final glued = wide(
+      shown.substring(a, m.start) + shown.substring(m.end, b),
+      proseMin,
+    );
+    final whole = shown
+        .substring(m.start, m.end)
+        .replaceAll('​', '')
+        .replaceAll('\n', '');
+    final larger = nameSize * 1.02 < proseMin ? nameSize * 1.02 : proseMin;
+    expect(
+      wide(whole, larger),
+      greaterThan(width - glued),
+      reason:
+          '$key, ${font.name}, $person×: "$name" at $nameSize px, smaller '
+          'than the words ($proseMin px), would fit whole at $larger px',
+    );
+  }
   expectCodeShown(p, name, person: person);
   expect(p.didExceedMaxLines, isFalse);
   expect(tester.getRect(f).right, lessThanOrEqualTo(320));
@@ -152,12 +200,10 @@ void main() {
   tearDownAll(() {
     // Nearly every line was held to the strict rule (150 of 152 when
     // written; the other two hold a word of prose wider than the line at
-    // the person's size, which U042 may draw smaller).
-    expect(
-      _strict * 10,
-      greaterThanOrEqualTo(_all * 9),
-      reason: '$_strict of $_all',
-    );
+    // the person's size, which U042 may draw smaller). At most those two
+    // (Q015 independent review: "nine in ten" let up to 15 lines take the
+    // weaker check unnoticed).
+    expect(_all - _strict, lessThanOrEqualTo(2), reason: '$_strict of $_all');
   });
 
   for (final (locale, lang) in const [

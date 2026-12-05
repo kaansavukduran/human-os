@@ -3,8 +3,8 @@
 // summary was built; the lazy list then laid out its first rows with
 // their real heights and corrected the scroll offset, so the summary's
 // first line sat under the top bar (screen matrix, 2× text on 320 dp,
-// English: 128 px down, text_scaled_2x FAIL on the clipped summary). It
-// now looks again on the next frames. 320x640 at 1× and 2× text in every
+// English: 128 px down, text_scaled_2x FAIL on the clipped summary). Each
+// step now has its own scroll view, laid out from its first row. 320x640 at 1× and 2× text in every
 // font the app offers, EN and TR. The file is SYNTHETIC (the screen
 // matrix's own rows).
 import 'package:flutter/material.dart';
@@ -48,14 +48,15 @@ ScrollPosition _position(WidgetTester tester) => tester
     .position;
 
 void main() {
-  // The second look happens in the frames right after the step changes,
-  // never later: a first look left waiting for the next frame took the
-  // person's first scroll of the preview back to the top (the screen
-  // matrix's 1× preview could not reach its rows).
+  // Nothing moves the page after the step is built: an earlier try that
+  // looked again in the next frames took the person's first scroll of the
+  // preview back to the top (the screen matrix's 1× preview could not
+  // reach its rows).
   // After Cancel, "Nothing was saved." is in view below the top bar, with
   // "Choose a file" right under it (Q011). Once the guide started at its
   // top, the notice was under the window's bottom at 2× (screen matrix,
-  // 2× Cancel: 836 px down); it is now brought into view.
+  // 2× Cancel: 836 px down); the notice now comes first, before the
+  // introduction.
   for (final locale in const [Locale('en'), Locale('tr')]) {
     for (final scale in const [1.0, 2.0]) {
       testWidgets('${locale.languageCode}, 320x640, $scale×, every font: '

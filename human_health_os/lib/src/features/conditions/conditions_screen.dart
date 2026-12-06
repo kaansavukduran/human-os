@@ -70,6 +70,9 @@ class _ConditionSheetState extends State<_ConditionSheet> {
   var _time = ConditionTime.unsure;
   var _source = ConditionSource.selfReported;
   String? _error;
+
+  /// Refused saves so far: each brings the line into view (Q016 review).
+  int _refusals = 0;
   String? _errorField;
   bool _busy = false;
 
@@ -111,12 +114,14 @@ class _ConditionSheetState extends State<_ConditionSheet> {
       );
       saved = true;
     } on InputError catch (e) {
+      _refusals++;
       _error = s.inputError(e.code);
       _errorField = e.field;
     } on Object catch (e) {
       // U052 (S003): the store's answer in its own words, on no field: a
       // write whose outcome is unknown "may or may not be saved", a
       // refused one "nothing was written"; never "saved".
+      _refusals++;
       _error = s.saveError(e);
       _errorField = null;
     } finally {
@@ -246,6 +251,7 @@ class _ConditionSheetState extends State<_ConditionSheet> {
         if (_error != null && _errorField != 'name' && _errorField != 'since')
           InViewWhenShown(
             message: _error!,
+            attempt: _refusals,
             child: Semantics(
               liveRegion: true,
               child: Text(

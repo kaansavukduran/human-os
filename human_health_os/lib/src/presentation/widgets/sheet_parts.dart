@@ -78,6 +78,12 @@ class FieldFocus {
     });
   }
 
+  /// Whether an error on [field] is brought into view with its field: a
+  /// text field of the sheet holds its node. An error on no field, or on
+  /// one without a text box (Nutrition's label basis is a row of chips), is
+  /// not, so its line is ([InViewWhenShown]; Q016 review).
+  bool brings(String? field) => field != null && _nodes.containsKey(field);
+
   void dispose() {
     for (final n in _nodes.values) {
       n.dispose();
@@ -93,13 +99,16 @@ class FieldFocus {
 /// already Conditions, Nutrition and the Medications item) or at 2× text
 /// it was below the view, so pressing Save seemed to do nothing. The view
 /// moves only as far as needed, without animation; focus stays where it
-/// was, and the line is still read out as a live region.
+/// was, and the line is still read out as a live region. A new [attempt]
+/// brings it into view again with the same words (Q016 review: the same
+/// refusal, pressed again after scrolling up, showed nothing new).
 class InViewWhenShown extends StatefulWidget {
   const InViewWhenShown({
     super.key,
     required this.message,
     required this.child,
     this.active = true,
+    this.attempt = 0,
   });
 
   /// The words shown; a change brings the line into view again.
@@ -109,6 +118,10 @@ class InViewWhenShown extends StatefulWidget {
   /// False while the line repeats an error on a field: that field is
   /// brought into view with its focus ([FieldFocus]), not this line.
   final bool active;
+
+  /// How many times the sheet's save was answered; a change brings the line
+  /// into view again even when its words are the same.
+  final int attempt;
 
   @override
   State<InViewWhenShown> createState() => _InViewWhenShownState();
@@ -124,7 +137,11 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
   @override
   void didUpdateWidget(InViewWhenShown old) {
     super.didUpdateWidget(old);
-    if (old.message != widget.message || !old.active) _bringIntoView();
+    if (old.message != widget.message ||
+        old.attempt != widget.attempt ||
+        !old.active) {
+      _bringIntoView();
+    }
   }
 
   void _bringIntoView() {

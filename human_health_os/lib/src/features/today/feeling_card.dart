@@ -153,6 +153,9 @@ class _FeelingSheetState extends State<_FeelingSheet> {
   SelfLevel? _mood;
   SelfLevel? _stress;
   String? _error;
+
+  /// Refused saves so far: each brings the line into view (Q016 review).
+  int _refusals = 0;
   bool _busy = false;
 
   @override
@@ -181,11 +184,13 @@ class _FeelingSheetState extends State<_FeelingSheet> {
       );
       saved = true;
     } on InputError catch (e) {
+      _refusals++;
       _error = s.inputError(e.code);
     } on Object catch (e) {
       // U052 (S003): the store's answer in its own words: a write whose
       // outcome is unknown "may or may not be saved", a refused one
       // "nothing was written"; never "saved".
+      _refusals++;
       _error = s.saveError(e);
     } finally {
       if (mounted) {
@@ -263,6 +268,7 @@ class _FeelingSheetState extends State<_FeelingSheet> {
         if (_error != null)
           InViewWhenShown(
             message: _error!,
+            attempt: _refusals,
             child: Semantics(
               liveRegion: true,
               child: Text(

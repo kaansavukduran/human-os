@@ -299,6 +299,7 @@ class _FormSheet extends StatelessWidget {
     required this.title,
     required this.children,
     required this.error,
+    this.attempt = 0,
     required this.onSave,
     required this.saveKey,
   });
@@ -308,6 +309,9 @@ class _FormSheet extends StatelessWidget {
 
   /// An error about no single field.
   final String? error;
+
+  /// Answers to the sheet's save so far ([InViewWhenShown.attempt]).
+  final int attempt;
   final VoidCallback onSave;
   final String saveKey;
 
@@ -325,6 +329,7 @@ class _FormSheet extends StatelessWidget {
         if (error != null)
           InViewWhenShown(
             message: error!,
+            attempt: attempt,
             child: FieldError(error!, textKey: const ValueKey('meds-error')),
           ),
       ],
@@ -352,11 +357,16 @@ mixin _SheetErrors<T extends StatefulWidget> on State<T> {
   String? errorText;
   String? errorField;
 
+  /// Refused saves so far: each brings the bottom line into view (Q016
+  /// review).
+  int refusals = 0;
+
   /// The error for the sheet's bottom line: only one about no field.
   String? get looseError => errorField == null ? errorText : null;
 
   void refused(S s, InputError e, {String? fallbackField}) {
     setState(() {
+      refusals++;
       errorText = s.inputError(e.code);
       errorField = e.field ?? fallbackField;
     });
@@ -382,6 +392,7 @@ mixin _SheetErrors<T extends StatefulWidget> on State<T> {
     } on Object catch (e) {
       if (mounted) {
         setState(() {
+          refusals++;
           errorText = s.saveError(e);
           errorField = null;
         });
@@ -525,6 +536,7 @@ class _AddItemSheetState extends State<_AddItemSheet>
     return _FormSheet(
       title: s.medsAdd,
       error: looseError,
+      attempt: refusals,
       onSave: _save,
       saveKey: 'meds-item-save',
       children: [
@@ -607,6 +619,7 @@ class _PlanSheetState extends State<_PlanSheet> with _SheetErrors<_PlanSheet> {
     return _FormSheet(
       title: widget.change ? s.medsPlanChange : s.medsPlanAdd,
       error: looseError,
+      attempt: refusals,
       onSave: _save,
       saveKey: 'meds-plan-save',
       children: [
@@ -681,6 +694,7 @@ class _DoseSheetState extends State<_DoseSheet> with _SheetErrors<_DoseSheet> {
     return _FormSheet(
       title: s.medsDose,
       error: looseError,
+      attempt: refusals,
       onSave: _save,
       saveKey: 'meds-dose-save',
       children: [

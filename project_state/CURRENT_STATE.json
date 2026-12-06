@@ -3,9 +3,47 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U053",
+    "contract": "v0.32",
+    "run_id": "U053@v0.32",
+    "slice": "A repeated save refusal is announced again to screen readers: when Save is refused twice with the same words on any entry sheet or the import page, the live region text does not change, so TalkBack, VoiceOver and NVDA stay silent the second time (Q016 F-5). Re-announce every refusal (SemanticsService.announce or a changing live region) without double announcements, in EN and TR, with widget tests on the semantics tree",
+    "goal": "A repeated save refusal is announced again to screen readers: when Save is refused twice with the same words on any entry sheet or the import page, the live region text does not change, so TalkBack, VoiceOver and NVDA stay silent the second time (Q016 F-5). Re-announce every refusal (SemanticsService.announce or a changing live region) without double announcements, in EN and TR, with widget tests on the semantics tree",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "5ffb285",
+    "app_revision": null,
+    "started_at": "2026-12-06T09:12:30Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 3f9466d 05caa46"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "S004"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

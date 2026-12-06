@@ -11,11 +11,15 @@
 // a refusal that comes as one of the card's dialogs closes (a restore's
 // "Restore this backup?") is a new node when the page comes back and is
 // read out by its live region alone, once. A change that lands says no
-// refusal. EN and TR at 320x640, both platform paths.
+// refusal. EN and TR at 320x640, both platform paths. Review: the line
+// goes before each of the card's dialogs, so a cancelled restore, a
+// cancelled backup key dialog and a restore read slower than the dialog
+// closes read nothing stale, and the answer is said once.
 //
 // What a screen reader is handed is modelled by `Ear` (`said_again.dart`).
 // Real screen readers were not run. Synthetic data only; cheap Argon2id.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/app/appearance_scope.dart';
 import 'package:human_health_os/src/app/bootstrap.dart';
@@ -33,12 +37,12 @@ import 'package:human_health_os/src/navigation/app_shell.dart'
 import 'f005s2_web_restore_test.dart' show FakePicker;
 import 'f005s3_dev_import_test.dart' as imp;
 import 'f006_vault_gate_test.dart'
-    show Disk, cheap, createThroughGate, pass, prod, settle;
+    show Disk, cheap, createThroughGate, launch, pass, prod, settle, tapKey;
 import 'i001_import_screen_test.dart' show small;
 import 'q016_full_store_test.dart' show expectInView;
 import 'said_again.dart';
 import 'u052_screen_save_states_test.dart' show byKey;
-import 'u054_refusal_said_again_test.dart' show answered, startRig;
+import 'u054_refusal_said_again_test.dart' show Rig, answered, startRig;
 
 /// The first vertical scrolling view around [of].
 Finder downOf(Finder of) => find
@@ -192,10 +196,21 @@ Flow restore(String name) => Flow(
   },
 );
 
+/// What the lazy list around [of] keeps in the semantics tree beyond its
+/// view, in dp, read from its viewport (`scrollCacheExtent`, as
+/// `InViewWhenShown` reads it).
+double cacheExtentAround(WidgetTester tester, Finder of) {
+  final viewport = RenderAbstractViewport.of(tester.renderObject(of));
+  final v = viewport as RenderViewportBase;
+  final extent = v.axis == Axis.vertical ? v.size.height : v.size.width;
+  final c = v.scrollCacheExtent;
+  return c.style == CacheExtentStyle.viewport ? c.value * extent : c.value;
+}
+
 /// Bring in records from the development build, a damaged file: refused
 /// at once, before any dialog. With the button at the top of the view the
-/// line above it is more than the list's cache extent (250 dp) away, so it
-/// has no semantics node until the answer brings it back into view.
+/// line above it is more than the list's cache extent away, so it has no
+/// semantics node until the answer brings it back into view.
 final import = Flow(
   'import',
   line: 'data-message',
@@ -207,7 +222,7 @@ final import = Flow(
     if (line.evaluate().isNotEmpty) {
       expect(
         t.getRect(line).bottom,
-        lessThan(t.getRect(todayView).top - 250),
+        lessThan(t.getRect(todayView).top - cacheExtentAround(t, line)),
         reason: 'import: the line is outside the cache extent',
       );
     }
@@ -215,6 +230,152 @@ final import = Flow(
     await answered(t);
   },
 );
+
+/// The Cancel button of the dialog that is open.
+Finder dialogCancel(S s) => find.descendant(
+  of: find.byType(AlertDialog),
+  matching: find.text(s.cancel),
+);
+
+/// A damaged backup, made through the card and damaged in place (the
+/// card's own "Saved to …" is shown); its file name and good text.
+Future<(String, String)> damagedBackup(WidgetTester tester, Rig rig) async {
+  await toEdge(tester, todayView, 'create-backup', atTop: false);
+  await tester.tap(byKey('create-backup'));
+  await settle(tester);
+  final id = rig.files.files.keys.singleWhere((k) => k.startsWith('backup/'));
+  final good = rig.files.files[id]!;
+  rig.files.files[id] = good.replaceFirst('72.4', '79.4');
+  return (id.substring('backup/'.length), good);
+}
+
+/// A restore refused (a damaged backup), then "Restore this backup?"
+/// cancelled (U056 review): the old refusal goes before the dialog, so
+/// nothing is read out again as the page comes back; a restore refused
+/// again is said once. With [slow] the backup is read 400 ms after the
+/// confirmation, when the dialog has closed (a read slower than its exit):
+/// nothing stale is read out meanwhile, and the answer is said once.
+Future<void> restoreCancelledOrSlow(
+  WidgetTester tester,
+  LanguageChoice choice,
+  S s, {
+  required bool viaAnnounce,
+  required bool slow,
+}) async {
+  final semantics = tester.ensureSemantics();
+  announcing(tester, viaAnnounce);
+  final rig = await startRig(tester, choice);
+  final (name, _) = await damagedBackup(tester, rig);
+  final flow = restore(name);
+  final ear = Ear(tester);
+  final why = slow ? 'slow read' : 'cancelled restore';
+
+  await flow.press(tester);
+  final refusal = textOf(tester, 'data-message');
+  expectSaidOnce(ear.said(), refusal, viaAnnounce: false, why: '$why: first');
+
+  if (slow) {
+    rig.files.readDelay = const Duration(milliseconds: 400);
+    await toEdge(tester, todayView, 'restore-$name', atTop: true);
+    await tester.tap(byKey('restore-$name'));
+    await settle(tester);
+    await tester.tap(byKey('confirm-restore'));
+    // The dialog has closed; the backup is still being read.
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byType(AlertDialog), findsNothing, reason: '$why: closed');
+    expectNotSaid(ear.said(), refusal, '$why: nothing stale while read');
+    expect(byKey('data-message'), findsNothing, reason: '$why: line gone');
+    await answered(tester);
+  } else {
+    await toEdge(tester, todayView, 'restore-$name', atTop: true);
+    await tester.tap(byKey('restore-$name'));
+    await settle(tester);
+    await tester.tap(dialogCancel(s));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 2));
+    expectNotSaid(ear.said(), refusal, '$why: nothing stale');
+    expect(byKey('data-message'), findsNothing, reason: '$why: line gone');
+    await flow.press(tester);
+  }
+
+  expect(textOf(tester, 'data-message'), refusal, reason: why);
+  expectInView(tester, byKey('data-message'), '$why: the answer');
+  expectInSemantics(tester, refusal, '$why: the answer');
+  expectSaidOnce(
+    ear.said(),
+    refusal,
+    viaAnnounce: false,
+    why: '$why: the answer, once, by its live region',
+  );
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, '$why: said only once');
+  await tester.pumpWidget(const SizedBox());
+  semantics.dispose();
+}
+
+/// An encrypted vault's backup opened with a wrong passphrase (refused),
+/// then the backup key's dialog cancelled (U056 review): nothing stale is
+/// read out as the page comes back; a wrong key again is said once.
+Future<void> backupKeyCancelled(
+  WidgetTester tester,
+  Locale? locale,
+  S s, {
+  required bool viaAnnounce,
+}) async {
+  final semantics = tester.ensureSemantics();
+  announcing(tester, viaAnnounce);
+  await launch(tester, Disk(), locale: locale);
+  await createThroughGate(tester);
+  await tapKey(tester, 'create-backup');
+  final restoreButton = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('restore-'),
+  );
+  Future<void> toKeyDialog() async {
+    await tester.ensureVisible(restoreButton.first);
+    await tester.pump();
+    await tester.tap(restoreButton.first);
+    await settle(tester);
+    await tapKey(tester, 'confirm-restore');
+    expect(byKey('backup-secret'), findsOneWidget);
+  }
+
+  Future<void> wrongKey() async {
+    await toKeyDialog();
+    await tester.enterText(byKey('backup-secret'), 'wrong one!');
+    await tapKey(tester, 'confirm-open-backup');
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  final ear = Ear(tester);
+  await wrongKey();
+  final refusal = textOf(tester, 'data-message');
+  expectSaidOnce(ear.said(), refusal, viaAnnounce: false, why: 'first');
+
+  await toKeyDialog();
+  await tester.tap(dialogCancel(s));
+  await settle(tester);
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, 'cancelled key: nothing stale');
+  expect(byKey('data-message'), findsNothing, reason: 'the line went first');
+
+  await wrongKey();
+  expect(textOf(tester, 'data-message'), refusal);
+  expectInSemantics(tester, refusal, 'after the cancel');
+  expectSaidOnce(
+    ear.said(),
+    refusal,
+    viaAnnounce: false,
+    why: 'after the cancel: once, by its live region',
+  );
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, 'after the cancel: said only once');
+  await tester.pumpWidget(const SizedBox());
+  semantics.dispose();
+}
 
 final changeView = downOf(byKey('screen-change-passphrase'));
 
@@ -280,18 +441,12 @@ void main() {
         announcing(tester, viaAnnounce);
         final rig = await startRig(tester, choice);
         // A good backup, made through the card, then damaged in place.
-        await toEdge(tester, todayView, 'create-backup', atTop: false);
-        await tester.tap(byKey('create-backup'));
-        await settle(tester);
-        final id = rig.files.files.keys.singleWhere(
-          (k) => k.startsWith('backup/'),
-        );
-        final good = rig.files.files[id]!;
-        rig.files.files[id] = good.replaceFirst('72.4', '79.4');
+        final (name, good) = await damagedBackup(tester, rig);
+        final id = 'backup/$name';
         // The card's own "Saved to …" is not part of what is measured.
         await refusedTwiceThenLanded(
           tester,
-          restore(id.substring('backup/'.length)),
+          restore(name),
           viaAnnounce: viaAnnounce,
           allow: () => rig.files.files[id] = good,
           landed: (refusal) async {
@@ -306,6 +461,37 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         semantics.dispose();
       });
+
+      for (final slow in [false, true]) {
+        testWidgets(
+          slow
+              ? 'your data: restore ${lang.name} ($how), a damaged backup read '
+                    'slower than the dialog closes: nothing stale is read '
+                    'out, the answer is said once'
+              : 'your data: restore ${lang.name} ($how), "Restore this '
+                    'backup?" cancelled after a refusal: nothing stale is '
+                    'read out; the next refusal is said once',
+          (tester) => restoreCancelledOrSlow(
+            tester,
+            choice,
+            S(lang),
+            viaAnnounce: viaAnnounce,
+            slow: slow,
+          ),
+        );
+      }
+
+      testWidgets(
+        'your data: backup key ${lang.name} ($how), a wrong passphrase, then '
+        'the key dialog cancelled: nothing stale is read out; the next '
+        'refusal is said once',
+        (tester) => backupKeyCancelled(
+          tester,
+          locale,
+          S(lang),
+          viaAnnounce: viaAnnounce,
+        ),
+      );
 
       testWidgets('your data: import ${lang.name} ($how), a damaged file '
           'refused at once: each refusal in view and said once; an import '

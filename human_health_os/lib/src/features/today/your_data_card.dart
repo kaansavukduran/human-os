@@ -367,6 +367,12 @@ class _YourDataCardState extends State<YourDataCard> {
       );
 
   Future<void> _restore(SavedFile f, S s) async {
+    // The last answer goes before the dialog (U056 review), as for a
+    // chosen file and the import: "Restore this backup?" hides the page
+    // from screen readers, and a line still there when it closes
+    // (cancelled, or the answer still being read) is a new node read out
+    // again.
+    _say(null);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -413,6 +419,8 @@ class _YourDataCardState extends State<YourDataCard> {
     }
     (String, KeyKind)? key;
     if (staged.needsKey) {
+      // Nothing is shown behind the key's dialog either.
+      _say(null);
       key = await _askBackupKey(s);
       if (key == null || !mounted) return;
     }
@@ -450,6 +458,8 @@ class _YourDataCardState extends State<YourDataCard> {
   /// chooses in the system's save dialog; never into a folder of the app's
   /// choosing, never silently.
   Future<void> _exportEncrypted(S s) async {
+    // The last answer goes before the warning's dialog (U056 review).
+    _say(null);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) {

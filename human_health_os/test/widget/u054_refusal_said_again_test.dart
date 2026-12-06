@@ -62,6 +62,16 @@ class RefusingFiles extends MemoryDataFiles {
     if (refuse) throw const FileSystemException('disk full (stand-in)');
     return super.save(kind, fileName, text);
   }
+
+  /// How long a backup takes to be read (U056 review: a read slower than
+  /// the closing dialog).
+  Duration readDelay = Duration.zero;
+
+  @override
+  Future<String> read(SavedFile file) async {
+    if (readDelay > Duration.zero) await Future<void>.delayed(readDelay);
+    return super.read(file);
+  }
 }
 
 /// One test's app: the browser store with a quota, the summary's files,

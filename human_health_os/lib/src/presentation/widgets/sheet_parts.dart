@@ -216,21 +216,38 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     });
   }
 
-  /// Marks the line and every render object between it and the view that
-  /// scrolls it for a semantics update (U056). After the view changed size
-  /// (the "Still saving" / "Saving stopped" banner above every page) and
-  /// then scrolled, Flutter kept the old clip of the semantics boundaries
-  /// in between (a Medications card): the line, in view on screen, was
-  /// left out of the semantics tree as if outside the view, so a screen
-  /// reader was handed nothing ("Not confirmed" after a pause the disk did
-  /// not answer). Updating those boundaries recomputes their clip. Node
-  /// ids do not change, so nothing is read out again.
+  /// Marks the line and every render object between it and the outermost
+  /// view that scrolls it for a semantics update (U056). After the view
+  /// changed size (the "Still saving" / "Saving stopped" banner above
+  /// every page) and then scrolled, Flutter kept the old clip of the
+  /// semantics boundaries in between (a Medications card): the line, in
+  /// view on screen, was left out of the semantics tree as if outside the
+  /// view, so a screen reader was handed nothing ("Not confirmed" after a
+  /// pause the disk did not answer). Updating those boundaries recomputes
+  /// their clip. Node ids do not change, so nothing is read out again.
+  /// Every scrolling view around the line is walked through, not only the
+  /// nearest (U056 review): `ensureVisible` scrolls each of them, and each
+  /// one's clip can be stale.
+  ///
+  /// A work-around for a stale semantics clip observed in Flutter 3.47.6,
+  /// not documented framework behaviour; the u056 widget tests
+  /// (`expectInSemantics`) are its canary: should a later Flutter recompute
+  /// the clip itself they still pass, and should it break this they fail.
   void _refreshSemantics() {
-    context.findRenderObject()?.markNeedsSemanticsUpdate();
+    final line = context.findRenderObject();
+    if (line == null) return;
+    // Up to the outermost Scrollable; nothing above it is marked.
+    final above = <RenderObject>[];
+    var through = 0;
     context.visitAncestorElements((e) {
-      if (e is RenderObjectElement) e.renderObject.markNeedsSemanticsUpdate();
-      return e.widget is! Scrollable;
+      if (e is RenderObjectElement) above.add(e.renderObject);
+      if (e.widget is Scrollable) through = above.length;
+      return true;
     });
+    line.markNeedsSemanticsUpdate();
+    for (final r in above.take(through)) {
+      r.markNeedsSemanticsUpdate();
+    }
   }
 
   /// Whether the line, as last laid out, lies wholly outside what a lazy

@@ -60,6 +60,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
   ) async {
     if (_busy) return;
     final s = S.of(context);
+    // The last answer goes first, so the next one is a new line; before a
+    // dialog (U056 review): "Stop this plan?" hides the page from screen
+    // readers, and a line still there when it closes (cancelled, or the
+    // stop's answer still on its way) is a new node read out again.
+    if (_refusal != null) setState(() => _refusal = _refusedItem = null);
     // Stopping is asked once more (it can be undone by Resume, but it
     // should not happen by a stray click).
     if (state == PlanState.stopped) {
@@ -89,8 +94,6 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       if (sure != true || !context.mounted) return;
     }
     _busy = true;
-    // The last answer goes first, so the next one is a new line.
-    if (_refusal != null) setState(() => _refusal = _refusedItem = null);
     try {
       await _svc.setPlanState(
         profileId: _me,

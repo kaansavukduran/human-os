@@ -757,6 +757,13 @@ class _EntryDetailState extends State<_EntryDetail> {
 
   Future<void> _confirmAmend(HealthRecord head, AmendReason reason) async {
     final s = S.of(context);
+    // The line's last answer goes before the dialog (U056 review): the
+    // dialog hides the page from screen readers, and a line still there
+    // when it closes (cancelled, or the answer still on its way) is a new
+    // node read out again. A correction's answer (its own line) stays.
+    if (_errorCode != null && _correcting == null) {
+      setState(() => _errorCode = null);
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(

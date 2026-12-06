@@ -8,7 +8,9 @@
 // paths; a store that refuses before the next frame (the browser store)
 // and a save that takes several frames (a vault's), so the line is gone
 // while the change is saved; a disk that does not answer, then refuses
-// ("may or may not be saved", then "Saving stopped").
+// ("may or may not be saved", then "Saving stopped", then the same words
+// again under the banner). Review: "Stop this plan?" and the Timeline's
+// "Entered in error" cancelled after a refusal read nothing stale.
 //
 // What a screen reader is handed is modelled by `Ear` (`said_again.dart`):
 // live-region nodes that are new or whose label changed, after every 16 ms
@@ -28,8 +30,9 @@ import '../data/s003_hanging_write_test.dart' show HangingSink;
 import 'f007_measurements_test.dart' show settle;
 import 'q016_full_store_test.dart' show expectInView, recordCount;
 import 'said_again.dart';
-import 'u052_screen_save_states_test.dart' show byKey, openArea;
-import 'u054_refusal_said_again_test.dart' show Rig, answered, startRig;
+import 'u052_screen_save_states_test.dart' show byKey, openArea, tapKey;
+import 'u054_refusal_said_again_test.dart'
+    show Rig, answered, openTimelineEntry, startRig;
 
 /// The line's text.
 Finder lineText() =>
@@ -233,6 +236,23 @@ Future<void> notRespondingThenStopped(
   final heard = ear.said();
   expectSaidOnce(heard, stopped, viaAnnounce: false, why: 'new words');
   expectNotSaid(heard, unknown, 'the unknown outcome, again');
+
+  // The same words again while "Saving stopped" is up (U056 review): the
+  // banner shrank the page, the line is brought into view under an old
+  // clip, and the repeat is heard exactly once (said again; not also as a
+  // new node).
+  await press(tester, pause, id);
+  expect(tester.widget<Text>(lineText()).data, stopped);
+  expectInView(tester, line, 'the same words under the banner');
+  expectInSemantics(tester, stopped, 'the same words under the banner');
+  final again = ear.said();
+  expectSaidOnce(
+    again,
+    stopped,
+    viaAnnounce: viaAnnounce,
+    why: 'the same words again under the banner',
+  );
+  expectNotSaid(again, unknown, 'the unknown outcome, with the repeat');
   await tester.pump(const Duration(seconds: 2));
   final later = ear.said();
   expectNotSaid(later, unknown, 'the unknown outcome, later');
@@ -246,6 +266,111 @@ Future<void> notRespondingThenStopped(
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 50)),
   );
+  semantics.dispose();
+}
+
+/// A pause refused, then "Stop this plan?" cancelled (U056 review): the
+/// old refusal goes before the dialog, so nothing is read out again when
+/// the page comes back; the next refusal is a new line, said once.
+Future<void> cancelledStop(
+  WidgetTester tester,
+  LanguageChoice choice,
+  S s,
+  bool viaAnnounce,
+) async {
+  final refusal = s.inputError('VAULT_WRITE_FAILED');
+  final semantics = tester.ensureSemantics();
+  announcing(tester, viaAnnounce);
+  final rig = await startRig(tester, choice);
+  final id = await seedPlan(tester, rig, PlanState.active);
+  final before = await recordCount(rig.repo);
+  rig.slots.fill();
+  final ear = Ear(tester);
+  final line = byKey('meds-state-error');
+  final pause = changes.first;
+
+  await press(tester, pause, id);
+  expect(tester.widget<Text>(lineText()).data, refusal);
+  expectSaidOnce(ear.said(), refusal, viaAnnounce: false, why: 'first');
+
+  await buttonAtBottom(tester, 'meds-stop-$id');
+  await tester.tap(byKey('meds-stop-$id'));
+  await tester.pump();
+  await settle(tester);
+  await tester.tap(byKey('meds-stop-cancel'));
+  await settle(tester);
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, 'cancelled stop: nothing stale');
+  expect(line, findsNothing, reason: 'the old answer went before the dialog');
+  expectState(tester, id, PlanState.active, 'cancelled: unchanged');
+
+  await press(tester, pause, id);
+  expect(tester.widget<Text>(lineText()).data, refusal);
+  expectInView(tester, line, 'after the cancel');
+  expectInSemantics(tester, refusal, 'after the cancel');
+  expectSaidOnce(
+    ear.said(),
+    refusal,
+    viaAnnounce: false,
+    why: 'after the cancel: a new line, by its live region',
+  );
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, 'after the cancel: said only once');
+  expect(await recordCount(rig.repo), before, reason: 'never shown saved');
+  await tester.pumpWidget(const SizedBox());
+  semantics.dispose();
+}
+
+/// The same dialog pattern on the Timeline (U056 review): "Entered in
+/// error" refused, then its dialog cancelled: nothing stale is read out;
+/// refused again, said once by the new line.
+Future<void> cancelledAmend(
+  WidgetTester tester,
+  LanguageChoice choice,
+  S s,
+  bool viaAnnounce,
+) async {
+  final refusal = s.inputError('VAULT_WRITE_FAILED');
+  final semantics = tester.ensureSemantics();
+  announcing(tester, viaAnnounce);
+  final rig = await startRig(tester, choice);
+  await openTimelineEntry(tester, rig);
+  rig.slots.fill();
+  final ear = Ear(tester);
+  final action = 'action-error-${rig.weightId}';
+  final confirm = 'confirm-${AmendReason.enteredInError.code}';
+  Future<void> refused() async {
+    await tapKey(tester, action);
+    await tester.tap(byKey(confirm));
+    await answered(tester);
+    expect(tester.widget<Text>(byKey('timeline-error')).data, refusal);
+  }
+
+  await refused();
+  expectSaidOnce(ear.said(), refusal, viaAnnounce: false, why: 'first');
+
+  await tapKey(tester, action);
+  await tester.tap(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text(s.cancel),
+    ),
+  );
+  await settle(tester);
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, 'cancelled amend: nothing stale');
+  expect(byKey('timeline-error'), findsNothing, reason: 'the line went');
+
+  await refused();
+  expectSaidOnce(
+    ear.said(),
+    refusal,
+    viaAnnounce: false,
+    why: 'after the cancel: a new line, by its live region',
+  );
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, 'after the cancel: said only once');
+  await tester.pumpWidget(const SizedBox());
   semantics.dispose();
 }
 
@@ -288,6 +413,18 @@ void main() {
         'again',
         (tester) =>
             notRespondingThenStopped(tester, choice, S(lang), viaAnnounce),
+      );
+      testWidgets(
+        'medications ${lang.name} ($how): a refused pause, then "Stop this '
+        'plan?" cancelled: the old refusal is not read again; the next one '
+        'is said once',
+        (tester) => cancelledStop(tester, choice, S(lang), viaAnnounce),
+      );
+      testWidgets(
+        'timeline ${lang.name} ($how): "Entered in error" refused, then its '
+        'dialog cancelled: the old refusal is not read again; the next one '
+        'is said once',
+        (tester) => cancelledAmend(tester, choice, S(lang), viaAnnounce),
       );
     }
   }

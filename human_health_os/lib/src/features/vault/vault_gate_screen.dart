@@ -416,6 +416,10 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   }
 
   Future<void> _startNew(S s) async {
+    // The last error goes before the dialog (U056 review): "Start a new
+    // vault?" hides the page from screen readers, and a line still there
+    // when it closes is a new node read out again.
+    if (_error != null) setState(() => _error = null);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(

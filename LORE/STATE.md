@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-06 · S004@v0.32 closed (preferences adopt and save never overlap: no false Windows save failure after unlock, no stale adopt into the next vault); 14 gates PASS (EV-*-F007-2014…2027).
+- CONFIRMED · 2026-12-06 · U053@v0.32 closed (a repeated save refusal is said again to screen readers once per press, EN and TR; real screen readers not run); 14 gates PASS (EV-*-F007-2028…2041).
 
 ## Next step
-- PLANNED · U053@v0.32: a repeated save refusal is announced again to screen readers (EN and TR).
+- PLANNED · U054@v0.32: every remaining save-refusal line (Sleep, Preventive, Documents, measurement and weight cards) behaves like the five sheets.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

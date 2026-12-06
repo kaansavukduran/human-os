@@ -3,9 +3,47 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "W001",
+    "contract": "v0.32",
+    "run_id": "W001@v0.32",
+    "slice": "Windows CI green again: GitHub Actions flutter-windows has failed on main since b40d87b (S002) with 3 Windows-only test failures (2220 passed, 3 failed): s002_vault_lock_test reads the lock file while its byte range is locked (errno 33), u049_app_lock_followups_test deletes its temp folder while the vault lock file is still open (errno 32); root-cause each (test defect or a real Windows app defect, e.g. a vault or lock handle not released on lock or dispose), fix without skipping or loosening, prove on the Windows CI run",
+    "goal": "Windows CI green again: GitHub Actions flutter-windows has failed on main since b40d87b (S002) with 3 Windows-only test failures (2220 passed, 3 failed): s002_vault_lock_test reads the lock file while its byte range is locked (errno 33), u049_app_lock_followups_test deletes its temp folder while the vault lock file is still open (errno 32); root-cause each (test defect or a real Windows app defect, e.g. a vault or lock handle not released on lock or dispose), fix without skipping or loosening, prove on the Windows CI run",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "f63517d",
+    "app_revision": null,
+    "started_at": "2026-12-06T06:00:21Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 8d2f3b8 037f9c9"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "Q016"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

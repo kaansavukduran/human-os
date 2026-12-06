@@ -126,6 +126,8 @@ class InViewWhenShown extends StatefulWidget {
     required this.child,
     this.active = true,
     this.attempt = 0,
+    this.sayAgain = true,
+    this.viewTarget,
   });
 
   /// The words shown; a change brings the line into view again.
@@ -139,6 +141,18 @@ class InViewWhenShown extends StatefulWidget {
   /// How many times the sheet's save was answered; a change brings the line
   /// into view again even when its words are the same, and says them again.
   final int attempt;
+
+  /// False where every answer already reaches a screen reader as a new
+  /// line (U054: the Timeline's line under "Entered in error" and "Delete",
+  /// whose answer comes while the confirming dialog hides the page from
+  /// screen readers, so the line is a new node when the dialog closes):
+  /// a new [attempt] then only brings it into view.
+  final bool sayAgain;
+
+  /// What is brought into view, from the line's context; null: the line.
+  /// A line drawn inside something that moves it while it appears (a text
+  /// field's error slides in) names the box around it instead.
+  final BuildContext? Function(BuildContext line)? viewTarget;
 
   @override
   State<InViewWhenShown> createState() => _InViewWhenShownState();
@@ -178,7 +192,8 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     }
     if (old.attempt != widget.attempt &&
         old.message == widget.message &&
-        widget.active) {
+        widget.active &&
+        widget.sayAgain) {
       _sayAgain();
     }
     if (old.message != widget.message ||
@@ -192,13 +207,14 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     if (!widget.active) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final target = widget.viewTarget?.call(context) ?? context;
       // Its end into view (it appears under the last field, above Save),
       // then its start, which wins for a line taller than the view.
       for (final policy in const [
         ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       ]) {
-        Scrollable.ensureVisible(context, alignmentPolicy: policy);
+        Scrollable.ensureVisible(target, alignmentPolicy: policy);
       }
     });
   }
@@ -455,6 +471,55 @@ class _FieldDetailsState extends State<FieldDetails> {
       ],
     );
   }
+}
+
+/// A save that did not land, said in a text field's error place (U054: the
+/// weight card, a Timeline correction), given as `InputDecoration.error`
+/// so it looks as `errorText` did: the decoration's error style, at most
+/// [maxLines] lines, then an ellipsis, sliding and fading in the same way.
+/// Unlike `errorText` it is a live region of its own on every platform
+/// (Flutter's own error line is one only where the platform takes no
+/// announcements) and an
+/// [InViewWhenShown]: brought into view, and said again once when a new
+/// [attempt] repeats its words. An error about what was typed stays the
+/// field's `errorText` (the field is where to fix it).
+class FieldRefusal extends StatelessWidget {
+  const FieldRefusal(
+    this.message, {
+    super.key,
+    required this.attempt,
+    required this.maxLines,
+    this.textKey,
+  });
+
+  final String message;
+
+  /// Answers to the save so far ([InViewWhenShown.attempt]).
+  final int attempt;
+  final int maxLines;
+
+  /// The key of the text itself (tests read it).
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => InViewWhenShown(
+    message: message,
+    attempt: attempt,
+    // The field with its error: Flutter slides the error in from a quarter
+    // of its height above, so the line's own place is not yet its last
+    // one in the frame it appears in; the field's box already holds it.
+    viewTarget: (line) =>
+        line.findAncestorStateOfType<State<InputDecorator>>()?.context,
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        message,
+        key: textKey,
+        overflow: TextOverflow.ellipsis,
+        maxLines: maxLines,
+      ),
+    ),
+  );
 }
 
 /// An error in plain words right under the field it is about (U037), read

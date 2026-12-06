@@ -4,6 +4,7 @@ import '../../app/app_services.dart';
 import '../../data/backup/data_files.dart';
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
+import '../../presentation/widgets/sheet_parts.dart' show InViewWhenShown;
 import '../../presentation/widgets/wrapping_title_bar.dart';
 import '../today/save_copy.dart';
 import 'doctor_summary.dart';
@@ -24,6 +25,10 @@ class _SummaryScreenState extends State<SummaryScreen> {
   DoctorSummary? _summary;
   String? _message;
   bool _busy = false;
+
+  /// Saves (of the page or a copy) that did not land so far: each brings
+  /// the message into view and says it again when its words repeat (U054).
+  int _failures = 0;
 
   @override
   void didChangeDependencies() {
@@ -52,7 +57,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
       );
       if (ok && mounted) setState(() => _message = s.copySaved(file.name));
     } catch (_) {
-      if (mounted) setState(() => _message = s.inputError('SAVE_FAILED'));
+      if (mounted) {
+        setState(() {
+          _failures++;
+          _message = s.inputError('SAVE_FAILED');
+        });
+      }
     }
   }
 
@@ -78,7 +88,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _message = s.inputError('SAVE_FAILED'));
+      if (mounted) {
+        setState(() {
+          _failures++;
+          _message = s.inputError('SAVE_FAILED');
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -128,11 +143,15 @@ class _SummaryScreenState extends State<SummaryScreen> {
                     ),
                   if (_message != null) ...[
                     const SizedBox(height: 8),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _message!,
-                        key: const ValueKey('summary-message'),
+                    InViewWhenShown(
+                      message: _message!,
+                      attempt: _failures,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _message!,
+                          key: const ValueKey('summary-message'),
+                        ),
                       ),
                     ),
                     if (_copyable != null) ...[

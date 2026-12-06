@@ -368,6 +368,13 @@ class _EntryDetailState extends State<_EntryDetail> {
   String? _correcting;
   String? _errorCode;
   String? _errorField;
+
+  /// The error is the store's answer, not about what was typed (U054): it
+  /// is brought into view and said again when it repeats.
+  bool _errorIsSave = false;
+
+  /// Answers to a correction or a change that were not a save so far.
+  int _refusals = 0;
   bool _busy = false;
 
   /// The versions' machinery is shown (U038); closed when the sheet opens.
@@ -441,30 +448,43 @@ class _EntryDetailState extends State<_EntryDetail> {
     bool number = true,
     bool autofocus = false,
     String? helper,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: WholeLabelField(
-      label: label,
-      field: (labelText) => TextField(
-        key: ValueKey(key),
-        controller: c,
-        autofocus: autofocus,
-        keyboardType: number
-            ? const TextInputType.numberWithOptions(decimal: true)
-            : TextInputType.text,
-        inputFormatters: number ? null : const [ContextLengthFormatter()],
-        decoration: InputDecoration(
-          labelText: labelText,
-          helperText: helper,
-          helperMaxLines: 20,
-          border: const OutlineInputBorder(),
-          errorText: _errorFor(s, field),
-          errorMaxLines: 20,
-          counterText: '',
+  }) {
+    final error = _errorFor(s, field);
+    // The store's answer is said in the same place and style (U054).
+    final refusal = error != null && _errorIsSave;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: WholeLabelField(
+        label: label,
+        field: (labelText) => TextField(
+          key: ValueKey(key),
+          controller: c,
+          autofocus: autofocus,
+          keyboardType: number
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : TextInputType.text,
+          inputFormatters: number ? null : const [ContextLengthFormatter()],
+          decoration: InputDecoration(
+            labelText: labelText,
+            helperText: helper,
+            helperMaxLines: 20,
+            border: const OutlineInputBorder(),
+            errorText: refusal ? null : error,
+            errorMaxLines: 20,
+            error: refusal
+                ? FieldRefusal(
+                    error,
+                    attempt: _refusals,
+                    maxLines: 20,
+                    textKey: const ValueKey('correct-error'),
+                  )
+                : null,
+            counterText: '',
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   /// When the measurement was taken (G-48): quick picks and the field,
   /// opened with the stored time.
@@ -670,32 +690,49 @@ class _EntryDetailState extends State<_EntryDetail> {
           ),
   );
 
-  Future<void> _run(Future<void> Function() action) async {
+  /// Runs a correction or a change; [clear]: the last answer goes first.
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool clear = false,
+  }) async {
+    // A correction's last answer stays shown until the next one replaces
+    // it, as on the entry sheets (U054): one that lands closes the sheet
+    // with its line unchanged. Cleared, the field's error faded out while
+    // the sheet closed, and Flutter builds a fading error anew, which a
+    // screen reader would hear as the refusal once more. The line under
+    // "Entered in error" and "Delete" is cleared, so each answer is a new
+    // line ([InViewWhenShown.sayAgain]), also one that comes after the
+    // dialog has closed.
     setState(() {
       _busy = true;
-      _errorCode = null;
-      _errorField = null;
+      if (clear) _errorCode = null;
     });
     try {
       await action();
       if (mounted) Navigator.of(context).pop(true);
     } on InputError catch (e) {
-      setState(() {
-        _errorCode = e.code;
-        _errorField = e.field;
-      });
+      setState(() => _answer(e.code, field: e.field));
     } on RecordValidationError catch (e) {
-      setState(() => _errorCode = e.code);
+      setState(() => _answer(e.code));
     } on StorageWriteRefused catch (e) {
-      setState(() => _errorCode = e.code);
+      setState(() => _answer(e.code, save: true));
     } on StorageNotResponding catch (e) {
       // S003: the disk did not answer in time; never "not saved".
-      setState(() => _errorCode = e.code);
+      setState(() => _answer(e.code, save: true));
     } catch (_) {
-      setState(() => _errorCode = 'SAVE_FAILED');
+      setState(() => _answer('SAVE_FAILED', save: true));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// An answer that was not a save: about [field] (none: the form's first
+  /// field), or the store's own answer ([save]).
+  void _answer(String code, {String? field, bool save = false}) {
+    _refusals++;
+    _errorCode = code;
+    _errorField = field;
+    _errorIsSave = save;
   }
 
   Future<void> _confirmAmend(HealthRecord head, AmendReason reason) async {
@@ -725,6 +762,7 @@ class _EntryDetailState extends State<_EntryDetail> {
         targetId: head.id,
         reason: reason,
       ),
+      clear: true,
     );
   }
 
@@ -948,11 +986,27 @@ class _EntryDetailState extends State<_EntryDetail> {
                   ),
                 const SizedBox(height: 12),
               ],
+              // The answer to "Entered in error" or "Delete" when it was
+              // not saved: brought into view and read out, each time
+              // (U054).
               if (_errorCode != null && _correcting == null)
-                Text(
-                  s.inputError(_errorCode!),
-                  style: text.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
+                InViewWhenShown(
+                  message: s.inputError(_errorCode!),
+                  attempt: _refusals,
+                  // Each answer is a new line (cleared when the change is
+                  // confirmed), and one that comes while the dialog still
+                  // hides the page is new to a screen reader when it
+                  // closes: read out once by its live region.
+                  sayAgain: false,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      s.inputError(_errorCode!),
+                      key: const ValueKey('timeline-error'),
+                      style: text.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
                   ),
                 ),
             ],

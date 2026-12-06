@@ -12,18 +12,17 @@
 // What a screen reader is given is modelled from the semantics tree the
 // way the engines decide it (a live-region node that is new, or whose
 // label changed, is read out), checked after every frame, plus the
-// announcements sent on the accessibility channel, taken as they arrive.
+// announcements sent on the accessibility channel, taken as they arrive
+// (`Ear`, in `said_again.dart` since U054).
 // Real screen readers were not run. Seven sheets and the import page, EN
 // and TR, with and without platform announcements, at 320x640 1×.
 // Synthetic data only.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/app/bootstrap.dart' show servicesFor;
 import 'package:human_health_os/src/core/capabilities.dart';
 import 'package:human_health_os/src/data/local/log_repository.dart';
-import 'package:human_health_os/src/data/local/slot_log_sink.dart';
 import 'package:human_health_os/src/domain/ports/health_repository.dart'
     show StorageDurability;
 import 'package:human_health_os/src/domain/settings/appearance.dart';
@@ -34,135 +33,11 @@ import 'package:human_health_os/src/presentation/widgets/sheet_parts.dart'
 import 'f005s2_web_restore_test.dart' show FakePicker;
 import 'f007_measurements_test.dart' show dev;
 import 'i001_import_screen_test.dart' show choose, host, small, tap;
+import 'said_again.dart';
 import 'q016_full_store_test.dart'
     show QuotaSlots, browserRepo, key, plain, recordCount, startApp;
 import 'u052_review_medications_test.dart' show doseSheet, planSheet, seed;
 import 'u052_screen_save_states_test.dart' show byKey, pressSave, sheets;
-
-/// What a screen reader is handed between two calls of [said]: the label
-/// of each live region that appeared or whose label changed, checked after
-/// every frame (a line that goes and comes back between two calls is
-/// heard each time it comes back), and each announcement as it arrives.
-class Listener {
-  Listener(this.tester) {
-    _last = _liveRegions();
-    tester.takeAnnouncements();
-    // After the frame's semantics are sent (the rendering's own frame
-    // callback runs first). A frame callback cannot be removed: it stops
-    // listening when the test ends.
-    tester.binding.addPersistentFrameCallback((_) {
-      if (_on) _record();
-    });
-    addTearDown(() => _on = false);
-  }
-
-  final WidgetTester tester;
-  bool _on = true;
-  late Map<int, String> _last;
-  final _live = <String>[];
-  final _told = <CapturedAccessibilityAnnouncement>[];
-
-  Map<int, String> _liveRegions() {
-    final out = <int, String>{};
-    bool visit(SemanticsNode n) {
-      final d = n.getSemanticsData();
-      if (d.flagsCollection.isLiveRegion) out[n.id] = d.label;
-      n.visitChildren(visit);
-      return true;
-    }
-
-    for (final view in tester.binding.renderViews) {
-      final root = view.owner?.semanticsOwner?.rootSemanticsNode;
-      if (root != null) visit(root);
-    }
-    return out;
-  }
-
-  void _record() {
-    final now = _liveRegions();
-    for (final MapEntry(:key, :value) in now.entries) {
-      if (value.isNotEmpty && _last[key] != value) _live.add(value);
-    }
-    _last = now;
-    _told.addAll(tester.takeAnnouncements());
-  }
-
-  /// (live-region labels read out, announcements) since the last call, in
-  /// the order they came.
-  (List<String>, List<CapturedAccessibilityAnnouncement>) said() {
-    _record();
-    final out = (List.of(_live), List.of(_told));
-    _live.clear();
-    _told.clear();
-    return out;
-  }
-}
-
-/// [words] were said exactly once: by a live region, or (only where the
-/// platform takes announcements) by one announcement, never both.
-void expectSaidOnce(
-  (List<String>, List<CapturedAccessibilityAnnouncement>) heard,
-  String words, {
-  required bool viaAnnounce,
-  required String why,
-}) {
-  final (live, told) = heard;
-  final byLive = live.where((l) => l.contains(words)).length;
-  final byTold = told.where((a) => a.message == words).toList();
-  if (viaAnnounce) {
-    expect(byLive, 0, reason: '$why: live region too: $live');
-    expect(byTold, hasLength(1), reason: '$why: announcements $told');
-    expect(byTold.single.textDirection, TextDirection.ltr, reason: why);
-    expect(byTold.single.assertiveness, Assertiveness.polite, reason: why);
-  } else {
-    expect(byLive, 1, reason: '$why: live regions read out $live');
-    expect(byTold, isEmpty, reason: '$why: announced too');
-  }
-  expect(told.where((a) => a.message != words), isEmpty, reason: why);
-}
-
-void expectNotSaid(
-  (List<String>, List<CapturedAccessibilityAnnouncement>) heard,
-  String words,
-  String why,
-) {
-  final (live, told) = heard;
-  expect(live.where((l) => l.contains(words)), isEmpty, reason: why);
-  expect(told.where((a) => a.message.contains(words)), isEmpty, reason: why);
-}
-
-/// Whether the platform takes announcements (set either way: the test
-/// host's own default is that it does).
-void announcing(WidgetTester tester, bool on) {
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      FakeAccessibilityFeatures(supportsAnnounce: on);
-  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-}
-
-/// The browser store, answering each write [delay] later: a save that
-/// takes frames, as a vault's does, so the import shows "Saving…" (and
-/// no notice) between two refusals.
-class SlowSink implements LogSink, BatchLogSink {
-  SlowSink(QuotaSlots slots) : _inner = SlotLogSink(slots, key);
-
-  static const delay = Duration(milliseconds: 50);
-  final SlotLogSink _inner;
-
-  @override
-  Future<String?> read() => _inner.read();
-
-  @override
-  Future<void> create(String text) => _inner.create(text);
-
-  @override
-  Future<void> appendLine(String line) => appendLines([line]);
-
-  @override
-  Future<void> appendLines(List<String> lines) async {
-    await Future<void>.delayed(delay);
-    await _inner.appendLines(lines);
-  }
-}
 
 void main() {
   const langs = [
@@ -201,7 +76,7 @@ void main() {
           await sheet.open(tester);
           await sheet.fill(tester);
           slots.fill();
-          final ear = Listener(tester);
+          final ear = Ear(tester);
 
           await pressSave(tester, sheet.save);
           await tester.pump();
@@ -258,7 +133,7 @@ void main() {
       await activity.open(tester);
       await activity.fill(tester);
       slots.fill();
-      final ear = Listener(tester);
+      final ear = Ear(tester);
 
       await pressSave(tester, activity.save);
       await tester.pump();
@@ -298,7 +173,7 @@ void main() {
         matching: find.byType(InViewWhenShown),
       );
       expect(tester.widget<InViewWhenShown>(line).active, isFalse);
-      final ear = Listener(tester);
+      final ear = Ear(tester);
 
       await pressSave(tester, nutrition.save);
       await tester.pumpAndSettle();
@@ -330,7 +205,7 @@ void main() {
     await activity.open(tester);
     await activity.fill(tester);
     slots.fill();
-    final ear = Listener(tester);
+    final ear = Ear(tester);
     const part = Duration(milliseconds: 600);
 
     await pressSave(tester, activity.save);
@@ -439,7 +314,7 @@ void main() {
         );
         await openImport(tester, repo, locale);
         slots.fill();
-        final ear = Listener(tester);
+        final ear = Ear(tester);
 
         Future<void> add() async {
           final confirm = byKey('import-confirm');
@@ -501,7 +376,7 @@ void main() {
       final repo = browserRepo(slots);
       await openImport(tester, repo, locale);
       slots.fill();
-      final ear = Listener(tester);
+      final ear = Ear(tester);
 
       await tap(tester, 'import-confirm');
       expect(shown(tester), refusal);

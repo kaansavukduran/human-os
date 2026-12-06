@@ -7,7 +7,8 @@ import '../../domain/settings/appearance.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/number_pad.dart';
 import '../../presentation/widgets/whole_label_field.dart';
-import '../../presentation/widgets/sheet_parts.dart' show FieldFocus;
+import '../../presentation/widgets/sheet_parts.dart'
+    show FieldFocus, InViewWhenShown;
 import '../guide/glossary_screen.dart';
 import '../trends/trend_screen.dart';
 import '../../application/heartbeat_service.dart';
@@ -476,6 +477,10 @@ class _EntrySheetState extends State<_EntrySheet> {
   String? _errorField;
   bool _busy = false;
 
+  /// Answers to Save that were not a save so far: each brings the line on
+  /// no field into view and says it again when its words repeat (U054).
+  int _refusals = 0;
+
   /// "I did not measure this" (D-047): the value fields are hidden (what
   /// was typed comes back on unticking) and nothing numeric is sent.
   bool _notMeasured = false;
@@ -560,6 +565,8 @@ class _EntrySheetState extends State<_EntrySheet> {
       // nothing is shown as saved.
       _errorCode = 'SAVE_FAILED';
     }
+    // Reached only when nothing was saved.
+    _refusals++;
     if (!mounted) return;
     setState(() => _busy = false);
     if (_errorField == 'when' || _errorField == 'context') {
@@ -944,12 +951,16 @@ class _EntrySheetState extends State<_EntrySheet> {
             ),
             if (_errorCode != null && _errorField == null) ...[
               const SizedBox(height: 4),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  s.inputError(_errorCode!),
-                  key: const ValueKey('measure-error'),
-                  style: text.bodyMedium?.copyWith(color: scheme.error),
+              InViewWhenShown(
+                message: s.inputError(_errorCode!),
+                attempt: _refusals,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    s.inputError(_errorCode!),
+                    key: const ValueKey('measure-error'),
+                    style: text.bodyMedium?.copyWith(color: scheme.error),
+                  ),
                 ),
               ),
             ],

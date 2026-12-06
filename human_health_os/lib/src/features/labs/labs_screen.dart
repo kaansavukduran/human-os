@@ -440,6 +440,9 @@ class _LabSheetState extends State<_LabSheet> {
   String? _errorField;
   bool _busy = false;
 
+  /// Answers to Save that were not a save so far (U054).
+  int _refusals = 0;
+
   _LabForm get _f => widget.form;
 
   @override
@@ -512,6 +515,7 @@ class _LabSheetState extends State<_LabSheet> {
     } catch (_) {
       _errorCode = 'SAVE_FAILED';
     } finally {
+      if (!saved) _refusals++;
       if (mounted) {
         if (saved) {
           Navigator.of(context).pop(true);
@@ -860,11 +864,16 @@ class _LabSheetState extends State<_LabSheet> {
           helper: s.labRangeHelp,
         ),
         ..._moreSection(s, text),
-        // An error about no single field (a storage refusal) is said here.
+        // An error about no single field (a storage refusal) is said here,
+        // brought into view and said again when it repeats (U054).
         if (_errorCode != null && _errorField == null)
-          FieldError(
-            s.inputError(_errorCode!),
-            textKey: const ValueKey('lab-error'),
+          InViewWhenShown(
+            message: s.inputError(_errorCode!),
+            attempt: _refusals,
+            child: FieldError(
+              s.inputError(_errorCode!),
+              textKey: const ValueKey('lab-error'),
+            ),
           ),
       ],
       actions: [

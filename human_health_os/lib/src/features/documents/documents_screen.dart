@@ -72,6 +72,10 @@ class _DocumentSheetState extends State<_DocumentSheet> {
   String? _errorField;
   bool _busy = false;
 
+  /// Answers to Save that were not a save so far: each brings the line into
+  /// view and says it again when its words repeat (U054).
+  int _refusals = 0;
+
   static const _textFields = {'title', 'date', 'issuer', 'whereKept'};
 
   @override
@@ -114,15 +118,18 @@ class _DocumentSheetState extends State<_DocumentSheet> {
       );
       saved = true;
     } on InputError catch (e) {
+      _refusals++;
       _error = s.inputError(e.code);
       _errorField = e.field;
     } on StorageNotResponding catch (e) {
       // S003: the disk did not answer in time: the outcome is unknown, so
       // never "nothing was written".
+      _refusals++;
       _error = s.inputError(e.code);
       _errorField = null;
     } on Object {
       // A storage failure is said in words; nothing was written.
+      _refusals++;
       _error = s.saveFailed;
       _errorField = null;
     } finally {
@@ -209,12 +216,16 @@ class _DocumentSheetState extends State<_DocumentSheet> {
         _field('doc-issuer', s.docIssuer, _issuer, 'issuer'),
         _field('doc-where', s.docWhere, _where, 'whereKept'),
         if (_error != null && !_textFields.contains(_errorField))
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              key: const ValueKey('doc-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+          InViewWhenShown(
+            message: _error!,
+            attempt: _refusals,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                key: const ValueKey('doc-error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           ),
       ],

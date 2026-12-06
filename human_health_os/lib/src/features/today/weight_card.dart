@@ -7,6 +7,7 @@ import '../../app/appearance_scope.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/number_pad.dart';
 import '../../presentation/widgets/read_failed_note.dart';
+import '../../presentation/widgets/sheet_parts.dart' show FieldRefusal;
 import '../../presentation/widgets/whole_label_field.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../trends/trend_screen.dart';
@@ -43,6 +44,13 @@ class _WeightCardState extends State<WeightCard> {
   List<HealthRecord> _weights = const [];
   List<TimelineEntry> _entries = const [];
   String? _errorCode;
+
+  /// The error is the store's answer, not about what was typed (U054): it
+  /// is said as a [FieldRefusal], brought into view and said again.
+  bool _errorIsSave = false;
+
+  /// Answers to Save that were not a save so far ([FieldRefusal.attempt]).
+  int _refusals = 0;
   bool _busy = false;
   bool _justSaved = false;
   bool _readFailed = false;
@@ -87,6 +95,7 @@ class _WeightCardState extends State<WeightCard> {
     setState(() {
       _busy = true;
       _errorCode = null;
+      _errorIsSave = false;
       _justSaved = false;
     });
     try {
@@ -98,18 +107,26 @@ class _WeightCardState extends State<WeightCard> {
       _justSaved = true;
       await _reload();
     } on InputError catch (e) {
+      _refusals++;
       _errorCode = e.code;
     } on RecordValidationError catch (e) {
+      _refusals++;
       _errorCode = e.code;
     } on StorageWriteRefused catch (e) {
+      _refusals++;
       _errorCode = e.code;
+      _errorIsSave = true;
     } on StorageNotResponding catch (e) {
       // S003: the disk did not answer in time; never "not saved".
+      _refusals++;
       _errorCode = e.code;
+      _errorIsSave = true;
     } catch (_) {
       // Storage/IO failure: say it was not saved (audit UX-2). Nothing is
       // shown as latest, because memory is only updated after a write.
+      _refusals++;
       _errorCode = 'SAVE_FAILED';
+      _errorIsSave = true;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -255,10 +272,19 @@ class _WeightCardState extends State<WeightCard> {
                     decoration: InputDecoration(
                       labelText: labelText,
                       border: const OutlineInputBorder(),
-                      errorText: _errorCode == null
+                      errorText: _errorCode == null || _errorIsSave
                           ? null
                           : s.inputError(_errorCode!),
                       errorMaxLines: 3,
+                      // The store's answer, in the same place and style.
+                      error: _errorCode != null && _errorIsSave
+                          ? FieldRefusal(
+                              s.inputError(_errorCode!),
+                              attempt: _refusals,
+                              maxLines: 3,
+                              textKey: const ValueKey('weight-error'),
+                            )
+                          : null,
                     ),
                   ),
                 );

@@ -184,6 +184,10 @@ class _NightSheetState extends State<_NightSheet> {
   String? _errorField;
   bool _busy = false;
 
+  /// Answers to Save that were not a save so far: each brings the line into
+  /// view and says it again when its words repeat (U054).
+  int _refusals = 0;
+
   @override
   void dispose() {
     _bed.dispose();
@@ -207,14 +211,17 @@ class _NightSheetState extends State<_NightSheet> {
       );
       saved = true;
     } on InputError catch (e) {
+      _refusals++;
       _error = s.inputError(e.code);
       _errorField = e.field;
     } on StorageNotResponding catch (e) {
       // S003: the disk did not answer in time: the outcome is unknown, so
       // never "nothing was written".
+      _refusals++;
       _error = s.inputError(e.code);
       _errorField = null;
     } on Object {
+      _refusals++;
       _error = s.sleepSaveFailed;
       _errorField = null;
     } finally {
@@ -312,12 +319,16 @@ class _NightSheetState extends State<_NightSheet> {
             _errorField != 'bed' &&
             _errorField != 'woke') ...[
           const SizedBox(height: 8),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              key: const ValueKey('sleep-error'),
-              style: TextStyle(color: scheme.error),
+          InViewWhenShown(
+            message: _error!,
+            attempt: _refusals,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                key: const ValueKey('sleep-error'),
+                style: TextStyle(color: scheme.error),
+              ),
             ),
           ),
         ],

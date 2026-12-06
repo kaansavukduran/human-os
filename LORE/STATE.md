@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-05 · U052@v0.32 closed (the disk banner and stop count only disk work; five screens and the Medications sheets show honest save messages; lock wait tested); 14 gates PASS (EV-*-F007-1972…1985).
+- CONFIRMED · 2026-12-06 · Q016@v0.32 closed (full screen matrix 640/640 PASS incl. 36 save-failure cells; a refused web write says nothing was written, in view); 14 gates PASS (EV-*-F007-1986…1999).
 
 ## Next step
-- PLANNED · Q016@v0.32: full Chromium screen matrix after I003, S003 and U052 (save states, banner, gate).
+- PLANNED · W001@v0.32: Windows CI green again (3 Windows-only test failures on main since b40d87b).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

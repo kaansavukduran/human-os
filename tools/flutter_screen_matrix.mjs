@@ -417,6 +417,38 @@ for (const locale of LOCALES) {
   GROUPS.push({ variant: 'q013', vp: 'desktop', locale, screens: Q013_IDS, timezoneId: 'UTC' });
   GROUPS.push({ variant: 'q013-text-2x', fontSize: '32px', ref: 'q013', vp: 'small-phone', locale, screens: Q013_IDS, timezoneId: 'UTC' });
 }
+// Q016 (after I003, S003 and U052): the save states a development web
+// build can reach. Its store is the browser's localStorage, written
+// synchronously in one call (storage_web.dart, SlotLogSink), so a write
+// that is slow or never returns, and with it "Still saving", "Saving
+// stopped", "Not confirmed" and STORAGE_STOPPED, cannot happen there; the
+// web build keeps no vault, so the "Waiting for the disk" gate, the app
+// lock and "Preparing the new passphrase…" are not reached either. A write
+// the store refuses can: right before the cell's save the tool fills the
+// page's localStorage with SYNTHETIC filler keys until the browser refuses
+// even 64 more characters (its own QuotaExceededError, as when another page
+// of the same site filled the space; nothing in the app is changed or
+// injected), saves as a person does, reads what the page says, and removes
+// the filler keys again. The cells: a confirmed import (I003 "Nothing was
+// saved"), and the five screens U052 made honest: Activity, Conditions,
+// Nutrition, the feeling check-in and the Medications item, plan and dose
+// sheets and a plan's pause. One page per group, in that order. At 320x640,
+// 1× and 2× text, in both languages.
+const Q016_IDS = [
+  'Import: nothing saved',
+  'Activity: save failed',
+  'Conditions: save failed',
+  'Nutrition: save failed',
+  'Today: feeling save failed',
+  'Medications: item save failed',
+  'Medications: plan save failed',
+  'Medications: pause failed',
+  'Medications: dose save failed',
+];
+for (const locale of LOCALES) {
+  GROUPS.push({ variant: 'q016', vp: 'small-phone', locale, screens: Q016_IDS });
+  GROUPS.push({ variant: 'q016-text-2x', fontSize: '32px', ref: 'q016', vp: 'small-phone', locale, screens: Q016_IDS });
+}
 // The SYNTHETIC file: invented values on invented dates, one line for each
 // outcome. Line 1 names the columns; lines 2–5 are added (line 5 quotes a
 // kind name that holds the separator); lines 6–14 are skipped, one reason
@@ -554,6 +586,42 @@ const I_TEXT = {
     openTimeline: 'Zaman çizelgesinde gör',
     weightRow: /^Vücut ağırlığı/, weightDetails: /^(Ayrıntılar|Ayrıntıları gizle): Vücut ağırlığı$/,
     imported: 'İçe aktarıldı', fromFile: `“${SYNTHETIC_IMPORT_NAME}” dosyasından`,
+  },
+};
+// The words the Q016 cells look for and expect (lib/src/l10n/strings.dart:
+// S.saveError and S.inputError for the five screens, U052;
+// S.fileImportNothingSaved for the import, I003). `failed` are the texts
+// that may answer a write the store refused: each says the entry was not
+// (or may not be) saved and none says saved; the screens' generic "This
+// value could not be saved." is not one of them (U052: every failure of a
+// save is said in its own words). Q016: a write the browser's store
+// refused is known not to have happened, so the only text is the
+// VAULT_WRITE_FAILED one, "Not saved: … Nothing was written"; the
+// unknown-outcome SAVE_FAILED text ("may not be saved … if it later shows
+// up twice") is not accepted for it. `anyFailure` finds whichever line
+// the page shows, so a wrong one is read and reported, not missed.
+const Q016_TEXT = {
+  'en-US': {
+    failed: [
+      'Not saved: the storage could not take this entry; it may be full. Nothing was written, and what was saved before is unchanged.',
+    ],
+    anyFailure: /^(Storage failed:|Not saved:|Not confirmed:|This value could not be saved\.)/,
+    nothingSavedStart: 'Nothing was saved (',
+    nothingSaved: (code) => `Nothing was saved (${code}). The save could not finish, so none of the ${SYNTHETIC_IMPORT_COUNTS.add} measurements were kept, and your Timeline is unchanged. You can try again.`,
+    actWhat: /^What it was \(e\.g\. walk, cycling\)/, condName: /^What it is, in your words/, foodWhat: /^What it was/,
+    feelTitle: 'How you feel', planAdd: 'Write the plan', planSchedule: /^How it is meant to be taken/, pause: 'Pause the plan',
+    synthetic: { act: 'Synthetic walk', cond: 'Synthetic symptom', food: 'Synthetic soup', medA: 'Synthetic tablet A', medB: 'Synthetic tablet B', plan: 'Synthetic: one every morning' },
+  },
+  'tr-TR': {
+    failed: [
+      'Kaydedilmedi: depolama bu kaydı alamadı; dolu olabilir. Hiçbir şey yazılmadı, daha önce kaydedilenler değişmedi.',
+    ],
+    anyFailure: /^(Depolama hata verdi:|Kaydedilmedi:|Doğrulanamadı:|Bu değer kaydedilemedi\.)/,
+    nothingSavedStart: 'Hiçbir şey kaydedilmedi (',
+    nothingSaved: (code) => `Hiçbir şey kaydedilmedi (${code}). Kaydetme tamamlanamadı; bu yüzden ${SYNTHETIC_IMPORT_COUNTS.add} ölçümün hiçbiri tutulmadı ve zaman çizelgen değişmedi. Yeniden deneyebilirsin.`,
+    actWhat: /^Ne olduğu \(ör\. yürüyüş, bisiklet\)/, condName: /^Ne olduğu, kendi sözlerinle/, foodWhat: /^Ne olduğu/,
+    feelTitle: 'Nasıl hissediyorsun', planAdd: 'Planı yaz', planSchedule: /^Nasıl kullanılacağı/, pause: 'Planı duraklat',
+    synthetic: { act: 'Sentetik yürüyüş', cond: 'Sentetik belirti', food: 'Sentetik çorba', medA: 'Sentetik tablet A', medB: 'Sentetik tablet B', plan: 'Sentetik: her sabah bir tane' },
   },
 };
 // U044: every 2× group (one with a browser font size) is checked by
@@ -907,6 +975,8 @@ const EN_ON_TR_EXCEPTIONS = [
   // Q011 review: a line skipped for its date now names its kind in
   // Turkish, so the preview's quoted "Body weight" is no longer excepted.
   ...['Import: preview', 'Import: summary', 'Timeline: imported record'].map((screen) => ({ screen, locale: 'tr-TR', text: SYNTHETIC_IMPORT_NAME, reason: 'the synthetic file\'s own name, as chosen' })),
+  // Q016: the same preview after the refused save (the same file name).
+  { screen: 'Import: nothing saved', locale: 'tr-TR', text: SYNTHETIC_IMPORT_NAME, reason: 'the synthetic file\'s own name, as chosen' },
 ];
 // U047 (Q011 FU-2): the app keeps a file name whole on its line with a
 // word joiner (U+2060) after each hyphen and a no-break space for each
@@ -964,9 +1034,14 @@ const cellId = (g, screen) => `${g.variant}|${g.vp}|${g.locale}|${screen}`;
 // is one of the expected theme's three (or one of them seen through the
 // black 54 % modal barrier of a sheet or dialog) and those cover at least
 // a quarter of the window (every 4th pixel, each channel within 3).
+// Q016: `containerHighest` is the theme's surfaceContainerHighest
+// (human_os_theme.dart), the import page's notice box; at 2x text on 320 dp
+// the "Nothing was saved" notice fills about half the window, so it is the
+// most common colour there. It is a surface of the same theme, as the
+// others are; the dark/light share rule is unchanged.
 const THEME_SURFACES = {
-  dark: { surface: '101819', card: '172224', container: '1d2b2d' },
-  light: { surface: 'f6f8f8', card: 'ffffff', container: 'eef2f2' },
+  dark: { surface: '101819', card: '172224', container: '1d2b2d', containerHighest: '223234' },
+  light: { surface: 'f6f8f8', card: 'ffffff', container: 'eef2f2', containerHighest: 'e8eded' },
 };
 let colourPage = null;
 async function surfaceColours(file) {
@@ -990,18 +1065,24 @@ async function surfaceColours(file) {
       return [{ t, k, v }, { t, k: `${k} under the scrim`, v: v.map((c) => Math.round(c * (1 - 138 / 255))) }];
     }));
     const hits = Object.fromEntries(tokens.map((x) => [`${x.t}.${x.k}`, 0]));
+    // A pixel counts once for its theme's share, however many of its
+    // tokens it is near (Q016: containerHighest under the scrim is within
+    // 3 of the surface itself).
+    const themeHits = Object.fromEntries(Object.keys(themes).map((t) => [t, 0]));
     const counts = new Map();
     let n = 0;
     for (let i = 0; i < d.length; i += 16) {
       n++;
       const key = ((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).padStart(6, '0');
       counts.set(key, (counts.get(key) ?? 0) + 1);
+      const seen = new Set();
       for (const x of tokens) {
-        if (Math.abs(d[i] - x.v[0]) <= 3 && Math.abs(d[i + 1] - x.v[1]) <= 3 && Math.abs(d[i + 2] - x.v[2]) <= 3) hits[`${x.t}.${x.k}`]++;
+        if (Math.abs(d[i] - x.v[0]) <= 3 && Math.abs(d[i + 1] - x.v[1]) <= 3 && Math.abs(d[i + 2] - x.v[2]) <= 3) { hits[`${x.t}.${x.k}`]++; seen.add(x.t); }
       }
+      for (const t of seen) themeHits[t]++;
     }
     const [top, topN] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-    const share = (t) => tokens.filter((x) => x.t === t).reduce((a, x) => a + hits[`${x.t}.${x.k}`], 0) / n;
+    const share = (t) => themeHits[t] / n;
     const near = (h, v) => { const w = rgb(h); return w.every((c, i) => Math.abs(c - v[i]) <= 3); };
     const topTheme = tokens.find((x) => near(top, x.v));
     return { top, topShare: topN / n, topIs: topTheme ? `${topTheme.t}.${topTheme.k}` : null, share: Object.fromEntries(Object.keys(themes).map((t) => [t, share(t)])) };
@@ -1016,7 +1097,11 @@ async function surfaceColours(file) {
 // crop's most common colour), separated by at least one row without; runs
 // lower than 40 % of the tallest (the dot of an i, an accent) are not
 // lines. Returns null when the box is not wholly inside the window.
-async function perLine(page, loc, vp) {
+// With `pitch` (Q016, a snack bar: its 14 px padding above and below would
+// weigh on a three-line box as much as a line), the line height is the
+// distance from the first line's top to the last line's top over the
+// lines between them; with one line it is not measured.
+async function perLine(page, loc, vp, { pitch = false } = {}) {
   const b = await loc.boundingBox({ timeout: 2_000 }).catch(() => null);
   if (!b || b.height < 4 || b.x < 0 || b.y < 0 || b.x + b.width > vp.width + 0.5 || b.y + b.height > vp.height + 0.5) return null;
   const clip = { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.max(1, Math.min(vp.width - Math.floor(b.x), Math.ceil(b.width))), height: Math.max(1, Math.min(vp.height - Math.floor(b.y), Math.ceil(b.height))) };
@@ -1043,13 +1128,22 @@ async function perLine(page, loc, vp) {
       let ink = false;
       if (y < c.height) for (let x = 0; x < c.width && !ink; x++) { const i = (y * c.width + x) * 4; ink = Math.abs(d[i] - bgc[0]) >= 60 || Math.abs(d[i + 1] - bgc[1]) >= 60 || Math.abs(d[i + 2] - bgc[2]) >= 60; }
       if (ink && start < 0) start = y;
-      if (!ink && start >= 0) { runs.push(y - start); start = -1; }
+      if (!ink && start >= 0) { runs.push([start, y - start]); start = -1; }
     }
     return runs;
   }, png.toString('base64'));
-  const tall = Math.max(0, ...bands);
-  const lines = bands.filter((h) => h >= 0.4 * tall).length;
+  const tall = Math.max(0, ...bands.map(([, h]) => h));
+  const real = bands.filter(([, h]) => h >= 0.4 * tall);
+  const lines = real.length;
   if (!lines) return null;
+  if (pitch) {
+    if (lines < 2) return null;
+    // A line's top: the lowest run top of a line with a capital or an
+    // ascender; runs of one line start within a few px, so the steps
+    // between consecutive tops are the pitch.
+    const step = (real[lines - 1][0] - real[0][0]) / (lines - 1);
+    return { height: b.height, lines, lineHeight: Math.round(step * 10) / 10, pitch: true };
+  }
   return { height: b.height, lines, lineHeight: Math.round((b.height / lines) * 10) / 10 };
 }
 
@@ -2717,6 +2811,306 @@ async function runPass(root, mode) {
       },
     });
 
+    // Q016 cells: a save the browser's store refuses. The filler keys are
+    // SYNTHETIC ("q016-fill-<n>", runs of "x") and only ever beside the
+    // app's own key; they are removed right after the page answered.
+    const S16 = Q016_TEXT[g.locale];
+    const fillStore = () => page.evaluate(() => {
+      let n = 0;
+      for (let size = 1 << 20; size >= 1;) {
+        try { localStorage.setItem(`q016-fill-${n}`, 'x'.repeat(size)); n++; } catch { size = Math.floor(size / 2); }
+      }
+      // Full: 64 more characters (less than any record line) are refused.
+      let full = false;
+      try { localStorage.setItem('q016-fill-probe', 'x'.repeat(64)); localStorage.removeItem('q016-fill-probe'); } catch { full = true; }
+      return { keys: n, full };
+    }).catch((e) => ({ keys: 0, full: false, error: e.message.split('\n')[0] }));
+    const freeStore = () => page.evaluate(() => {
+      let n = 0;
+      for (const k of Object.keys(localStorage)) if (k.startsWith('q016-fill-')) { localStorage.removeItem(k); n++; }
+      return n;
+    }).catch(() => null);
+    // The top of a sheet's pinned Save bar (as in reveal), else null.
+    const sheetBarTop = () => page.evaluate(([vh, words, saveWord]) => {
+      const re = new RegExp(words);
+      const nm = (e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim();
+      const bs = [...document.querySelectorAll('flt-semantics-host [role="button"]')]
+        .filter((e) => re.test(nm(e)))
+        .map((e) => ({ n: nm(e), r: e.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && r.top > vh / 2 && r.bottom >= vh - 80);
+      if (!bs.some(({ n }) => new RegExp(saveWord).test(n))) return null;
+      return Math.min(...bs.map(({ r }) => r.top)) - 9;
+    }, [vp.height, SHEET_BAR[g.locale], SHEET_SAVE[g.locale]]).catch(() => null);
+    // What each Q016 cell saw, by cell id.
+    const q16 = {};
+    // The semantics node that holds a line, not the text span inside it:
+    // Flutter's web engine draws a leaf's label as a span scaled by CSS to
+    // roughly fit the node (label_and_value.dart, SizedSpanRepresentation;
+    // it measures the unwrapped text, rounded), so the span's box can run
+    // several px past the node. The dev runs showed it: a refused-save line
+    // whose glyphs ended 3 px above the sheet's divider (screenshot pixels)
+    // had a span box 4 px (1×) to 7 px (2×) below it, and the import
+    // notice at 2× a span 436 px tall before the reveal and 45 px after.
+    // The node's box is the laid-out rect of the line.
+    const nodeOf = (loc) => loc.locator('xpath=ancestor-or-self::flt-semantics[1]');
+    const failureLoc = () => nodeOf(page.getByText(S16.anyFailure).or(page.getByLabel(S16.anyFailure)).first());
+    const sheetSave = () => page.getByRole('button', { name: T.save, exact: true }).first();
+    // Fills the store, presses [save] as a person does, and reads the line
+    // [msg] the page then shows: where it is 1 s later, before the tool
+    // scrolls (in view: below the top of the window or the top bar, above
+    // the sheet's Save bar, or the bottom bar on a screen), its whole
+    // text, and the log before and after. [still] tells whether the page
+    // still offers to save (nothing was shown as saved).
+    const refusedSave = async (id, save, msg, { inSheet = true, top: top0, still, snackBar = false } = {}) => {
+      let top = top0 ?? (inSheet ? 0 : 56);
+      const r = { storeBefore: await store() };
+      await reveal(save, inSheet ? sheetX : await pageX(), inSheet);
+      r.fill = await fillStore();
+      await tap(save);
+      await msg.waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {});
+      await page.waitForTimeout(1_000);
+      const b = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
+      const bar = inSheet ? await sheetBarTop() : null;
+      // On a page, the top bar's bottom: its title wraps at 2× text (the
+      // import page's bar is about 196 px tall at 2× TR), so a fixed 56 px
+      // would count a line hidden under the bar as in view.
+      if (!inSheet) {
+        const barBottom = await page.evaluate(() => {
+          const hs = [...document.querySelectorAll('flt-semantics-host [role="heading"], flt-semantics-host h1, flt-semantics-host h2')]
+            .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.top < 60);
+          return hs.length ? Math.max(...hs.map((r) => r.bottom)) : null;
+        }).catch(() => null);
+        if (barBottom != null && barBottom > top) top = barBottom;
+      }
+      // A snack bar is laid out by the Scaffold right above its bottom bar:
+      // its semantics node ends at the bar's top, which is its limit (its
+      // text span, measured before, reached up to 9 px into the bar).
+      const navTop = !inSheet && vp.touch ? await page.evaluate((vh) => {
+        const tops = [...document.querySelectorAll('flt-semantics-host [role="tab"]')].map((e) => e.getBoundingClientRect().top).filter((t) => t > vh / 2);
+        return tops.length ? Math.min(...tops) : null;
+      }, vp.height).catch(() => null) : null;
+      const limit = bar ?? navTop ?? vp.height;
+      r.view = { box: b && { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }, top, limit: Math.round(limit), limitIs: bar != null ? 'the sheet\'s Save bar' : navTop != null ? (snackBar ? 'the bottom bar (a snack bar above it)' : 'the bottom bar') : snackBar ? 'the window bottom (a snack bar)' : 'the window bottom' };
+      const shot = `${g.variant}_${g.vp}_${g.locale}_${id.replace(/[^A-Za-z]+/g, '-')}_at-save.png`;
+      await page.screenshot({ path: join(out, shot) }).catch(() => {});
+      // A snack bar's lines, for text_scaled_2x, while it is shown.
+      const atSaveLines = snackBar ? await perLine(page, msg, vp, { pitch: true }) : null;
+      r.text = (await msg.count()) > 0 ? noJoin(await nameIn(msg)) : null;
+      r.storeAfter = await store();
+      r.freed = await freeStore();
+      r.still = still ? await still() : null;
+      // Flutter clips a semantics box at its list's edge: a line cut by the
+      // Save bar has a short box that lies "in view". Its whole height is
+      // read once the line is brought into view, and the box at the save
+      // must be that tall (2 px slack); a line taller than the space must
+      // start at its top. One box after the reveal is not enough: the
+      // reveal's own top is 64 px, so on a page whose top bar grows at 2x
+      // (the import page, about 190 px) a line clipped by that bar passed
+      // as revealed (the dev run read 44 px for a 384 px notice). The
+      // tallest box seen while the list is moved through the line in
+      // 40 px steps is its whole height (a clipped box is never taller).
+      let whole = null;
+      if (!snackBar && b) {
+        const x = inSheet ? sheetX : await pageX();
+        await reveal(msg, x, inSheet);
+        const seen = async () => {
+          const u = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
+          if (u && (!whole || u.height > whole.height)) whole = u;
+        };
+        await seen();
+        for (const [dy, n] of [[-40, 12], [40, 24], [-40, 12]]) {
+          for (let i = 0; i < n; i++) {
+            await page.mouse.move(x, vp.height / 2);
+            await page.mouse.wheel(0, dy);
+            await page.waitForTimeout(80);
+            await seen();
+          }
+        }
+        // Back where it was at the save (its box then, when whole), so the
+        // cell's later checks (theme, screenshot) see the page as the
+        // person did, not the sweep's last position.
+        for (let i = 0; i < 12 && whole && Math.abs(b.height - whole.height) <= 2; i++) {
+          const u = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
+          if (!u) break;
+          // A box clipped at the top is placed by its bottom, else by its top.
+          const dy = u.height < whole.height - 2 && u.y <= top + 2 ? (u.y + u.height) - (b.y + b.height) : u.y - b.y;
+          if (Math.abs(dy) < 1.5) break;
+          await page.mouse.move(x, vp.height / 2);
+          await page.mouse.wheel(0, dy);
+          await page.waitForTimeout(150);
+        }
+      } else {
+        whole = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
+      }
+      r.view.wholeHeight = whole ? Math.round(whole.height) : null;
+      const space = limit - top;
+      const fits = !!b && b.y >= top && b.x >= 0 && b.x + b.width <= vp.width + 0.5 && b.y + b.height <= limit + (snackBar ? 0.5 : 2);
+      r.view.inView = fits && whole != null && (b.height >= whole.height - 2 || (whole.height > space && b.y <= top + 24 && b.y + b.height >= limit - 2));
+      // What the person sees 1 s after the press, kept for the review by eye.
+      r.screenshotAt = shot;
+      q16[id] = r;
+      if (snackBar) q16[id].probeLines = atSaveLines;
+      log('q016', id, JSON.stringify({ ...r, storeBefore: r.storeBefore?.length, storeAfter: r.storeAfter?.length }));
+    };
+    const openSheet = async (area, addName, title) => {
+      await atArea(area);
+      const add = page.getByRole('button', { name: addName, exact: true }).first();
+      await reveal(add, await wheelX(area));
+      await tap(add);
+      sheetOpen = true;
+      await xh(title).waitFor({ timeout: 15_000 });
+      await page.waitForTimeout(600);
+      const b = await xh(title).boundingBox({ timeout: 2_000 }).catch(() => null);
+      sheetX = b ? Math.max(2, b.x - 8) : 6;
+    };
+    const stillSheet = (title) => async () => (await xh(title).count()) > 0 && (await sheetSave().count()) > 0;
+    // Medications: the second synthetic item, saved as a person saves it.
+    const medItem = async () => {
+      await atArea('Medications');
+      const took = page.getByRole('button', { name: T.medsTookIt, exact: true }).first();
+      if ((await took.count()) > 0) return;
+      await openSheet('Medications', T.medsAdd, T.medsAdd);
+      await fillInSheet(T.medsName, S16.synthetic.medB);
+      await reveal(sheetSave(), sheetX, true);
+      await tap(sheetSave());
+      await xh(T.medsAdd).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
+      sheetOpen = false;
+      await page.waitForTimeout(600);
+    };
+    const formCell = (go) => ({
+      label: S16.failed[0],
+      target: () => failureLoc(),
+      perLine: true,
+      sheet: true,
+      x: () => sheetX,
+      q016: true,
+      go: async () => go(),
+    });
+    Object.assign(EXTRA, {
+      'Import: nothing saved': {
+        label: `${S16.nothingSavedStart}…`,
+        target: () => nodeOf(startLoc(S16.nothingSavedStart)),
+        perLine: true,
+        x: () => null,
+        col: true,
+        q016: true,
+        go: async () => {
+          await choose();
+          await toTop(await pageX());
+          const add = page.getByRole('button', { name: I.confirm, exact: true }).first();
+          await refusedSave('Import: nothing saved', add, nodeOf(startLoc(S16.nothingSavedStart)), {
+            inSheet: false,
+            still: async () => {
+              const c = page.getByRole('button', { name: I.confirm, exact: true }).first();
+              return (await reveal(c, await pageX())) && (await textLoc(I.summary).count()) === 0;
+            },
+          });
+        },
+      },
+      'Activity: save failed': formCell(async () => {
+        await openSheet('Activity', U.actAdd, U.actAdd);
+        await fillInSheet(S16.actWhat, S16.synthetic.act);
+        await refusedSave('Activity: save failed', sheetSave(), failureLoc(), { still: stillSheet(U.actAdd) });
+      }),
+      'Conditions: save failed': formCell(async () => {
+        await openSheet('Conditions', U.condAdd, U.condAdd);
+        await fillInSheet(S16.condName, S16.synthetic.cond);
+        await refusedSave('Conditions: save failed', sheetSave(), failureLoc(), { still: stillSheet(U.condAdd) });
+      }),
+      'Nutrition: save failed': formCell(async () => {
+        await openSheet('Nutrition', U.foodAdd, U.foodAdd);
+        await fillInSheet(S16.foodWhat, S16.synthetic.food);
+        await refusedSave('Nutrition: save failed', sheetSave(), failureLoc(), { still: stillSheet(U.foodAdd) });
+      }),
+      'Today: feeling save failed': formCell(async () => {
+        await openSheet('Today', U.feelOpen, S16.feelTitle);
+        const chip = chipLoc(U.feelChip);
+        await reveal(chip, sheetX, true);
+        await tap(chip);
+        await page.waitForTimeout(400);
+        await refusedSave('Today: feeling save failed', sheetSave(), failureLoc(), { still: stillSheet(S16.feelTitle) });
+      }),
+      'Medications: item save failed': formCell(async () => {
+        await openSheet('Medications', T.medsAdd, T.medsAdd);
+        await fillInSheet(T.medsName, S16.synthetic.medA);
+        await refusedSave('Medications: item save failed', sheetSave(), failureLoc(), { still: stillSheet(T.medsAdd) });
+      }),
+      'Medications: plan save failed': formCell(async () => {
+        await medItem();
+        const mx = await wheelX('Medications');
+        const planBtn = page.getByRole('button', { name: S16.planAdd, exact: true }).first();
+        await reveal(planBtn, mx);
+        await tap(planBtn);
+        sheetOpen = true;
+        await xh(S16.planAdd).waitFor({ timeout: 15_000 });
+        await page.waitForTimeout(600);
+        const b = await xh(S16.planAdd).boundingBox({ timeout: 2_000 }).catch(() => null);
+        sheetX = b ? Math.max(2, b.x - 8) : 6;
+        await fillInSheet(S16.planSchedule, S16.synthetic.plan);
+        await refusedSave('Medications: plan save failed', sheetSave(), failureLoc(), { still: stillSheet(S16.planAdd) });
+      }),
+      'Medications: pause failed': {
+        label: S16.failed[0],
+        target: () => failureLoc(),
+        perLine: true,
+        x: () => null,
+        area: 'Medications',
+        snackBar: true,
+        probeLines: () => q16['Medications: pause failed']?.probeLines ?? null,
+        q016: true,
+        go: async () => {
+          // The plan of the cell before, saved now that the store has room
+          // (Save again, as a person tries again); else written afresh.
+          if ((await xh(S16.planAdd).count()) > 0) {
+            await reveal(sheetSave(), sheetX, true);
+            await tap(sheetSave());
+            await xh(S16.planAdd).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
+            sheetOpen = false;
+            await page.waitForTimeout(800);
+          }
+          await atArea('Medications');
+          const mx = await wheelX('Medications');
+          const pause = page.getByRole('button', { name: S16.pause, exact: true }).first();
+          if ((await pause.count()) === 0 && !(await reveal(pause, mx))) {
+            await medItem();
+            const planBtn = page.getByRole('button', { name: S16.planAdd, exact: true }).first();
+            await reveal(planBtn, mx);
+            await tap(planBtn);
+            sheetOpen = true;
+            await xh(S16.planAdd).waitFor({ timeout: 15_000 });
+            await page.waitForTimeout(600);
+            const b = await xh(S16.planAdd).boundingBox({ timeout: 2_000 }).catch(() => null);
+            sheetX = b ? Math.max(2, b.x - 8) : 6;
+            await fillInSheet(S16.planSchedule, S16.synthetic.plan);
+            await reveal(sheetSave(), sheetX, true);
+            await tap(sheetSave());
+            await xh(S16.planAdd).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
+            sheetOpen = false;
+            await page.waitForTimeout(800);
+          }
+          await reveal(pause, mx);
+          await refusedSave('Medications: pause failed', pause, failureLoc(), {
+            inSheet: false,
+            snackBar: true,
+            still: async () => (await page.getByRole('button', { name: S16.pause, exact: true }).count()) > 0,
+          });
+        },
+      },
+      'Medications: dose save failed': formCell(async () => {
+        await medItem();
+        const mx = await wheelX('Medications');
+        const took = page.getByRole('button', { name: T.medsTookIt, exact: true }).first();
+        await reveal(took, mx);
+        await tap(took);
+        sheetOpen = true;
+        await xh(T.medsDose).waitFor({ timeout: 15_000 });
+        await page.waitForTimeout(600);
+        const b = await xh(T.medsDose).boundingBox({ timeout: 2_000 }).catch(() => null);
+        sheetX = b ? Math.max(2, b.x - 8) : 6;
+        await refusedSave('Medications: dose save failed', sheetSave(), failureLoc(), { still: stillSheet(T.medsDose) });
+      }),
+    });
+
     // The light-theme group chooses Light in Settings first (dark is the
     // default).
     let themeApplied = null;
@@ -2802,7 +3196,11 @@ async function runPass(root, mode) {
           } else if (ex.probe) { await toTop(x); probeHeight = (await ex.probe().boundingBox({ timeout: 2_000 }).catch(() => null))?.height ?? null; }
           else if (ex.probeHeight) probeHeight = ex.probeHeight();
           // A title sits in the top bar (from y 0), like a sheet's content.
-          reached = await reveal(ex.target(), x, !!ex.sheet || !!ex.title);
+          // Q016: a snack bar leaves after its 4 s (SnackBar's default) and
+          // cannot be scrolled back to; the cell's line counts as shown when
+          // refusedSave saw it 1 s after the press (its box, whole text and
+          // a kept screenshot), and its lines are measured then.
+          reached = ex.snackBar ? !!(q16[id]?.view?.box && q16[id]?.text) : await reveal(ex.target(), x, !!ex.sheet || !!ex.title);
           if (!reached) cell.navError = 'target not brought into view';
           // Read while the section is on screen (lazy lists drop it later).
           if (reached && id === 'Settings: app lock') {
@@ -2823,7 +3221,8 @@ async function runPass(root, mode) {
       if (!ex) x = reached ? await wheelX(id) : 6;
       if (!ex && reached && id !== 'Settings') await toTop(x);
       if (mode === 'release') {
-        const hb = reached ? await targetLoc.boundingBox({ timeout: 2_000 }).catch(() => null) : null;
+        const seenBox = ex?.snackBar ? q16[id]?.view?.box : null;
+        const hb = !reached ? null : seenBox ? { x: seenBox.x, y: seenBox.y, width: seenBox.w, height: seenBox.h } : await targetLoc.boundingBox({ timeout: 2_000 }).catch(() => null);
         if (reached && ex?.perLine && !ex.probe && !ex.probeLines) {
           cell.probeLines = await perLine(page, targetLoc, vp);
           probeHeight = cell.probeLines?.lineHeight ?? null;
@@ -3404,6 +3803,44 @@ async function runPass(root, mode) {
             `complete ${SYNTHETIC_CLINVAR_NAME} loaded first: ${!!q13.picked[SYNTHETIC_CLINVAR_NAME]}; after the cut file, "${completeCounts}" ${countLines.includes(completeCounts) ? 'still shown' : 'MISSING'}; cards ${cards.length} of ${SYNTHETIC_CLINVAR_FIRST.length} (${SYNTHETIC_CLINVAR_FIRST.map((r) => r[0]).join(', ')}); "${G13.earlierKept}" ${keptNote ? 'read whole' : 'MISSING'}`);
         }
       }
+      // Q016: a save the browser's store refused. The store was full (64
+      // more characters refused) when the person pressed save; the page
+      // then says, in its own words, that the entry was not (or may not
+      // be) saved: on a screen one of the U052 texts, on the import page
+      // I003's "Nothing was saved (CODE) …" with a stable code (capitals,
+      // digits and _), never a type name; the log is the same string as
+      // before; the page still offers to save (the sheet open, the import's
+      // Add, the plan's Pause), so nothing is shown as saved; and the line
+      // is in view 1 s after the press, before the tool scrolls.
+      if (mode === 'release' && Q016_IDS.includes(id)) {
+        const r = q16[id];
+        if (!r) {
+          for (const c of ['refused_save_said', 'refused_save_writes_nothing', 'refused_save_in_view']) set(c, 'FAIL', `the cell did not reach its save${cell.navError ? `: ${cell.navError}` : ''}`);
+        } else {
+          cell.q016 = { fill: r.fill, freed: r.freed, view: r.view, text: r.text, storeBefore: r.storeBefore?.length ?? null, storeAfter: r.storeAfter?.length ?? null, still: r.still, screenshotAt: r.screenshotAt ?? null };
+          const full = !!r.fill?.full;
+          const fillWhat = full ? `store full (${r.fill.keys} synthetic filler keys; 64 more characters refused)` : `store NOT full (${r.fill?.error ?? `${r.fill?.keys ?? 0} filler keys, 64 more characters still accepted`}): the refused save was not reached`;
+          let said = false;
+          let what;
+          if (id === 'Import: nothing saved') {
+            const m = r.text?.match(/\(([^)]*)\)/);
+            const code = m?.[1] ?? null;
+            const stable = !!code && /^[A-Z][A-Z0-9_]+$/.test(code);
+            said = stable && r.text === S16.nothingSaved(code);
+            what = r.text ? `"${r.text.slice(0, 140)}${r.text.length > 140 ? '…' : ''}"; code ${code ? `"${code}"` : 'none'}${stable ? ' (a stable code)' : ' (NOT a stable code)'}; ${r.text === S16.nothingSaved(code) ? 'the whole I003 text' : 'NOT the I003 text'}` : 'no "Nothing was saved (…" line';
+          } else {
+            said = !!r.text && S16.failed.includes(r.text);
+            what = r.text ? `"${r.text.slice(0, 140)}${r.text.length > 140 ? '…' : ''}" (${said ? 'the text for a write the store refused' : 'NOT the text for a write the store refused'})` : 'no line saying the save failed';
+          }
+          set('refused_save_said', reached && full && said ? 'PASS' : 'FAIL', `${fillWhat}; ${what}`);
+          const same = r.storeBefore != null && r.storeAfter != null && r.storeBefore === r.storeAfter;
+          set('refused_save_writes_nothing', reached && full && same && r.still === true ? 'PASS' : 'FAIL',
+            `log before the save ${r.storeBefore?.length ?? 'unread'} characters, after ${r.storeAfter?.length ?? 'unread'} (${same ? 'identical' : 'CHANGED'}); still offers to save (${id === 'Import: nothing saved' ? `"${I.confirm}", no summary` : id === 'Medications: pause failed' ? `"${S16.pause}"` : 'the sheet with its Save'}): ${r.still}; filler keys removed after: ${r.freed}`);
+          const v = r.view;
+          set('refused_save_in_view', reached && full && v.inView ? 'PASS' : 'FAIL',
+            `1 s after the press, before any scroll: ${v.box ? `box ${v.box.x},${v.box.y} ${v.box.w}x${v.box.h} (bottom ${v.box.y + v.box.h})` : 'not found'}; whole line ${v.wholeHeight ?? '?'} px tall; space ${v.top}..${v.limit} (${v.limitIs})${v.inView ? '' : `; NOT wholly in view${r.screenshotAt ? ` (${r.screenshotAt})` : ''}`}`);
+        }
+      }
       // Labs -> Same test over time (F004-S4/Q003): the section heading on
       // Labs is its own heading and the chart carries its spoken summary.
       if (mode === 'release' && reached && id === 'Labs: same test over time') {
@@ -3525,7 +3962,9 @@ for (const c of cells.filter((c) => TWO_X_REF.has(c.variant))) {
   c.checks.text_scaled_2x = ratio == null
     ? { status: 'NOT_TESTED', detail: 'heading not measured at 1× or 2×' }
     : { status: ratio >= 1.6 ? 'PASS' : 'FAIL', detail: c.probeLines || ref.probeLines
-      ? `height per line ${ref.headingHeight} → ${c.headingHeight} (×${ratio.toFixed(2)}; ${ref.probeLines?.height} px / ${ref.probeLines?.lines} lines → ${c.probeLines?.height} px / ${c.probeLines?.lines} lines)`
+      ? c.probeLines?.pitch || ref.probeLines?.pitch
+        ? `line pitch ${ref.headingHeight} → ${c.headingHeight} (×${ratio.toFixed(2)}; first to last line's top over ${ref.probeLines?.lines} → ${c.probeLines?.lines} lines)`
+        : `height per line ${ref.headingHeight} → ${c.headingHeight} (×${ratio.toFixed(2)}; ${ref.probeLines?.height} px / ${ref.probeLines?.lines} lines → ${c.probeLines?.height} px / ${c.probeLines?.lines} lines)`
       : `heading height ${ref.headingHeight} → ${c.headingHeight} (×${ratio.toFixed(2)})` };
   // Q013: the garbled row at 2× text is also measured against the same row
   // at 1×: its lines' ink at least 1.6× as tall (the person's larger size
@@ -3614,13 +4053,16 @@ const meta = {
     cancel_writes_nothing: 'Q011: Cancel on the preview: the development log (localStorage "hhos.vault.v1") is the same string after Cancel as before the file was chosen, "Nothing was saved." is in the window right after, and the guide with "Choose a file" is back',
     summary_shown: 'Q011: after the confirm, the summary ("4 added, 9 skipped"), where they went (on the Timeline, marked Imported, from the file) and "See them on the Timeline" are read; the development log grew by appending, with exactly 4 new imported records naming the file and hhos-measurements-csv-1',
     provenance_line_shown: 'Q011: the imported weight opened from the Timeline ("See them on the Timeline"), its Details opened by the cell: the details read "Imported" and "From the file “…”" with the synthetic file\'s name (TR "İçe aktarıldı", "“…” dosyasından")',
+    refused_save_said: `Q016: right before the cell's save the tool fills the page's localStorage with SYNTHETIC filler keys until the browser refuses 64 more characters (its own QuotaExceededError; nothing in the app is changed), then saves as a person does (the import's "${I_TEXT['en-US'].confirm}" with ${SYNTHETIC_IMPORT_NAME}; Save on the Activity, Conditions, Nutrition, feeling, Medications item, plan and dose sheets; a plan's "Pause the plan"): the page says so in its own words, read whole: on the import page I003's "Nothing was saved (CODE). The save could not finish, so none of the ${SYNTHETIC_IMPORT_COUNTS.add} measurements were kept, …" with a stable code (capitals, digits and _), never a type name; elsewhere one of the texts for a failed save listed in Q016_TEXT (never the generic "This value could not be saved."); a store that was not full fails the cell (the state was not reached)`,
+    refused_save_writes_nothing: 'Q016: the development log (localStorage "hhos.vault.v1") is the same string after the refused save as before it, and the page still offers to save (the sheet with its Save; the import\'s Add, brought into view, and no summary; the plan\'s Pause): nothing is shown as saved; the filler keys are removed right after',
+    refused_save_in_view: 'Q016: 1 s after the press, before the tool scrolls, the line saying the save failed lies wholly in view: below the window top (a sheet) or the top bar (a page: the bottom of its title, at least 56 px; the title wraps at 2×), above the sheet\'s pinned Save bar, a screen\'s bottom bar, or the window bottom (the import page), within 2 px (a snack bar, laid out right above the bottom bar, ends at most at the bar\'s top); its box then must be as tall as the whole line (the tallest box seen while the list is moved through it in 40 px steps; Flutter clips a semantics box at its list\'s edge), or, for a line taller than the space, start at its top; boxes are those of the line\'s semantics node, not of the text span Flutter scales to roughly fit it; a screenshot of that moment is kept (…_at-save.png)',
     title_whole: 'Q005: first run, Summary, Derived and how-to titles: the title box lies wholly inside the window at the top of the page',
     howto_no_numbers: 'Q005 (U041): the how-to has at least six task headings and no heading or label starts with a number',
     switch_help_read_with_switch: 'Q005 (U041): the Timeline "show deleted and withdrawn" switch is one control whose accessible name includes its help line',
     rail_in_window: 'Q008 compact-rail groups only (840 and 1000 wide): at least 11 rail items (4 primary, 6 areas, Settings), each ending within 81 px from the left and above the window bottom (U044: the rail stays 80 dp wide); U045: only buttons and tabs inside the rail\'s own semantics node count (the outermost node within 81 px of the left edge, at least 200 px tall, above a control near the left edge)',
     date_helper_one_line: 'Q009: Labs add sheet: the sample-date helper is the whole date pattern of the language (EN YYYY-MM-DD, TR YYYY-AA-GG; word joiners ignored) on one line (its box at most 24 px tall per 1× of text) inside the window',
     error_shown_whole: 'Q009: Timeline correction: after typing an invalid time (25:99) and Save correction, the error under the time field reads the whole TIME_FORMAT message and its box lies inside the window (whether its lines are drawn uncut is judged by eye)',
-    text_scaled_2x: '2× text cells only (every group with a browser font size, against the 1× group it names, U044): the heading (on Settings the first content heading; Flutter caps top-bar titles near 1.34×) is at least 1.6× as tall as at 1×, so the setting reached the app; where a paragraph is measured (Genetics and Plant chemicals intro, the palette note; Q010: the note of each palette, the line naming a synthetic file, the first number on Derived; Q011: the import guide\'s columns paragraph (guide and Cancel cells), the preview counts, the summary and the Timeline\'s "From the file" line; Q012: the ClinVar counts line and the note after a second file; Q013: the times preview counts and the cut-file reason) its height per line, its lines counted from the screenshot, so text that only wraps onto more lines cannot pass',
+    text_scaled_2x: '2× text cells only (every group with a browser font size, against the 1× group it names, U044): the heading (on Settings the first content heading; Flutter caps top-bar titles near 1.34×) is at least 1.6× as tall as at 1×, so the setting reached the app; where a paragraph is measured (Genetics and Plant chemicals intro, the palette note; Q010: the note of each palette, the line naming a synthetic file, the first number on Derived; Q011: the import guide\'s columns paragraph (guide and Cancel cells), the preview counts, the summary and the Timeline\'s "From the file" line; Q012: the ClinVar counts line and the note after a second file; Q013: the times preview counts and the cut-file reason; Q016: the line saying a save failed) its height per line, its lines counted from the screenshot, so text that only wraps onto more lines cannot pass',
   },
   counts,
   not_tested: NOT_TESTED_PLATFORMS,

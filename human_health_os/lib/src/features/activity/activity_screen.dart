@@ -218,12 +218,15 @@ class _ActivitySheetState extends State<_ActivitySheet> {
         // field is shown (and read) on that field only.
         if (_error != null &&
             !const {'what', 'minutes', 'steps', 'when'}.contains(_errorField))
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              key: const ValueKey('act-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+          InViewWhenShown(
+            message: _error!,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                key: const ValueKey('act-error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           ),
         const SizedBox(height: 12),

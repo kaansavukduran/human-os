@@ -51,7 +51,8 @@ class SheetFrame extends StatelessWidget {
 /// One focus node per text field of a form sheet, by the field name an
 /// `InputError` carries (G-73). After a refused save the field the error is
 /// about takes keyboard focus and is scrolled into view, so a keyboard or
-/// screen-reader user lands on it. An error on no text field moves nothing.
+/// screen-reader user lands on it. An error on no text field takes no
+/// focus; its line is brought into view by [InViewWhenShown].
 class FieldFocus {
   final _nodes = <String, FocusNode>{};
 
@@ -82,6 +83,67 @@ class FieldFocus {
       n.dispose();
     }
   }
+}
+
+/// A line about a save that did not land, on no field (U052, S003: "Not
+/// saved: …", "Storage failed: …"; I003: the import's "Nothing was saved
+/// …"), scrolled just into view after the frame it appears in, and again
+/// when its words change (Q016). The line appears under the last field,
+/// above the button that was pressed: on a long sheet (at 1× on 320 dp
+/// already Conditions, Nutrition and the Medications item) or at 2× text
+/// it was below the view, so pressing Save seemed to do nothing. The view
+/// moves only as far as needed, without animation; focus stays where it
+/// was, and the line is still read out as a live region.
+class InViewWhenShown extends StatefulWidget {
+  const InViewWhenShown({
+    super.key,
+    required this.message,
+    required this.child,
+    this.active = true,
+  });
+
+  /// The words shown; a change brings the line into view again.
+  final String message;
+  final Widget child;
+
+  /// False while the line repeats an error on a field: that field is
+  /// brought into view with its focus ([FieldFocus]), not this line.
+  final bool active;
+
+  @override
+  State<InViewWhenShown> createState() => _InViewWhenShownState();
+}
+
+class _InViewWhenShownState extends State<InViewWhenShown> {
+  @override
+  void initState() {
+    super.initState();
+    _bringIntoView();
+  }
+
+  @override
+  void didUpdateWidget(InViewWhenShown old) {
+    super.didUpdateWidget(old);
+    if (old.message != widget.message || !old.active) _bringIntoView();
+  }
+
+  void _bringIntoView() {
+    if (!widget.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Its end into view (it appears under the last field, above Save),
+      // then its start, which wins for a line taller than the view.
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(context, alignmentPolicy: policy);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// An instant as it would be typed: local `YYYY-MM-DD HH:MM`.

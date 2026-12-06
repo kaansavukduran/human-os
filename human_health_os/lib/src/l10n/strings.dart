@@ -236,8 +236,9 @@ class S {
   /// What a form says when its save did not finish (U052, S003): a rule's
   /// or the store's own words. A write whose outcome is unknown
   /// (`STORAGE_NOT_RESPONDING`) "may or may not be saved"; a refused one
-  /// (`STORAGE_STOPPED`, `VAULT_LOCKED` …) "nothing was written"; any
-  /// other failure promises nothing either way (`SAVE_FAILED`).
+  /// (`STORAGE_STOPPED`, `VAULT_LOCKED`, `VAULT_WRITE_FAILED` …) "nothing
+  /// was written"; any other failure promises nothing either way
+  /// (`SAVE_FAILED`).
   String saveError(Object error) => switch (error) {
     InputError(:final code) ||
     RecordValidationError(:final code) ||
@@ -486,6 +487,12 @@ class S {
     'VAULT_LOCKED' => _t(
       'Not saved: Human OS was locked before this could be written. Nothing was written; unlock it and enter this again.',
       'Kaydedilmedi: bu yazılamadan Human OS kilitlendi. Hiçbir şey yazılmadı; kilidi açıp bunu yeniden gir.',
+    ),
+    // Q016: the store refused the write and kept what it had (a full
+    // browser store; a desktop batch that failed part way, I003).
+    'VAULT_WRITE_FAILED' => _t(
+      'Not saved: the storage could not take this entry; it may be full. Nothing was written, and what was saved before is unchanged.',
+      'Kaydedilmedi: depolama bu kaydı alamadı; dolu olabilir. Hiçbir şey yazılmadı, daha önce kaydedilenler değişmedi.',
     ),
     // S003: refused at once after such a write; nothing reaches the disk.
     'STORAGE_STOPPED' => _t(

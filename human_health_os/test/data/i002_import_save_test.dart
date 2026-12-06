@@ -204,7 +204,14 @@ void main() {
       slots.quota = stored.length + 200;
       await expectLater(
         repo.appendRecords([for (var i = 0; i < 20; i++) weight('b$i', me, i)]),
-        throwsA(isA<StateError>()),
+        // Q016: said as the store's refusal, not the browser's own error.
+        throwsA(
+          isA<StorageWriteRefused>().having(
+            (e) => e.code,
+            'code',
+            'VAULT_WRITE_FAILED',
+          ),
+        ),
       );
       expect(slots.map[key], stored);
       expect(await repo.records(me), isEmpty);

@@ -6,6 +6,8 @@
 // data only.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/data/local/vault_log.dart';
+import 'package:human_health_os/src/domain/ports/health_repository.dart'
+    show StorageWriteRefused;
 import 'package:human_health_os/src/domain/records/health_record.dart';
 
 import 'i002_import_save_test.dart' show CountingSlots, devWeb, key, service;
@@ -35,7 +37,17 @@ void main() {
     final batch = [for (var i = 0; i < 20; i++) weight('p$i', me, i)];
     // Room for five lines, not twenty.
     slots.quota = stored.length + 5 * lineLength(batch.first) + 10;
-    await expectLater(repo.appendRecords(batch), throwsA(isA<StateError>()));
+    // Q016: said as the store's refusal, not the browser's own error.
+    await expectLater(
+      repo.appendRecords(batch),
+      throwsA(
+        isA<StorageWriteRefused>().having(
+          (e) => e.code,
+          'code',
+          'VAULT_WRITE_FAILED',
+        ),
+      ),
+    );
     expect(slots.map[key], stored);
     expect(await repo.records(me), isEmpty);
     final reloaded = devWeb(slots);
@@ -80,7 +92,13 @@ void main() {
     slots.quota = slots.map[key]!.length + 10;
     await expectLater(
       reopened.appendRecords([weight('x1', me, 2), weight('x2', me, 3)]),
-      throwsA(isA<StateError>()),
+      throwsA(
+        isA<StorageWriteRefused>().having(
+          (e) => e.code,
+          'code',
+          'VAULT_WRITE_FAILED',
+        ),
+      ),
     );
     slots.quota = null;
     await reopened.appendRecords([weight('new1', me, 4)]);

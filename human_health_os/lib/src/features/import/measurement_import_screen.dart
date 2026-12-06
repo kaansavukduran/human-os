@@ -16,6 +16,7 @@ import '../../data/backup/backup_bundle.dart' show BackupError;
 import '../../domain/records/health_record.dart';
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
+import '../../presentation/widgets/sheet_parts.dart' show InViewWhenShown;
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_words.dart';
@@ -253,19 +254,32 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
     ),
   );
 
+  /// A notice is brought into view when it appears (Q016): after a refused
+  /// "Add" at 2× text on 320 dp it took the button's place, mostly below
+  /// the window. The store's code in it ("(VAULT_WRITE_FAILED)") is a code
+  /// (U050, U051 row 3): the words keep the person's size and only the
+  /// code may be smaller, never below its floor, breaking only after its
+  /// own `_` (Q016, seen at 2× TR: "VAUL" | "T_WRITE_FAILED").
   Widget _noticeBox(String text) {
     final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        key: const ValueKey('import-notice'),
-        width: double.infinity,
-        padding: const EdgeInsets.all(Space.m),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+    final code = RegExp(r'\(([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\)')
+        .firstMatch(text);
+    return InViewWhenShown(
+      message: text,
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          key: const ValueKey('import-notice'),
+          width: double.infinity,
+          padding: const EdgeInsets.all(Space.m),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: code == null
+              ? Text(text)
+              : WholeWordText(text, fileName: code[1]),
         ),
-        child: Text(text),
       ),
     );
   }

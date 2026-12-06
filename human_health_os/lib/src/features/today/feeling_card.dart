@@ -261,12 +261,15 @@ class _FeelingSheetState extends State<_FeelingSheet> {
         _row(FeelingQuestion.mood, _mood, (v) => _mood = v),
         _row(FeelingQuestion.stress, _stress, (v) => _stress = v),
         if (_error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              key: const ValueKey('feel-error'),
-              style: TextStyle(color: scheme.error),
+          InViewWhenShown(
+            message: _error!,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                key: const ValueKey('feel-error'),
+                style: TextStyle(color: scheme.error),
+              ),
             ),
           ),
         const SizedBox(height: 12),

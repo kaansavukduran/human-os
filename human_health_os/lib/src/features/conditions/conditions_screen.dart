@@ -244,12 +244,15 @@ class _ConditionSheetState extends State<_ConditionSheet> {
           helper: s.condSinceHelp,
         ),
         if (_error != null && _errorField != 'name' && _errorField != 'since')
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              key: const ValueKey('cond-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+          InViewWhenShown(
+            message: _error!,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                key: const ValueKey('cond-error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           ),
       ],

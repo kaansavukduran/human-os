@@ -323,7 +323,10 @@ class _FormSheet extends StatelessWidget {
         const SizedBox(height: Space.l),
         ...children,
         if (error != null)
-          FieldError(error!, textKey: const ValueKey('meds-error')),
+          InViewWhenShown(
+            message: error!,
+            child: FieldError(error!, textKey: const ValueKey('meds-error')),
+          ),
       ],
       // Save, and a visible way out without saving (mouse only).
       actions: [

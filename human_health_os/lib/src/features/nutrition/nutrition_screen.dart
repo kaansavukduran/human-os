@@ -246,12 +246,16 @@ class _FoodSheetState extends State<_FoodSheet> {
         // An error on no field of its own (or a field out of view) is
         // also said here, read out when it appears.
         if (_error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              key: const ValueKey('food-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+          InViewWhenShown(
+            message: _error!,
+            active: _errorField == null,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                key: const ValueKey('food-error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           ),
         const SizedBox(height: 12),

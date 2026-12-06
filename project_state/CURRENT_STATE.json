@@ -3,47 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "U055",
-    "contract": "v0.32",
-    "run_id": "U055@v0.32",
-    "slice": "No refusal or honest status line is cut off: at 320 dp and 2x text the weight card ends its refusal after three lines with an ellipsis, hiding Nothing was written; find every save-refusal, unknown-outcome and status line with maxLines plus ellipsis (or a clipped box) and let it wrap in full at 320 dp, 1x and 2x, EN and TR, without overflow or a layout jump elsewhere; layout tests per line",
-    "goal": "No refusal or honest status line is cut off: at 320 dp and 2x text the weight card ends its refusal after three lines with an ellipsis, hiding Nothing was written; find every save-refusal, unknown-outcome and status line with maxLines plus ellipsis (or a clipped box) and let it wrap in full at 320 dp, 1x and 2x, EN and TR, without overflow or a layout jump elsewhere; layout tests per line",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "bd34513",
-    "app_revision": null,
-    "started_at": "2026-12-06T13:37:43Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os",
-      "docs"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 217b203 151d226"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "U054"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -54,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "U054@v0.32 (2026-12-06, source revision 08868a36c319)",
+  "last_completed_forge": "U055@v0.32 (2026-12-06, source revision dc3bf4e2aaf2)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -67,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-2042",
+      "evidence_id": "EV-TEST-F007-2056",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-2043",
+      "evidence_id": "EV-TEST-F007-2057",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-2044",
+      "evidence_id": "EV-TEST-F007-2058",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (2389 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-2045",
+      "gate": "flutter test, TZ=UTC (2485 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-2059",
       "criterion": "AC-1..AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-2046",
+      "evidence_id": "EV-TEST-F007-2060",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2047",
+      "evidence_id": "EV-BUILD-F007-2061",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-2048",
+      "evidence_id": "EV-RUNTIME-F007-2062",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-2055",
+      "evidence_id": "EV-RUNTIME-F007-2069",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-2049",
+      "evidence_id": "EV-TEST-F007-2063",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2050",
+      "evidence_id": "EV-BUILD-F007-2064",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (2390 PASS)",
-      "evidence_id": "EV-RUNTIME-F007-2051",
+      "gate": "flutter test with TZ=America/New_York (2486 PASS)",
+      "evidence_id": "EV-RUNTIME-F007-2065",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (1205 PASS)",
-      "evidence_id": "EV-TEST-F007-2052",
+      "evidence_id": "EV-TEST-F007-2066",
       "criterion": "AC-1..AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-2053",
+      "evidence_id": "EV-TEST-F007-2067",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-2054",
+      "evidence_id": "EV-TEST-F007-2068",
       "criterion": "AC-4",
-      "source_revision": "08868a36c319696ee1460aed12f860aeaf1f7575",
+      "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
       "result": "PASS"
     }
   ],
@@ -193,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "U055",
+    "forge_id": "U056",
     "contract": "v0.32",
-    "run_id": "U055@v0.32",
-    "slice": "No refusal or honest status line is cut off: at 320 dp and 2x text the weight card ends its refusal after three lines with an ellipsis, hiding Nothing was written; find every save-refusal, unknown-outcome and status line with maxLines plus ellipsis (or a clipped box) and let it wrap in full at 320 dp, 1x and 2x, EN and TR, without overflow or a layout jump elsewhere; layout tests per line",
-    "why": "U054 found that the weight card visibly hides the half of the sentence that says nothing was saved; a status that is cut off is not honest to a sighted reader, and AIONIA requires readable text at 2x on the narrowest screen.",
+    "run_id": "U056@v0.32",
+    "slice": "Last loose ends of the refusal and wrap work: the new Medications plan pause/stop/resume refusal line behaves like the other refusal lines (brought into view, said again once per press, no refusal said after success, EN and TR, per-frame Ear tests); the vault gate 2-line and measurement sheet 6-line helpers measured at 2x and 320 dp and lifted where they cut; Your data card answers that arrive before the next frame checked",
+    "why": "U055 moved the Medications refusal from a snack bar to a line without screen-reader tests and left two helpers and the Your data card unmeasured; closing them makes every honest line in the app follow one rule.",
     "depends_on": [
-      "U054"
+      "U055"
     ]
   },
-  "updated_at": "2026-12-06T12:12:33Z",
+  "updated_at": "2026-12-06T14:20:58Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -25707,6 +25669,160 @@
         "U053"
       ],
       "review": "Independent Opus review: APPROVE AFTER FIXES. 52 of 56 new tests fail on the old code; no string changed; weight card and correction visually identical before and after; Ear a faithful rename (U053 39/39). Fixed before the gates (a9812d0): High: the Timeline correction field has helper text, so the fading error rebuilt the refusal live region (first refusal heard twice, an old refusal heard again after a typing error); the refusal is now its own line under the field (red outline kept), weight card likewise; tests pump 38 x 16 ms frames; field hint kept while a refusal shows; assert guards sayAgain false; Delete, unknown-outcome and committed layout tests; DESIGN corrected. Not run: real screen readers. GitHub Actions ci success on e1b1f5e and 08868a3.",
+      "out_of_scope": []
+    },
+    "U055@v0.32": {
+      "forge_id": "U055",
+      "contract": "v0.32",
+      "run_id": "U055@v0.32",
+      "slice": "No refusal or honest status line is cut off: at 320 dp and 2x text the weight card ends its refusal after three lines with an ellipsis, hiding Nothing was written; find every save-refusal, unknown-outcome and status line with maxLines plus ellipsis (or a clipped box) and let it wrap in full at 320 dp, 1x and 2x, EN and TR, without overflow or a layout jump elsewhere; layout tests per line",
+      "goal": "No refusal or honest status line is cut off: at 320 dp and 2x text the weight card ends its refusal after three lines with an ellipsis, hiding Nothing was written; find every save-refusal, unknown-outcome and status line with maxLines plus ellipsis (or a clipped box) and let it wrap in full at 320 dp, 1x and 2x, EN and TR, without overflow or a layout jump elsewhere; layout tests per line",
+      "status": "DONE",
+      "baseline_commit": "bd34513",
+      "app_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+      "started_at": "2026-12-06T13:37:43Z",
+      "finished_at": "2026-12-06T14:20:58Z",
+      "scope": [
+        "human_health_os",
+        "docs"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 217b203 151d226",
+        "GATES: 14 receipts on clean tree dc3bf4e, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-2068",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-2056",
+        "EV-TEST-F007-2057",
+        "EV-TEST-F007-2058",
+        "EV-TEST-F007-2059",
+        "EV-TEST-F007-2060",
+        "EV-BUILD-F007-2061",
+        "EV-RUNTIME-F007-2062",
+        "EV-RUNTIME-F007-2069",
+        "EV-TEST-F007-2063",
+        "EV-BUILD-F007-2064",
+        "EV-RUNTIME-F007-2065",
+        "EV-TEST-F007-2066",
+        "EV-TEST-F007-2067",
+        "EV-TEST-F007-2068"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-2056",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-2057",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-2058",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (2485 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-2059",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-2060",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2061",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-2062",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-2069",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-2063",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2064",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (2486 PASS)",
+          "evidence_id": "EV-RUNTIME-F007-2065",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (1205 PASS)",
+          "evidence_id": "EV-TEST-F007-2066",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-2067",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-2068",
+          "criterion": "AC-4",
+          "source_revision": "dc3bf4e2aaf293f55645d453c4aed67ec4b3341f",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "U055_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "U054"
+      ],
+      "review": "Independent Opus review: APPROVE AFTER FIXES. The three changes correct, every parent scrolls; 24/72 new cases and all 8 updated U054 cases fail on the old code; the U054 update justified (old values recorded the bug). Fixed before the gates (151d226): High: seven sheets still cut field errors at 4 lines at 2x 320 dp (EMPTY 5, TIME_FORMAT 10-11, TIME_AMBIGUOUS 15-17 lines); errorMaxLines now whole in the theme, per-field limits removed, helpers on Activity, Nutrition, Sleep raised to 20; DESIGN corrected; the vault and Stop-this-plan dialogs scroll; the Medications refusal is a line, not a snack bar running off the screen; vertical visibility asserted. Not checked: real fonts, devices, screen readers. GitHub Actions ci success on dc3bf4e.",
       "out_of_scope": []
     }
   },

@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-06 · U054@v0.32 closed (nine more screens bring a refused Save into view and say a repeat once; correction double announcement fixed); 14 gates PASS (EV-*-F007-2042…2055).
+- CONFIRMED · 2026-12-06 · U055@v0.32 closed (no refusal, field error or status line is cut at 320 dp and 2x; dialogs scroll; Medications refusal is a line); 14 gates PASS (EV-*-F007-2056…2069).
 
 ## Next step
-- PLANNED · U055@v0.32: no refusal or honest status line is cut off at 320 dp and 2x text.
+- PLANNED · U056@v0.32: last loose ends of the refusal and wrap work (Medications refusal line said again, two helpers, Your data card).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

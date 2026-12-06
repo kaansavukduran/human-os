@@ -71,6 +71,10 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
 
   /// A notice in words (no file chosen, a refused file, nothing saved).
   String? _notice;
+
+  /// Notices given so far: the same notice after another "Add" is said
+  /// again ([InViewWhenShown.attempt], U053).
+  int _notices = 0;
   _Filter _filter = _Filter.all;
   List<ImportRow> _shown = const [];
 
@@ -140,6 +144,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
       _toStep(_Stage.guide);
       _preview = null;
       _shown = const [];
+      _notices++;
       _notice = notice;
     });
   }
@@ -165,6 +170,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
       if (!mounted) return;
       setState(() {
         _outcome = null;
+        _notices++;
         _notice = s.fileImportSavedPartly(e.saved, e.total, e.code);
         _toStep(_Stage.done);
       });
@@ -173,6 +179,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
       // but whether it landed is unknown: never "nothing was saved".
       if (!mounted) return;
       setState(() {
+        _notices++;
         _notice = s.fileImportNotConfirmed(preview.toAdd, e.code);
         _stage = _Stage.preview;
       });
@@ -181,6 +188,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
       // (I003). The preview stays, and the save can be tried again.
       if (!mounted) return;
       setState(() {
+        _notices++;
         _notice = s.fileImportNothingSaved(
           preview.toAdd,
           errorCode(e) ?? e.runtimeType.toString(),
@@ -266,6 +274,7 @@ class _MeasurementImportScreenState extends State<MeasurementImportScreen> {
         .firstMatch(text);
     return InViewWhenShown(
       message: text,
+      attempt: _notices,
       child: Semantics(
         liveRegion: true,
         child: Container(

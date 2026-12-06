@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsService;
 
 import '../../l10n/strings.dart';
 import '../theme/spacing.dart';
@@ -102,6 +103,15 @@ class FieldFocus {
 /// was, and the line is still read out as a live region. A new [attempt]
 /// brings it into view again with the same words (Q016 review: the same
 /// refusal, pressed again after scrolling up, showed nothing new).
+///
+/// A new [attempt] with the same words is also said again, once (U053):
+/// a live region is read out only when its words change, so the same
+/// refusal twice was silent the second time. Where the platform takes
+/// announcements (`MediaQuery.supportsAnnounceOf`: iOS, web) the words are
+/// announced after the frame, in the text direction around the line; where
+/// it does not (Android) the line's subtree is built afresh, a new live
+/// region that is read out as the first refusal was. Never both, and the
+/// first showing and changed words are left to the live region alone.
 class InViewWhenShown extends StatefulWidget {
   const InViewWhenShown({
     super.key,
@@ -120,7 +130,7 @@ class InViewWhenShown extends StatefulWidget {
   final bool active;
 
   /// How many times the sheet's save was answered; a change brings the line
-  /// into view again even when its words are the same.
+  /// into view again even when its words are the same, and says them again.
   final int attempt;
 
   @override
@@ -128,6 +138,9 @@ class InViewWhenShown extends StatefulWidget {
 }
 
 class _InViewWhenShownState extends State<InViewWhenShown> {
+  /// Bumped to build the line's live region afresh (no announcements).
+  int _fresh = 0;
+
   @override
   void initState() {
     super.initState();
@@ -137,6 +150,9 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
   @override
   void didUpdateWidget(InViewWhenShown old) {
     super.didUpdateWidget(old);
+    if (old.attempt != widget.attempt && old.message == widget.message) {
+      _sayAgain();
+    }
     if (old.message != widget.message ||
         old.attempt != widget.attempt ||
         !old.active) {
@@ -159,8 +175,29 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     });
   }
 
+  /// The same words once more, for a screen reader only (U053).
+  void _sayAgain() {
+    if (!MediaQuery.supportsAnnounceOf(context)) {
+      _fresh++;
+      return;
+    }
+    final view = View.of(context);
+    final direction = Directionality.of(context);
+    final words = widget.message;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      SemanticsService.sendAnnouncement(view, words, direction);
+    });
+  }
+
+  /// The line is a node of its own, so building it afresh gives it a new
+  /// node (merged into a node around it, it kept that node's id and was
+  /// not read out again: the import notice).
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: ValueKey(_fresh),
+    child: Semantics(container: true, child: widget.child),
+  );
 }
 
 /// An instant as it would be typed: local `YYYY-MM-DD HH:MM`.

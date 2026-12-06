@@ -467,3 +467,16 @@ Adopting a vault's preferences and saving them never overlap (W001 review F-6). 
 | 3 | Storage rules | Unchanged: only the sealed store is adopted, after unlock; development builds load their plaintext `appearance.json` once before the app starts, so no read overlaps a save there. A save that hangs holds the read behind it, as it already held every later save, so the adopted vault's choices apply only once it ends; a read that ends after the app lock detached its store, or after another vault was adopted, is stale and neither applies nor saves anything |
 
 Not verified: a real Windows run (CI only). `test/widget/r005_fixes_test.dart` no longer awaits a change's save inside a held read (that save now waits for the read).
+
+## U053
+
+A refused save that repeats the same words is said again (Q016 review F-5). The refusal line is a live region, and a screen reader is given a live region only when it is new or its words change, so the same refusal pressed twice was silent the second time. This held on every sheet that uses `InViewWhenShown` (Activity, Conditions, Nutrition, the feeling check-in, the Medications item, plan and dose sheets) and on the import page. Widget tests: `test/widget/u053_refusal_said_again_test.dart` (five sheets and the import page, EN and TR, with and without platform announcements; all 24 fail on the old code). Data is SYNTHETIC. Linux test host only.
+
+| # | Point | Choice |
+|---|---|---|
+| 1 | Once per press | `InViewWhenShown` says the line again when its `attempt` changes and its words do not. The first refusal and changed words stay with the live region alone, so nothing is said twice. The import page now counts its notices (`attempt`) as the sheets count refusals |
+| 2 | How | Where the platform takes announcements (`MediaQuery.supportsAnnounceOf`: iOS and web by Flutter's docs) one polite `SemanticsService.sendAnnouncement` after the frame, in the line's view and text direction, with the words shown. Where it does not (Android, where announcements are deprecated) the line is built afresh as a node of its own, a new live region read out as the first refusal was. The announcement API carries no locale: the words are the app's own (EN or TR, the same sentence as on screen); the voice is the screen reader's |
+| 3 | Design | Nothing visible changes: same words, colour and place; no judging colours, no XP or streaks. Success says no refusal (the sheet closes, the import shows its summary) |
+| 4 | Test model | What a screen reader is handed is modelled from the semantics tree as the engines decide it (a live-region node that is new or whose label changed) plus the announcements sent on the accessibility channel (`takeAnnouncements`) |
+
+Not verified: real screen readers (TalkBack, VoiceOver, NVDA) were NOT run; how each engine and reader treats the fresh node or the announcement is taken from Flutter's documented behaviour, not observed. Desktop platforms (Windows, macOS, Linux) take whichever path their `supportsAnnounce` reports; NOT TESTED. Left out: lines outside `InViewWhenShown` (Sleep, Preventive, Documents, the measurement and weight cards) and errors shown under a field (the field takes focus, G-73) are not said again on an identical repeat.

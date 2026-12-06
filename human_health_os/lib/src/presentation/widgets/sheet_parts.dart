@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsService;
 
@@ -108,10 +111,14 @@ class FieldFocus {
 /// a live region is read out only when its words change, so the same
 /// refusal twice was silent the second time. Where the platform takes
 /// announcements (`MediaQuery.supportsAnnounceOf`: iOS, web) the words are
-/// announced after the frame, in the text direction around the line; where
-/// it does not (Android) the line's subtree is built afresh, a new live
-/// region that is read out as the first refusal was. Never both, and the
-/// first showing and changed words are left to the live region alone.
+/// announced after the frame, in the text direction around the line (on
+/// iOS [iosAnnounceDelay] later, as Flutter's own [Form] waits, so the
+/// double tap and the scroll do not cut it off); where it does not
+/// (Android) the line's subtree is built afresh, a new live region that is
+/// read out as the first refusal was. Never both, and the first showing
+/// and changed words are left to the live region alone. A line that only
+/// repeats an error on a field (not [active]) is not said again: that
+/// field takes focus.
 class InViewWhenShown extends StatefulWidget {
   const InViewWhenShown({
     super.key,
@@ -137,9 +144,24 @@ class InViewWhenShown extends StatefulWidget {
   State<InViewWhenShown> createState() => _InViewWhenShownState();
 }
 
+/// How long iOS waits before a repeat is announced (U053 review), as
+/// Flutter's [Form] waits before it announces an error: an announcement in
+/// the frame of the double tap and the scroll can be cut off by VoiceOver.
+const Duration iosAnnounceDelay = Duration(seconds: 1);
+
 class _InViewWhenShownState extends State<InViewWhenShown> {
   /// Bumped to build the line's live region afresh (no announcements).
   int _fresh = 0;
+
+  /// The delayed announcement on iOS, until it is sent; cancelled by a
+  /// newer attempt, new words or the line going away.
+  Timer? _announce;
+
+  @override
+  void dispose() {
+    _announce?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -150,7 +172,13 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
   @override
   void didUpdateWidget(InViewWhenShown old) {
     super.didUpdateWidget(old);
-    if (old.attempt != widget.attempt && old.message == widget.message) {
+    if (old.attempt != widget.attempt || old.message != widget.message) {
+      _announce?.cancel();
+      _announce = null;
+    }
+    if (old.attempt != widget.attempt &&
+        old.message == widget.message &&
+        widget.active) {
       _sayAgain();
     }
     if (old.message != widget.message ||
@@ -184,10 +212,26 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     final view = View.of(context);
     final direction = Directionality.of(context);
     final words = widget.message;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+    final attempt = widget.attempt;
+    // Only while the line still shows these words for this attempt.
+    void send() {
+      if (!mounted ||
+          widget.attempt != attempt ||
+          widget.message != words ||
+          !widget.active) {
+        return;
+      }
       SemanticsService.sendAnnouncement(view, words, direction);
-    });
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      _announce = Timer(iosAnnounceDelay, () {
+        _announce = null;
+        send();
+      });
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => send());
+    }
   }
 
   /// The line is a node of its own, so building it afresh gives it a new

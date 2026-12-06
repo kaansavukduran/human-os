@@ -164,7 +164,6 @@ class _PreventiveSheetState extends State<_PreventiveSheet> {
             decoration: InputDecoration(
               labelText: labelText,
               errorText: _errorField == f ? _error : null,
-              errorMaxLines: 4,
               border: const OutlineInputBorder(),
             ),
           ),

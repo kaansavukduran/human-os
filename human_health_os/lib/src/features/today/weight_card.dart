@@ -7,8 +7,7 @@ import '../../app/appearance_scope.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/number_pad.dart';
 import '../../presentation/widgets/read_failed_note.dart';
-import '../../presentation/widgets/sheet_parts.dart'
-    show FieldRefusal, wholeErrorLines;
+import '../../presentation/widgets/sheet_parts.dart' show FieldRefusal;
 import '../../presentation/widgets/whole_label_field.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../trends/trend_screen.dart';
@@ -287,7 +286,6 @@ class _WeightCardState extends State<WeightCard> {
                             labelText: labelText,
                             border: const OutlineInputBorder(),
                             errorText: refusal == null ? error : null,
-                            errorMaxLines: wholeErrorLines,
                             error: refusal == null
                                 ? null
                                 : FieldRefusal.outline,

@@ -162,7 +162,6 @@ class _DocumentSheetState extends State<_DocumentSheet> {
             decoration: InputDecoration(
               labelText: labelText,
               errorText: _errorField == f ? _error : null,
-              errorMaxLines: 4,
               border: const OutlineInputBorder(),
             ),
           ),

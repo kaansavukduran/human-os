@@ -30,8 +30,17 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
 
   bool _busy = false;
 
+  /// The last refused pause, stop or resume: the item it was about, its
+  /// words, and how many have been refused so far (each brings the line
+  /// into view again, [InViewWhenShown.attempt]).
+  String? _refusedItem;
+  String? _refusal;
+  int _refusals = 0;
+
   /// One change at a time; a refused change (a double tap on an older view,
-  /// an item gone) is said in words, and the list is read again either way.
+  /// an item gone) is said in words on a line under that item's plan
+  /// actions (U055 review: a snack bar ran below the screen at 2x text and
+  /// went away after a few seconds), and the list is read again either way.
   Future<void> _setState(
     BuildContext context,
     RecordArea area,
@@ -46,6 +55,10 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       final sure = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          // At 320 dp and 2x text the title, explanation and buttons are
+          // taller than the screen: scrolled, never overflowing (U055
+          // review).
+          scrollable: true,
           title: Text(s.medsStopConfirmTitle),
           content: Text(s.medsStopConfirmBody),
           actions: [
@@ -65,7 +78,8 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       if (sure != true || !context.mounted) return;
     }
     _busy = true;
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    // The last answer goes first, so the next one is a new line.
+    if (_refusal != null) setState(() => _refusal = _refusedItem = null);
     try {
       await _svc.setPlanState(
         profileId: _me,
@@ -76,12 +90,13 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       // A rule's words, or the store's (U052, S003): "may or may not be
       // saved" when the outcome is unknown, "nothing was written" when
       // refused; never "saved".
-      messenger?.showSnackBar(
-        SnackBar(
-          key: const ValueKey('meds-state-error'),
-          content: Text(s.saveError(e)),
-        ),
-      );
+      if (mounted) {
+        setState(() {
+          _refusals++;
+          _refusedItem = itemRootId;
+          _refusal = s.saveError(e);
+        });
+      }
     } finally {
       _busy = false;
       await area.reload();
@@ -103,6 +118,8 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       addSheet: (_) => _AddItemSheet(svc: _svc, me: _me),
       rowBuilder: (context, m, area) => _ItemCard(
         view: m,
+        refusal: _refusedItem == m.rootId ? _refusal : null,
+        refusals: _refusals,
         onPlan: () => area.openSheet(
           (_) => _PlanSheet(
             svc: _svc,
@@ -133,12 +150,21 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
 class _ItemCard extends StatelessWidget {
   const _ItemCard({
     required this.view,
+    this.refusal,
+    this.refusals = 0,
     required this.onPlan,
     required this.onDose,
     required this.onState,
   });
 
   final MedicationView view;
+
+  /// The answer to this item's last pause, stop or resume when it was not
+  /// saved, said under the plan's actions.
+  final String? refusal;
+
+  /// Refused changes so far ([InViewWhenShown.attempt]).
+  final int refusals;
   final VoidCallback onPlan;
   final ValueChanged<IntakeStatus> onDose;
   final ValueChanged<PlanState> onState;
@@ -280,6 +306,21 @@ class _ItemCard extends StatelessWidget {
                   ),
               ],
             ),
+            // A pause, stop or resume that was not saved: brought into view
+            // and read out, wrapped in full, until the next change.
+            if (refusal != null)
+              InViewWhenShown(
+                message: refusal!,
+                attempt: refusals,
+                child: Semantics(
+                  key: const ValueKey('meds-state-error'),
+                  liveRegion: true,
+                  child: Text(
+                    refusal!,
+                    style: text.bodySmall?.copyWith(color: scheme.error),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -441,7 +482,6 @@ mixin _SheetErrors<T extends StatefulWidget> on State<T> {
           helperText: helper,
           helperMaxLines: 20,
           errorText: errorField == name ? errorText : null,
-          errorMaxLines: 4,
           border: const OutlineInputBorder(),
         ),
       ),

@@ -218,7 +218,6 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
             helperText: helper,
             helperMaxLines: 20,
             errorText: _errorAt == which ? _error : null,
-            errorMaxLines: 20,
             suffixIcon: toggle
                 ? IconButton(
                     key: ValueKey('$key-show'),

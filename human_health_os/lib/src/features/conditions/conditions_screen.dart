@@ -159,7 +159,6 @@ class _ConditionSheetState extends State<_ConditionSheet> {
           helperText: helper,
           helperMaxLines: 20,
           errorText: _errorField == f ? _error : null,
-          errorMaxLines: 4,
           border: const OutlineInputBorder(),
         ),
       ),

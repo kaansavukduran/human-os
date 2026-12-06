@@ -172,9 +172,8 @@ class _FoodSheetState extends State<_FoodSheet> {
         decoration: InputDecoration(
           labelText: labelText,
           helperText: _errorField == field ? null : help,
-          helperMaxLines: 3,
+          helperMaxLines: 20,
           errorText: field != null && _errorField == field ? _error : null,
-          errorMaxLines: 4,
           border: const OutlineInputBorder(),
         ),
       ),

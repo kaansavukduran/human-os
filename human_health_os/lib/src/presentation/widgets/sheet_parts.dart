@@ -466,25 +466,26 @@ class _FieldDetailsState extends State<FieldDetails> {
   }
 }
 
-/// `InputDecoration.errorMaxLines` for a field whose own error line can say
-/// that nothing was saved (a record rule's or a typed value's refusal,
-/// "Nothing was saved" / "Nothing was written"): more lines than any such
-/// message takes, so it wraps in full (U055). Flutter cuts a field's error
-/// with an ellipsis after `errorMaxLines` lines, and after one when it is
-/// null.
+/// `InputDecoration.errorMaxLines` for every field, set once in the app's
+/// theme (`buildHumanOsTheme`'s `inputDecorationTheme`, U055 review): more
+/// lines than any error takes, so a field's own error line wraps in full,
+/// whether it says what to fix or that nothing was saved. Flutter cuts a
+/// field's error with an ellipsis after `errorMaxLines` lines, and after
+/// one when it is null; at 320 dp and 2x text a time format or a record
+/// rule's refusal takes more than the 3 or 4 lines fields used to ask for.
 const int wholeErrorLines = 1000;
 
 /// A save that did not land, said under an outlined text field (U054: the
 /// weight card, a Timeline correction), as a line of its own placed right
 /// after the field, where and as the field's `errorText` was drawn: 16 dp
 /// in (the field's 12 dp content padding and Flutter's 4 dp gap), 4 dp
-/// under the field's box, in the field error style, wrapped in full
-/// (U055: never cut, so "Nothing was written" is always seen; it was cut
-/// after 3 lines on the weight card at 320 dp and 2x text). The field
-/// keeps its red outline with [outline] as its `InputDecoration.error`,
-/// and the refusal as its
-/// semantic hint (`Semantics(hint:)` around the field: not a live region,
-/// so it is read when the field takes focus, never as an announcement).
+/// under the field's box, in the field error style, wrapped in full (U055:
+/// never cut, so "Nothing was written" is always seen; it was cut after 3
+/// lines on the weight card at 320 dp and 2x text). The field keeps its
+/// red outline with [outline] as its `InputDecoration.error`, and the
+/// refusal as its semantic hint (`Semantics(hint:)` around the field: not
+/// a live region, so it is read when the field takes focus, never as an
+/// announcement).
 ///
 /// Not the decoration's own error (U054 review): Flutter draws a field's
 /// error over its fading helper text and then alone, and that change of

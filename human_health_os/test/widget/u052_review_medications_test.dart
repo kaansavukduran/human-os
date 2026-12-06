@@ -1,11 +1,12 @@
 // U052 independent review: the Medications plan and dose sheets and the
 // plan's pause/stop/resume were changed by U052 but only the item sheet was
 // tested. Each now: says "may or may not be saved" for a write that hangs
-// and "nothing was written" for a refused one, on the sheet's own line (the
-// snack bar for a plan's state); shows nothing as saved; and presses Save
-// once at a time (two presses before the first write lands store one
-// record). EN at 1× and TR at 2× on 320x640. The hang is a never-completing
-// future in a memory store; synthetic data only.
+// and "nothing was written" for a refused one, on the sheet's own line (for
+// a plan's state the line under the plan, a snack bar before the U055
+// review); shows nothing as saved; and presses Save once at a time (two
+// presses before the first write lands store one record). EN at 1× and TR
+// at 2× on 320x640. The hang is a never-completing future in a memory
+// store; synthetic data only.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -162,9 +163,8 @@ void main() {
   for (final (choice, lang, scale) in cases) {
     final s = S(lang);
     testWidgets('pause ${lang.name} $scale×: refused after the lock, the '
-        'snack bar says "nothing was written" and the plan stays active', (
-      tester,
-    ) async {
+        'line under the plan says "nothing was written" and the plan stays '
+        'active', (tester) async {
       final sink = HangingSink();
       final repo = await start(
         tester,

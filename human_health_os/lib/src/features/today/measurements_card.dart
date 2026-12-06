@@ -8,7 +8,7 @@ import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/number_pad.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/sheet_parts.dart'
-    show FieldFocus, InViewWhenShown, wholeErrorLines;
+    show FieldFocus, InViewWhenShown;
 import '../guide/glossary_screen.dart';
 import '../trends/trend_screen.dart';
 import '../../application/heartbeat_service.dart';
@@ -624,7 +624,6 @@ class _EntrySheetState extends State<_EntrySheet> {
             helperText: hint,
             helperMaxLines: 6,
             errorText: _errorFor(s, field),
-            errorMaxLines: wholeErrorLines,
             // The chosen unit sits inside the field (D-048), beside the
             // number, so it is seen while typing even when the chips are
             // under the keyboard.

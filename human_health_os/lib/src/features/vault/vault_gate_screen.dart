@@ -419,6 +419,9 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        // At 320 dp and 2x text the title, explanation and buttons are
+        // taller than the screen: scrolled, never overflowing (U055 review).
+        scrollable: true,
         title: Text(s.startNewTitle),
         content: Text(s.startNewBody),
         actions: [
@@ -655,7 +658,6 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
             labelText: labelText,
             helperText: s.confirmGroupHint,
             errorText: error,
-            errorMaxLines: 4,
             helperMaxLines: 2,
             border: const OutlineInputBorder(),
           ),

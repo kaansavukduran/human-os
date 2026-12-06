@@ -167,9 +167,8 @@ class _ActivitySheetState extends State<_ActivitySheet> {
         decoration: InputDecoration(
           labelText: labelText,
           helperText: _errorField == field ? null : help,
-          helperMaxLines: 3,
+          helperMaxLines: 20,
           errorText: _errorField == field ? _error : null,
-          errorMaxLines: 4,
           border: const OutlineInputBorder(),
         ),
       ),

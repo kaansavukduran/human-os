@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../../domain/settings/appearance.dart';
+import '../widgets/sheet_parts.dart' show wholeErrorLines;
 import 'palettes.dart';
 
 export 'palettes.dart';
@@ -316,6 +317,11 @@ ThemeData buildHumanOsTheme(
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: card,
+      // Every field's own error line wraps in full (U055 review): Flutter
+      // cuts an errorText after errorMaxLines lines with an ellipsis, and
+      // after one when it is null; at 320 dp and 2x text a time format or a
+      // "Nothing was saved" took more than the 3 or 4 lines fields asked for.
+      errorMaxLines: wholeErrorLines,
       border: OutlineInputBorder(
         borderRadius: radius,
         borderSide: BorderSide(color: fieldEdge),

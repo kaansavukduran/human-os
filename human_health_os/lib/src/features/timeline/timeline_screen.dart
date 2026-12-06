@@ -481,7 +481,6 @@ class _EntryDetailState extends State<_EntryDetail> {
                   helperMaxLines: 20,
                   border: const OutlineInputBorder(),
                   errorText: refusal == null ? error : null,
-                  errorMaxLines: wholeErrorLines,
                   error: refusal == null ? null : FieldRefusal.outline,
                   counterText: '',
                 ),

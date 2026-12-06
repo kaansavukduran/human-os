@@ -443,3 +443,15 @@ Full Chromium screen matrix after I003, S003 and U052 (`reports/runtime/screen-m
 | 4 | The code in the import notice | The notice's stable code (e.g. `VAULT_WRITE_FAILED`) is laid out as a file name is (`WholeWordText(fileName:)`, Q015 FU-1): the words stay at the person's size, the code may shrink to 0.8 and breaks only after its own `_`, and the notice is read out without break marks. Before, at 2× text on 320 dp it broke inside a word ("VAULT_WRITE_FAIL / ED") |
 
 Not reached in a web build (so not in the matrix): "Still saving", "Saving stopped", "Not confirmed" and `STORAGE_STOPPED` (localStorage writes synchronously and never hangs), the "Waiting for the disk" gate, the app lock and "Preparing the new passphrase…" (the web build keeps no vault). Not changed: Documents, Preventive, Sleep, Labs, Weight, Measurements and the Timeline, whose own lines were not checked by the new cells.
+
+## W001
+
+Windows CI green again: three tests failed only on the Windows runner since S002 (2220 passed, 3 failed). Both causes were in the tests; no handle of the app stays open. Data is SYNTHETIC. Linux test host only; the Windows job runs in CI.
+
+| # | Point | Choice |
+|---|---|---|
+| 1 | Reading the held lock file (test defect) | `test/data/s002_vault_lock_test.dart` read `<vault>.open-lock` while the open vault held its exclusive lock. On Windows `LockFileEx` locks are mandatory, so even this process may not read the locked bytes (errno 33); POSIX locks are advisory, so Linux and macOS passed. While held, the test now checks the size from the file's metadata (`lengthSync() == 0`: no byte at all, which a lock does not cover), and it reads the contents after the lock is given up. The app never reads its own lock file |
+| 2 | Deleting a folder with a file still open (test defect) | `test/widget/u049_app_lock_followups_test.dart` (snack bars, EN and TR) ended right after the second unlock while the new shell was still adopting the new vault's preferences file (`AppearanceController.adopt`, a real `readAsString`). In a widget test real file work only advances while real time passes (`runAsync`), so the read stopped between open and close, and the teardown deleted the folder with `vault.log.prefs` open: Windows refuses (errno 32), Linux allows it. The test now waits until the adopted store has read its file and every save has ended, then checks that no file of the folder is open before the delete. In the running app the read always finishes and closes (`readAsString` and every write of `FileLogSink`, the preferences and the lock close their handle in `finally`) |
+| 3 | Leaks caught on Linux | `test/data/open_handles.dart` lists the files under a folder that this process holds open (`/proc/self/fd`; null where there is none). Both u049 tests assert it is empty before the delete, so the same leak fails on Linux too. An audit run of the whole suite with that check in front of every temporary-folder delete found no other open handle |
+
+Not verified: a real Windows run (CI only), macOS (no `/proc`; the delete there would not catch it either).

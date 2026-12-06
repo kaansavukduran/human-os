@@ -23,6 +23,7 @@ import 'package:human_health_os/src/domain/settings/appearance.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
 import 'package:human_health_os/src/app/appearance_scope.dart';
 
+import '../data/open_handles.dart';
 import 'f006_vault_gate_test.dart' show settle, tapKey;
 import 'p001_app_lock_close_test.dart' show ThrowingAppearance;
 import 's002_vault_in_use_test.dart' show FakeLock, byKey, existingVault;
@@ -65,8 +66,9 @@ void main() {
         () => Directory.systemTemp.createTemp('u049_snack_'),
       ))!;
       addTearDown(() => dir.deleteSync(recursive: true));
+      final opened = <OpenedVault>[];
       final g = await tester.runAsync(
-        () => gateWithPrefs(raw, lock, dir, <OpenedVault>[]),
+        () => gateWithPrefs(raw, lock, dir, opened),
       );
       await tester.pumpWidget(HumanOsApp(gate: g, appearance: c));
       await settle(tester);
@@ -108,6 +110,20 @@ void main() {
       // Nor on the new shell after the next unlock.
       await unlock(tester);
       await tester.pumpAndSettle();
+      // The new shell adopts the new vault's preferences file: real file
+      // work, which runs only while real time passes. Let it finish, so no
+      // read or write of it is left open when the test ends (W001: on
+      // Windows an open file cannot be deleted).
+      expect(opened, hasLength(2));
+      final second = opened.last.preferences!;
+      await waitFor(
+        tester,
+        () =>
+            identical(c.store, second) &&
+            second.state != SealedPreferencesState.unknown,
+      );
+      expect(second.state, SealedPreferencesState.readable);
+      await drive(tester, c.pendingSaves);
       expect(find.byType(SnackBar, skipOffstage: false), findsNothing);
       expect(find.text('SYNTHETIC show', skipOffstage: false), findsNothing);
       expect(acted, 0);
@@ -120,6 +136,11 @@ void main() {
       expect(find.text('SYNTHETIC again'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+      expect(
+        openHandlesUnder(dir) ?? const <String>[],
+        isEmpty,
+        reason: 'no file of the folder is left open',
+      );
     });
 
     testWidgets('${lang.name}: detaching the preference store throws during '
@@ -192,6 +213,11 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+      expect(
+        openHandlesUnder(dir) ?? const <String>[],
+        isEmpty,
+        reason: 'no file of the folder is left open',
+      );
     });
   }
 }

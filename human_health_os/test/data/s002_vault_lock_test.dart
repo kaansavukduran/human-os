@@ -409,9 +409,16 @@ void main() {
           recoveryKey: recoveryKey,
         );
         await o.changePassphrase!(current: pass, next: 'Yeşil Bulut 4 Kapı');
-        expect(lockFile.readAsBytesSync(), isEmpty);
+        // While the vault is open its lock covers the whole file, and on
+        // Windows a byte-range lock is mandatory: even this process may not
+        // read the locked bytes (errno 33, W001). The size comes from the
+        // file's metadata, which a lock does not cover: no byte at all.
+        expect(FileVaultLock.heldHere(lockFile), isTrue);
+        expect(lockFile.lengthSync(), 0);
         o.sink.close();
         await o.sink.lockReleased;
+        // Released: the contents themselves can be read on every system.
+        expect(FileVaultLock.heldHere(lockFile), isFalse);
         expect(lockFile.readAsBytesSync(), isEmpty);
       },
     );

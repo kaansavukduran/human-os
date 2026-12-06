@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart'
+    show CacheExtentStyle, RenderAbstractViewport, RenderViewportBase;
 import 'package:flutter/semantics.dart' show SemanticsService;
 
 import '../../l10n/strings.dart';
@@ -187,7 +189,8 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     if (old.attempt != widget.attempt &&
         old.message == widget.message &&
         widget.active &&
-        widget.sayAgain) {
+        widget.sayAgain &&
+        !_outsideSemantics()) {
       _sayAgain();
     }
     if (old.message != widget.message ||
@@ -209,7 +212,52 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
       ]) {
         Scrollable.ensureVisible(context, alignmentPolicy: policy);
       }
+      _refreshSemantics();
     });
+  }
+
+  /// Marks the line and every render object between it and the view that
+  /// scrolls it for a semantics update (U056). After the view changed size
+  /// (the "Still saving" / "Saving stopped" banner above every page) and
+  /// then scrolled, Flutter kept the old clip of the semantics boundaries
+  /// in between (a Medications card): the line, in view on screen, was
+  /// left out of the semantics tree as if outside the view, so a screen
+  /// reader was handed nothing ("Not confirmed" after a pause the disk did
+  /// not answer). Updating those boundaries recomputes their clip. Node
+  /// ids do not change, so nothing is read out again.
+  void _refreshSemantics() {
+    context.findRenderObject()?.markNeedsSemanticsUpdate();
+    context.visitAncestorElements((e) {
+      if (e is RenderObjectElement) e.renderObject.markNeedsSemanticsUpdate();
+      return e.widget is! Scrollable;
+    });
+  }
+
+  /// Whether the line, as last laid out, lies wholly outside what a lazy
+  /// list keeps in the semantics tree (its view and the cache extent around
+  /// it; U056). Such a line has no node: brought into view it is a new
+  /// node, a live region read out on every platform, so it is not said
+  /// again as well (it was heard twice when a person had scrolled far from
+  /// the Your data card's line before pressing "Bring in records" again).
+  /// Other scrolling views (a sheet's `SingleChildScrollView`) keep all of
+  /// their content in the tree.
+  bool _outsideSemantics() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return false;
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (viewport is! RenderViewportBase || !viewport.hasSize) return false;
+    final r = MatrixUtils.transformRect(
+      box.getTransformTo(viewport),
+      Offset.zero & box.size,
+    );
+    final vertical = viewport.axis == Axis.vertical;
+    final extent = vertical ? viewport.size.height : viewport.size.width;
+    final c = viewport.scrollCacheExtent;
+    final cache = c.style == CacheExtentStyle.viewport
+        ? c.value * extent
+        : c.value;
+    final (start, end) = vertical ? (r.top, r.bottom) : (r.left, r.right);
+    return end < -cache || start > extent + cache;
   }
 
   /// The same words once more, for a screen reader only (U053).

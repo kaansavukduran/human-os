@@ -102,6 +102,31 @@ void expectNotSaid(
   expect(told.where((a) => a.message.contains(words)), isEmpty, reason: why);
 }
 
+/// A live region with [words] is in the semantics tree, not hidden (inside
+/// the view as the semantics see it): what a screen reader can reach.
+/// U056: after the "Saving stopped" banner shrank the page, a line on
+/// screen was left out of the tree with an old clip.
+void expectInSemantics(WidgetTester tester, String words, String why) {
+  final found = <SemanticsData>[];
+  bool visit(SemanticsNode n) {
+    final d = n.getSemanticsData();
+    if (d.flagsCollection.isLiveRegion &&
+        d.label.contains(words) &&
+        !n.isInvisible) {
+      found.add(d);
+    }
+    n.visitChildren(visit);
+    return true;
+  }
+
+  for (final view in tester.binding.renderViews) {
+    final root = view.owner?.semanticsOwner?.rootSemanticsNode;
+    if (root != null) visit(root);
+  }
+  expect(found, hasLength(1), reason: '$why: in the semantics tree');
+  expect(found.single.flagsCollection.isHidden, isFalse, reason: why);
+}
+
 /// Whether the platform takes announcements (set either way: the test
 /// host's own default is that it does).
 void announcing(WidgetTester tester, bool on) {

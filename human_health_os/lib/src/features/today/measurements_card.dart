@@ -622,7 +622,10 @@ class _EntrySheetState extends State<_EntrySheet> {
           decoration: InputDecoration(
             labelText: labelText,
             helperText: hint,
-            helperMaxLines: 6,
+            // Wrapped, never cut (U056): at 320 dp and 2x text every
+            // kind's hint took more than the 6 lines it had in the test
+            // font ("… not a correction of an old one", "… goes in Labs").
+            helperMaxLines: 20,
             errorText: _errorFor(s, field),
             // The chosen unit sits inside the field (D-048), beside the
             // number, so it is seen while typing even when the chips are

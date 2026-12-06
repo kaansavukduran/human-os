@@ -19,6 +19,7 @@ import '../../domain/ports/health_repository.dart'
     show StorageWriteRefused, StorageWriteState, StorageWriteWatch;
 import '../../l10n/strings.dart';
 import '../../presentation/theme/spacing.dart';
+import '../../presentation/widgets/sheet_parts.dart' show InViewWhenShown;
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
 
@@ -52,6 +53,12 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
   _Field? _errorAt;
   String? _error;
   String? _general;
+
+  /// Answers on the line not tied to a field so far
+  /// ([InViewWhenShown.attempt], U056): a change refused before the next
+  /// frame (the session stopped writing) leaves the line in place, so the
+  /// same words again were silent, and nothing brought the line into view.
+  int _answers = 0;
 
   @override
   void initState() {
@@ -145,6 +152,7 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
         });
       } else {
         _general = s.changePassRefused(e.code);
+        _answers++;
       }
     } on PassphraseChangeRefused catch (e) {
       // Checked above already; kept for a rule the vault applies itself.
@@ -161,11 +169,13 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
       // or the stored file is no longer this vault).
       logEvent('vault_passphrase_change_failed', error: e);
       _general = s.changePassRefused(e.code);
+      _answers++;
     } catch (e) {
       // A write whose outcome is not known: the file opens with one of the
       // two passphrases (line 1 is replaced in one step).
       logEvent('vault_passphrase_change_failed', error: e);
       _general = s.changePassFailed(errorCode(e) ?? e.runtimeType.toString());
+      _answers++;
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -263,13 +273,18 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
     if (_general != null)
       Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Semantics(
-          liveRegion: true,
-          child: Text(
-            _general!,
-            key: const ValueKey('cp-error'),
-            style: text.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.error,
+        // Brought into view; the same words again said once more (U056).
+        child: InViewWhenShown(
+          message: _general!,
+          attempt: _answers,
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              _general!,
+              key: const ValueKey('cp-error'),
+              style: text.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
             ),
           ),
         ),

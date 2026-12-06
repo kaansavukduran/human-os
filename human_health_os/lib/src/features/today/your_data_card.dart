@@ -9,6 +9,7 @@ import '../../core/redact.dart' show errorCode;
 import '../../data/crypto/recovery_key.dart' show RecoveryKeyFormatError;
 import '../../data/local/vault_envelope.dart' show KeyKind;
 import '../../l10n/strings.dart';
+import '../../presentation/widgets/sheet_parts.dart' show InViewWhenShown;
 import '../../presentation/widgets/status_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
@@ -45,6 +46,19 @@ class _YourDataCardState extends State<YourDataCard> {
   bool _vaultEmpty = false;
   String? _message;
   bool _messageIsError = false;
+
+  /// Answers shown on the message line so far ([InViewWhenShown.attempt],
+  /// U056): an answer that comes before the next frame (a backup or an
+  /// import refused at once) leaves the line in place, so the same words
+  /// again were silent and the line was not brought back into view.
+  int _answers = 0;
+
+  /// Whether the last answer came right after one of this card's dialogs
+  /// closed ([InViewWhenShown.sayAgain]): the dialog hides the page from
+  /// screen readers until it is gone, so the line is a new node when the
+  /// page comes back and its live region reads it out; said again as well,
+  /// it was heard twice.
+  bool _afterDialog = false;
 
   /// The file just saved, when it can be copied out (phones, M002).
   Copyable? _copyable;
@@ -107,6 +121,7 @@ class _YourDataCardState extends State<YourDataCard> {
     String? busy,
     bool chosenFile = false,
     bool importing = false,
+    bool afterDialog = false,
   }) async {
     setState(() {
       _busy = true;
@@ -118,10 +133,14 @@ class _YourDataCardState extends State<YourDataCard> {
       final msg = await action(s);
       _message = msg;
       _messageIsError = false;
+      _answers++;
+      _afterDialog = afterDialog;
       await _reload();
     } catch (e) {
       _message = _describe(e, s, chosenFile: chosenFile, importing: importing);
       _messageIsError = true;
+      _answers++;
+      _afterDialog = afterDialog;
     } finally {
       if (mounted) {
         setState(() {
@@ -169,7 +188,8 @@ class _YourDataCardState extends State<YourDataCard> {
     };
   }
 
-  void _say(String? message, {bool error = false}) {
+  /// [afterDialog]: the answer comes as one of this card's dialogs closes.
+  void _say(String? message, {bool error = false, bool afterDialog = false}) {
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -177,6 +197,10 @@ class _YourDataCardState extends State<YourDataCard> {
       _message = message;
       _messageIsError = error;
       _copyable = null;
+      if (message != null) {
+        _answers++;
+        _afterDialog = afterDialog;
+      }
     });
   }
 
@@ -253,12 +277,20 @@ class _YourDataCardState extends State<YourDataCard> {
         mimeType: file.mime,
         title: s.saveCopy,
       );
-      if (ok && mounted) setState(() => _message = s.copySaved(file.name));
+      if (ok && mounted) {
+        setState(() {
+          _message = s.copySaved(file.name);
+          _answers++;
+          _afterDialog = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
           _message = s.dataFileFailed(errorCode(e) ?? e.runtimeType.toString());
           _messageIsError = true;
+          _answers++;
+          _afterDialog = false;
         });
       }
     }
@@ -361,7 +393,9 @@ class _YourDataCardState extends State<YourDataCard> {
     try {
       staged = stageRestore(await _files!.read(f));
     } catch (e, st) {
-      if (mounted) await _run((s) => Future.error(e, st), s);
+      if (mounted) {
+        await _run((s) => Future.error(e, st), s, afterDialog: true);
+      }
       return;
     }
     if (!mounted) return;
@@ -373,6 +407,7 @@ class _YourDataCardState extends State<YourDataCard> {
           'Not the same kind of vault',
         ),
         s,
+        afterDialog: true,
       );
       return;
     }
@@ -381,29 +416,33 @@ class _YourDataCardState extends State<YourDataCard> {
       key = await _askBackupKey(s);
       if (key == null || !mounted) return;
     }
-    await _run((s) async {
-      var st = staged;
-      if (key != null) {
-        st = await unlockStagedRestore(
+    await _run(
+      (s) async {
+        var st = staged;
+        if (key != null) {
+          st = await unlockStagedRestore(
+            st,
+            key.$1,
+            kind: key.$2,
+            derive: _s.deriveKey,
+          );
+        }
+        final out = await _files!.restore(
           st,
-          key.$1,
-          kind: key.$2,
-          derive: _s.deriveKey,
+          now: DateTime.now().toUtc(),
+          // From the moment the vault file starts to change, this session's
+          // memory no longer matches it: no more writes, even if the switch
+          // fails half-way (review finding).
+          beforeSwitch: _lockAfterRestore,
         );
-      }
-      final out = await _files!.restore(
-        st,
-        now: DateTime.now().toUtc(),
-        // From the moment the vault file starts to change, this session's
-        // memory no longer matches it: no more writes, even if the switch
-        // fails half-way (review finding).
-        beforeSwitch: _lockAfterRestore,
-      );
-      await _lockAfterRestore();
-      return st.encrypted
-          ? s.restoredEncrypted(out.records, out.keptPrevious)
-          : s.restored(out.records, out.keptPrevious);
-    }, s);
+        await _lockAfterRestore();
+        return st.encrypted
+            ? s.restoredEncrypted(out.records, out.keptPrevious)
+            : s.restored(out.records, out.keptPrevious);
+      },
+      s,
+      afterDialog: true,
+    );
   }
 
   /// Export from an encrypted vault (G-34, D-044): the plaintext file is
@@ -459,30 +498,34 @@ class _YourDataCardState extends State<YourDataCard> {
       },
     );
     if (ok != true) {
-      _say(s.exportCancelled);
+      _say(s.exportCancelled, afterDialog: true);
       return;
     }
     final copy = _s.saveCopy ?? const SystemSaveCopy();
-    await _run((s) async {
-      final now = DateTime.now().toUtc();
-      final records = await _s.heartbeat.repository.records(_s.self.id);
-      final json = exportRecordsJson(
-        profile: _s.self,
-        records: records,
-        exportedAt: now,
-        appVersion: _s.config.version,
-      );
-      final name = exportFileName(now);
-      final saved = await copy.save(
-        fileName: name,
-        text: json,
-        mimeType: 'application/json',
-        title: s.exportChooseWhere,
-      );
-      if (!saved) return s.exportCancelled;
-      final n = records.where((r) => r.profileId == _s.self.id).length;
-      return s.exportedUnencrypted(n, name);
-    }, s);
+    await _run(
+      (s) async {
+        final now = DateTime.now().toUtc();
+        final records = await _s.heartbeat.repository.records(_s.self.id);
+        final json = exportRecordsJson(
+          profile: _s.self,
+          records: records,
+          exportedAt: now,
+          appVersion: _s.config.version,
+        );
+        final name = exportFileName(now);
+        final saved = await copy.save(
+          fileName: name,
+          text: json,
+          mimeType: 'application/json',
+          title: s.exportChooseWhere,
+        );
+        if (!saved) return s.exportCancelled;
+        final n = records.where((r) => r.profileId == _s.self.id).length;
+        return s.exportedUnencrypted(n, name);
+      },
+      s,
+      afterDialog: true,
+    );
   }
 
   /// The browser (G-29): a backup file the person chooses goes through the
@@ -527,7 +570,7 @@ class _YourDataCardState extends State<YourDataCard> {
       final key = await _askBackupKey(s);
       if (!mounted) return;
       if (key == null) {
-        _say(s.restoreCancelled);
+        _say(s.restoreCancelled, afterDialog: true);
         return;
       }
       _working(s.busyChecking);
@@ -539,7 +582,7 @@ class _YourDataCardState extends State<YourDataCard> {
           derive: _s.deriveKey,
         );
       } catch (e) {
-        _say(_describe(e, s, chosenFile: true), error: true);
+        _say(_describe(e, s, chosenFile: true), error: true, afterDialog: true);
         return;
       }
     }
@@ -596,7 +639,7 @@ class _YourDataCardState extends State<YourDataCard> {
     );
     if (!mounted) return;
     if (ok != true) {
-      _say(s.restoreCancelled);
+      _say(s.restoreCancelled, afterDialog: true);
       return;
     }
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -631,6 +674,7 @@ class _YourDataCardState extends State<YourDataCard> {
       s,
       busy: s.busyRestoring,
       chosenFile: true,
+      afterDialog: true,
     );
   }
 
@@ -780,11 +824,11 @@ class _YourDataCardState extends State<YourDataCard> {
     );
     if (!mounted) return;
     if (stop != null) {
-      _say(stop, error: p.blocked);
+      _say(stop, error: p.blocked, afterDialog: true);
       return;
     }
     if (ok != true) {
-      _say(s.importCancelled);
+      _say(s.importCancelled, afterDialog: true);
       return;
     }
     await _run(
@@ -818,6 +862,7 @@ class _YourDataCardState extends State<YourDataCard> {
       busy: s.busyImporting,
       chosenFile: true,
       importing: true,
+      afterDialog: true,
     );
   }
 
@@ -858,8 +903,11 @@ class _YourDataCardState extends State<YourDataCard> {
     ],
     if (_message != null) ...[
       const SizedBox(height: 8),
-      _ScrollIntoView(
+      // Brought into view; the same words again said once more (U056).
+      InViewWhenShown(
         message: _message!,
+        attempt: _answers,
+        sayAgain: !_afterDialog,
         child: Semantics(
           liveRegion: true,
           child: Text(
@@ -1084,46 +1132,4 @@ class _YourDataCardState extends State<YourDataCard> {
       ),
     );
   }
-}
-
-/// Scrolls a new status message into view when it is not (Q002): the
-/// message sits above the backup buttons and the restore-from-file entry,
-/// so with large text on a small screen the answer to a tap on the entry
-/// ("No file chosen", a refusal) was out of sight. Nothing moves while the
-/// message is already visible.
-class _ScrollIntoView extends StatefulWidget {
-  const _ScrollIntoView({required this.message, required this.child});
-
-  final String message;
-  final Widget child;
-
-  @override
-  State<_ScrollIntoView> createState() => _ScrollIntoViewState();
-}
-
-class _ScrollIntoViewState extends State<_ScrollIntoView> {
-  @override
-  void initState() {
-    super.initState();
-    _reveal();
-  }
-
-  @override
-  void didUpdateWidget(_ScrollIntoView old) {
-    super.didUpdateWidget(old);
-    if (old.message != widget.message) _reveal();
-  }
-
-  void _reveal() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || Scrollable.maybeOf(context) == null) return;
-      Scrollable.ensureVisible(
-        context,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }

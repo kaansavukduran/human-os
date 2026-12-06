@@ -658,7 +658,9 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
             labelText: labelText,
             helperText: s.confirmGroupHint,
             errorText: error,
-            helperMaxLines: 2,
+            // Wrapped, never cut (U056): at 320 dp and 2x text the hint
+            // took 3 lines in the test font and was cut after 2.
+            helperMaxLines: 20,
             border: const OutlineInputBorder(),
           ),
         ),

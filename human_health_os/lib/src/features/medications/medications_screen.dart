@@ -37,6 +37,17 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
   String? _refusal;
   int _refusals = 0;
 
+  /// Whether the last refused change was a stop (U056). Its answer comes
+  /// while the "Stop this plan?" dialog still hides the page from screen
+  /// readers (it is closing), so the line is a new node when the page comes
+  /// back and its live region reads it out; said again as well, an
+  /// identical repeat was heard twice where the platform takes
+  /// announcements. A pause or resume has no dialog: an identical repeat
+  /// that comes before the next frame is said again once
+  /// ([InViewWhenShown.attempt]); one that takes frames is a new line (the
+  /// last answer goes when the change is pressed).
+  bool _refusedStop = false;
+
   /// One change at a time; a refused change (a double tap on an older view,
   /// an item gone) is said in words on a line under that item's plan
   /// actions (U055 review: a snack bar ran below the screen at 2x text and
@@ -95,6 +106,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
           _refusals++;
           _refusedItem = itemRootId;
           _refusal = s.saveError(e);
+          _refusedStop = state == PlanState.stopped;
         });
       }
     } finally {
@@ -120,6 +132,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
         view: m,
         refusal: _refusedItem == m.rootId ? _refusal : null,
         refusals: _refusals,
+        sayAgain: !_refusedStop,
         onPlan: () => area.openSheet(
           (_) => _PlanSheet(
             svc: _svc,
@@ -152,6 +165,7 @@ class _ItemCard extends StatelessWidget {
     required this.view,
     this.refusal,
     this.refusals = 0,
+    this.sayAgain = true,
     required this.onPlan,
     required this.onDose,
     required this.onState,
@@ -165,6 +179,10 @@ class _ItemCard extends StatelessWidget {
 
   /// Refused changes so far ([InViewWhenShown.attempt]).
   final int refusals;
+
+  /// False when the answer came behind the stop's dialog
+  /// ([InViewWhenShown.sayAgain]).
+  final bool sayAgain;
   final VoidCallback onPlan;
   final ValueChanged<IntakeStatus> onDose;
   final ValueChanged<PlanState> onState;
@@ -312,6 +330,7 @@ class _ItemCard extends StatelessWidget {
               InViewWhenShown(
                 message: refusal!,
                 attempt: refusals,
+                sayAgain: sayAgain,
                 child: Semantics(
                   key: const ValueKey('meds-state-error'),
                   liveRegion: true,

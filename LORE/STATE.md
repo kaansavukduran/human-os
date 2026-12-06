@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-06 · U053@v0.32 closed (a repeated save refusal is said again to screen readers once per press, EN and TR; real screen readers not run); 14 gates PASS (EV-*-F007-2028…2041).
+- CONFIRMED · 2026-12-06 · U054@v0.32 closed (nine more screens bring a refused Save into view and say a repeat once; correction double announcement fixed); 14 gates PASS (EV-*-F007-2042…2055).
 
 ## Next step
-- PLANNED · U054@v0.32: every remaining save-refusal line (Sleep, Preventive, Documents, measurement and weight cards) behaves like the five sheets.
+- PLANNED · U055@v0.32: no refusal or honest status line is cut off at 320 dp and 2x text.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

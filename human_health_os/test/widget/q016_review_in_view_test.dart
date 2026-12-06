@@ -53,6 +53,35 @@ void main() {
     });
   }
 
+  testWidgets('nutrition 1×: an error on a text field brings that field into '
+      'view, not the line repeating it (no scroll fight)', (tester) async {
+    await start(
+      tester,
+      HangingSink(),
+      language: LanguageChoice.en,
+      textScale: 1,
+    );
+    final nutrition = sheets.firstWhere((x) => x.name == 'nutrition');
+    await nutrition.open(tester);
+    await nutrition.fill(tester);
+    await type(tester, 'food-n-energyKcal', 'abc');
+    await scrollSheetToTop(tester, 'food-what');
+    await pressSave(tester, nutrition.save);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(byKey(nutrition.error)).data,
+      s.inputError('FOOD_NUTRIENT_NOT_A_NUMBER'),
+    );
+    final field = byKey('food-n-energyKcal');
+    expectInView(tester, field, 'nutrition: the field the error is about');
+    expect(
+      tester.widget<TextField>(field).focusNode!.hasFocus,
+      isTrue,
+      reason: 'the field takes focus (G-73)',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final sheet in sheets) {
     testWidgets('${sheet.name} 1×: the same refusal pressed again after '
         'scrolling up is brought into view again', (tester) async {

@@ -3,9 +3,47 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U055",
+    "contract": "v0.32",
+    "run_id": "U055@v0.32",
+    "slice": "No refusal or honest status line is cut off: at 320 dp and 2x text the weight card ends its refusal after three lines with an ellipsis, hiding Nothing was written; find every save-refusal, unknown-outcome and status line with maxLines plus ellipsis (or a clipped box) and let it wrap in full at 320 dp, 1x and 2x, EN and TR, without overflow or a layout jump elsewhere; layout tests per line",
+    "goal": "No refusal or honest status line is cut off: at 320 dp and 2x text the weight card ends its refusal after three lines with an ellipsis, hiding Nothing was written; find every save-refusal, unknown-outcome and status line with maxLines plus ellipsis (or a clipped box) and let it wrap in full at 320 dp, 1x and 2x, EN and TR, without overflow or a layout jump elsewhere; layout tests per line",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "bd34513",
+    "app_revision": null,
+    "started_at": "2026-12-06T13:37:43Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 217b203 151d226"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U054"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

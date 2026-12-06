@@ -127,7 +127,6 @@ class InViewWhenShown extends StatefulWidget {
     this.active = true,
     this.attempt = 0,
     this.sayAgain = true,
-    this.viewTarget,
   });
 
   /// The words shown; a change brings the line into view again.
@@ -148,11 +147,6 @@ class InViewWhenShown extends StatefulWidget {
   /// screen readers, so the line is a new node when the dialog closes):
   /// a new [attempt] then only brings it into view.
   final bool sayAgain;
-
-  /// What is brought into view, from the line's context; null: the line.
-  /// A line drawn inside something that moves it while it appears (a text
-  /// field's error slides in) names the box around it instead.
-  final BuildContext? Function(BuildContext line)? viewTarget;
 
   @override
   State<InViewWhenShown> createState() => _InViewWhenShownState();
@@ -207,14 +201,13 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     if (!widget.active) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final target = widget.viewTarget?.call(context) ?? context;
       // Its end into view (it appears under the last field, above Save),
       // then its start, which wins for a line taller than the view.
       for (final policy in const [
         ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       ]) {
-        Scrollable.ensureVisible(target, alignmentPolicy: policy);
+        Scrollable.ensureVisible(context, alignmentPolicy: policy);
       }
     });
   }
@@ -473,16 +466,25 @@ class _FieldDetailsState extends State<FieldDetails> {
   }
 }
 
-/// A save that did not land, said in a text field's error place (U054: the
-/// weight card, a Timeline correction), given as `InputDecoration.error`
-/// so it looks as `errorText` did: the decoration's error style, at most
-/// [maxLines] lines, then an ellipsis, sliding and fading in the same way.
-/// Unlike `errorText` it is a live region of its own on every platform
-/// (Flutter's own error line is one only where the platform takes no
-/// announcements) and an
-/// [InViewWhenShown]: brought into view, and said again once when a new
-/// [attempt] repeats its words. An error about what was typed stays the
-/// field's `errorText` (the field is where to fix it).
+/// A save that did not land, said under an outlined text field (U054: the
+/// weight card, a Timeline correction), as a line of its own placed right
+/// after the field, where and as the field's `errorText` was drawn: 16 dp
+/// in (the field's 12 dp content padding and Flutter's 4 dp gap), 4 dp
+/// under the field's box, in the field error style, at most [maxLines]
+/// lines, then an ellipsis. The field keeps its red outline with
+/// [outline] as its `InputDecoration.error`, and the refusal as its
+/// semantic hint (`Semantics(hint:)` around the field: not a live region,
+/// so it is read when the field takes focus, never as an announcement).
+///
+/// Not the decoration's own error (U054 review): Flutter draws a field's
+/// error over its fading helper text and then alone, and that change of
+/// parent builds the error anew, a new live region, so the refusal was
+/// heard once more as it faded in, and again when a later error on another
+/// field faded it out. Unlike `errorText` it is a live region on every
+/// platform (Flutter's own error line is one only where the platform takes
+/// no announcements) and an [InViewWhenShown]: brought into view, and said
+/// again once when a new [attempt] repeats its words. An error about what
+/// was typed stays the field's `errorText` (the field is where to fix it).
 class FieldRefusal extends StatelessWidget {
   const FieldRefusal(
     this.message, {
@@ -501,25 +503,44 @@ class FieldRefusal extends StatelessWidget {
   /// The key of the text itself (tests read it).
   final Key? textKey;
 
-  @override
-  Widget build(BuildContext context) => InViewWhenShown(
-    message: message,
-    attempt: attempt,
-    // The field with its error: Flutter slides the error in from a quarter
-    // of its height above, so the line's own place is not yet its last
-    // one in the frame it appears in; the field's box already holds it.
-    viewTarget: (line) =>
-        line.findAncestorStateOfType<State<InputDecorator>>()?.context,
-    child: Semantics(
-      liveRegion: true,
-      child: Text(
-        message,
-        key: textKey,
-        overflow: TextOverflow.ellipsis,
-        maxLines: maxLines,
-      ),
-    ),
+  /// The field's `InputDecoration.error` while a refusal is shown under it:
+  /// the red outline and label, nothing drawn in the error's place.
+  static const Widget outline = SizedBox.shrink();
+
+  /// Where Flutter draws an outlined field's error: its content padding
+  /// (12 dp) and the gap beside it (4 dp) in, the subtext gap (4 dp) down.
+  static const EdgeInsetsDirectional padding = EdgeInsetsDirectional.fromSTEB(
+    16,
+    4,
+    16,
+    0,
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // The field error style (Material 3's default, the theme's on top).
+    final style = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.error)
+        .merge(theme.inputDecorationTheme.errorStyle);
+    return InViewWhenShown(
+      message: message,
+      attempt: attempt,
+      child: Padding(
+        padding: padding,
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            key: textKey,
+            style: style,
+            overflow: TextOverflow.ellipsis,
+            maxLines: maxLines,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// An error in plain words right under the field it is about (U037), read

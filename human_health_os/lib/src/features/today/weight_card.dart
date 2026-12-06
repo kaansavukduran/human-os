@@ -259,34 +259,49 @@ class _WeightCardState extends State<WeightCard> {
             // never cut ("Ağırlı" at 320 dp, 2× text, Turkish: U035).
             LayoutBuilder(
               builder: (context, box) {
-                final field = WholeLabelField(
-                  label: s.weightField,
-                  field: (labelText) => TextField(
-                    key: const ValueKey('weight-input'),
-                    controller: _controller,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                final error = _errorCode == null
+                    ? null
+                    : s.inputError(_errorCode!);
+                // The store's answer: a line of its own right under the
+                // field, where and as its error was drawn (U054 review).
+                final refusal = _errorIsSave ? error : null;
+                final field = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    WholeLabelField(
+                      label: s.weightField,
+                      field: (labelText) => Semantics(
+                        // Said with the field when it takes focus; not a
+                        // live region.
+                        hint: refusal,
+                        child: TextField(
+                          key: const ValueKey('weight-input'),
+                          controller: _controller,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _busy ? null : _save(),
+                          decoration: InputDecoration(
+                            labelText: labelText,
+                            border: const OutlineInputBorder(),
+                            errorText: refusal == null ? error : null,
+                            errorMaxLines: 3,
+                            error: refusal == null
+                                ? null
+                                : FieldRefusal.outline,
+                          ),
+                        ),
+                      ),
                     ),
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _busy ? null : _save(),
-                    decoration: InputDecoration(
-                      labelText: labelText,
-                      border: const OutlineInputBorder(),
-                      errorText: _errorCode == null || _errorIsSave
-                          ? null
-                          : s.inputError(_errorCode!),
-                      errorMaxLines: 3,
-                      // The store's answer, in the same place and style.
-                      error: _errorCode != null && _errorIsSave
-                          ? FieldRefusal(
-                              s.inputError(_errorCode!),
-                              attempt: _refusals,
-                              maxLines: 3,
-                              textKey: const ValueKey('weight-error'),
-                            )
-                          : null,
-                    ),
-                  ),
+                    if (refusal != null)
+                      FieldRefusal(
+                        refusal,
+                        attempt: _refusals,
+                        maxLines: 3,
+                        textKey: const ValueKey('weight-error'),
+                      ),
+                  ],
                 );
                 final save = FilledButton(
                   key: const ValueKey('weight-save'),

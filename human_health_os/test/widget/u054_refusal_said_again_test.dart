@@ -14,14 +14,22 @@
 //
 // What a screen reader is handed is modelled by `Ear` (`said_again.dart`,
 // U053): live-region nodes that are new or whose label changed, after every
-// frame, and the announcements sent. Real screen readers were not run. EN
-// and TR at 320x640, 1× text; nine screens, both platform paths, plus a
-// save that takes frames on five of them (56 cases). Synthetic data only.
+// frame (16 ms frames, as a phone draws them), and the announcements sent.
+// Real screen readers were not run. EN and TR at 320x640, 1× text; nine
+// screens and the Timeline's "Delete", both platform paths, plus a save
+// that takes frames on six of them; on a correction, a store refusal
+// followed by an error about another field, and a disk that does not
+// answer (72 cases). The weight card and a correction also carry the
+// refusal as their field's semantic hint while it is shown (U054 review).
+// Synthetic data only.
+import 'dart:async' show Completer;
 import 'dart:io' show FileSystemException;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/app/app_services.dart';
+import 'package:human_health_os/src/application/heartbeat_service.dart'
+    show MeasurementInput;
 import 'package:human_health_os/src/app/appearance_scope.dart';
 import 'package:human_health_os/src/app/bootstrap.dart';
 import 'package:human_health_os/src/app/human_os_app.dart';
@@ -35,6 +43,7 @@ import 'package:human_health_os/src/domain/settings/appearance.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
 import 'package:human_health_os/src/navigation/destinations.dart';
 
+import '../data/s003_hanging_write_test.dart' show HangingSink;
 import 'f007_measurements_test.dart' show dev, settle;
 import 'i001_import_screen_test.dart' show small;
 import 'q016_full_store_test.dart'
@@ -56,15 +65,24 @@ class RefusingFiles extends MemoryDataFiles {
 }
 
 /// One test's app: the browser store with a quota, the summary's files,
-/// and the weight seeded before the screen opens (its id).
+/// and the weight (and, when asked, a blood pressure) seeded before the
+/// screen opens (their ids).
 class Rig {
-  Rig(this.slots, this.files, this.repo, this.services, this.weightId);
+  Rig(
+    this.slots,
+    this.files,
+    this.repo,
+    this.services,
+    this.weightId, {
+    this.pressureId,
+  });
 
   final QuotaSlots slots;
   final RefusingFiles files;
   final LogRepository repo;
   final AppServices services;
   final String weightId;
+  final String? pressureId;
 }
 
 /// One screen: how to reach it, fill it in and press Save, the key of the
@@ -81,10 +99,15 @@ class Screen {
     this.refuseByFiles = false,
     this.repeatIsNewLine = false,
     this.clears = false,
+    this.field,
     required this.landed,
   });
 
   final String name;
+
+  /// The text field the refusal is about (the weight card, a correction):
+  /// it carries the refusal as its semantic hint while it is shown.
+  final String? field;
   final Future<void> Function(WidgetTester tester, Rig rig) open;
   final Future<void> Function(WidgetTester tester)? fill;
   final Future<void> Function(WidgetTester tester, Rig rig) press;
@@ -113,27 +136,38 @@ class Screen {
       refuseByFiles ? rig.files.refuse = false : rig.slots.quota = null;
 }
 
-/// The app on the browser store at 320x640 1×, with one weight recorded;
+/// The app on the browser store at 320x640 at [textScale] (1× unless
+/// given), with one weight recorded (and a blood pressure, [pressure]);
 /// [slow]: each write answers [SlowSink.delay] later, so a save takes
-/// frames, as a vault's does.
+/// frames, as a vault's does; [sink]: this store instead (a disk that
+/// does not answer).
 Future<Rig> startRig(
   WidgetTester tester,
   LanguageChoice language, {
   bool slow = false,
+  double textScale = 1,
+  bool pressure = false,
+  LogSink? sink,
 }) async {
   small(tester);
-  tester.platformDispatcher.textScaleFactorTestValue = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final slots = QuotaSlots();
   final files = RefusingFiles();
-  final repo = slow
+  final repo = sink != null
+      ? LogRepository(
+          sink: sink,
+          durability: StorageDurability.localFile,
+          location: 'test',
+        )
+      : slow
       ? LogRepository(
           sink: SlowSink(slots),
           durability: StorageDurability.browserStorage,
           location: 'browser storage ($key)',
         )
       : browserRepo(slots);
-  final (services, weight) = (await tester.runAsync(() async {
+  final (services, weight, bp) = (await tester.runAsync(() async {
     final report = await repo.open();
     final services = await servicesFor(
       dev,
@@ -146,7 +180,14 @@ Future<Rig> startRig(
       profileId: services.self.id,
       input: '72.4',
     );
-    return (services, w);
+    final bp = pressure
+        ? await services.heartbeat.recordMeasurement(
+            profileId: services.self.id,
+            kind: RecordKind.bloodPressure,
+            input: const MeasurementInput(systolic: '121', diastolic: '79'),
+          )
+        : null;
+    return (services, w, bp);
   }))!;
   final c = AppearanceController(
     MemoryAppearanceStore(),
@@ -154,7 +195,7 @@ Future<Rig> startRig(
   );
   await tester.pumpWidget(HumanOsApp(services: services, appearance: c));
   await settle(tester);
-  return Rig(slots, files, repo, services, weight.id);
+  return Rig(slots, files, repo, services, weight.id, pressureId: bp?.id);
 }
 
 Future<void> pressKey(WidgetTester tester, Rig rig, String key) =>
@@ -171,6 +212,30 @@ Future<void> openTimelineEntry(WidgetTester tester, Rig rig) async {
   await openArea(tester, DestinationId.timeline);
   await tapOn(tester, 'screen-timeline', 'timeline-entry-${rig.weightId}');
 }
+
+/// "Entered in error" or "Delete" on the Timeline: confirmed in a dialog,
+/// answered on the line under the buttons; one that lands closes the entry
+/// with one more record (the marker).
+Screen timelineChange(String name, AmendReason reason) => Screen(
+  name,
+  open: openTimelineEntry,
+  press: (t, rig) async {
+    final action = reason == AmendReason.deleted ? 'delete' : 'error';
+    await tapKey(t, 'action-$action-${rig.weightId}');
+    await t.tap(byKey('confirm-${reason.code}'));
+    // The answer arrives a few microtasks later; then its frame.
+    await t.pump();
+    await t.pump();
+  },
+  error: 'timeline-error',
+  words: (s) => s.inputError('VAULT_WRITE_FAILED'),
+  clears: true,
+  repeatIsNewLine: true,
+  landed: (t, rig, before, s) async {
+    expect(byKey('timeline-detail'), findsNothing, reason: 'closed');
+    expect(await recordCount(rig.repo), before + 1);
+  },
+);
 
 final screens = [
   Screen(
@@ -245,6 +310,7 @@ final screens = [
     error: 'weight-error',
     words: (s) => s.inputError('VAULT_WRITE_FAILED'),
     clears: true,
+    field: 'weight-input',
     landed: (t, rig, before, s) async {
       expect(byKey('weight-saved'), findsOneWidget, reason: 'says "Saved"');
       expect(await recordCount(rig.repo), before + 1);
@@ -277,27 +343,11 @@ final screens = [
     press: (t, rig) => pressKey(t, rig, 'correct-save'),
     error: 'correct-error',
     words: (s) => s.inputError('VAULT_WRITE_FAILED'),
+    field: 'correct-input',
     landed: closes('correct-save'),
   ),
-  Screen(
-    'timeline entered in error',
-    open: openTimelineEntry,
-    press: (t, rig) async {
-      await tapKey(t, 'action-error-${rig.weightId}');
-      await t.tap(byKey('confirm-${AmendReason.enteredInError.code}'));
-      // The answer arrives a few microtasks later; then its frame.
-      await t.pump();
-      await t.pump();
-    },
-    error: 'timeline-error',
-    words: (s) => s.inputError('VAULT_WRITE_FAILED'),
-    clears: true,
-    repeatIsNewLine: true,
-    landed: (t, rig, before, s) async {
-      expect(byKey('timeline-detail'), findsNothing, reason: 'closed');
-      expect(await recordCount(rig.repo), before + 1);
-    },
-  ),
+  timelineChange('timeline entered in error', AmendReason.enteredInError),
+  timelineChange('timeline delete', AmendReason.deleted),
   Screen(
     'summary',
     open: (t, _) => tapOn(t, 'screen-today', 'tool-summary'),
@@ -316,17 +366,22 @@ final screens = [
   ),
 ];
 
+/// One frame at 60 Hz: the line is checked after each, as a screen reader
+/// is handed each frame's semantics (two long jumps would hide a line
+/// that is rebuilt as a new node half way through a fade).
+const frame = Duration(milliseconds: 16);
+
 /// Long enough for a field's error to fade in (Flutter's own error line
-/// has no semantics while it is fully transparent) and for a dialog to
-/// close.
-const fadeIn = Duration(milliseconds: 300);
+/// has no semantics while it is fully transparent), for a dialog to close
+/// and for the view to move to the line: about 600 ms.
+const answerFrames = 38;
 
 /// The answer and the frames after it (a save that takes frames answers
-/// within the first): the line faded in, the view moved to it and laid
-/// out.
+/// within the first ones), one 16 ms frame at a time.
 Future<void> answered(WidgetTester tester) async {
-  await tester.pump(fadeIn);
-  await tester.pump(fadeIn);
+  for (var i = 0; i < answerFrames; i++) {
+    await tester.pump(frame);
+  }
 }
 
 /// Scrolls the view around [line] back to its start, as a person who
@@ -368,6 +423,9 @@ Future<void> refusedTwiceThenSaved(
     viaAnnounce: false,
     why: '${screen.name}: first refusal, by its live region',
   );
+  if (screen.field case final field?) {
+    expectHint(tester, field, refusal, '${screen.name}: on the field');
+  }
 
   await scrollToStart(tester, line);
   expectNotSaid(ear.said(), refusal, '${screen.name}: scrolling says nothing');
@@ -394,8 +452,22 @@ Future<void> refusedTwiceThenSaved(
   expect(find.text(refusal), findsNothing, reason: '${screen.name}: saved');
   await screen.landed(tester, rig, before, s);
   expectNotSaid(ear.said(), refusal, '${screen.name}: after saving');
+  if (screen.field case final field? when byKey(field).evaluate().isNotEmpty) {
+    expectHint(tester, field, null, '${screen.name}: saved, no hint');
+  }
   await tester.pumpWidget(const SizedBox());
   semantics.dispose();
+}
+
+/// The text field [field]'s semantic hint (what a screen reader says with
+/// the field when it takes focus) holds [words]; null: it holds no hint.
+void expectHint(WidgetTester tester, String field, String? words, String why) {
+  final hint = tester.getSemantics(byKey(field)).getSemanticsData().hint;
+  if (words == null) {
+    expect(hint, isEmpty, reason: why);
+  } else {
+    expect(hint, contains(words), reason: why);
+  }
 }
 
 void main() {
@@ -436,6 +508,7 @@ void main() {
     'labs',
     'timeline correction',
     'timeline entered in error',
+    'timeline delete',
   ]) {
     final screen = screens.firstWhere((s) => s.name == name);
     for (final (choice, lang) in langs) {
@@ -455,4 +528,120 @@ void main() {
       }
     }
   }
+
+  for (final (choice, lang) in langs) {
+    for (final (viaAnnounce, how) in modes) {
+      testWidgets(
+        'timeline correction ${lang.name} ($how): a store refusal, then an '
+        'error about what was typed in another field: the refusal is not '
+        'said again',
+        (tester) =>
+            refusalThenTypingError(tester, choice, S(lang), viaAnnounce),
+      );
+      testWidgets(
+        'timeline correction ${lang.name} ($how): a disk that does not '
+        'answer: "may or may not be saved" in view and said once; the next '
+        'answer said once, the first not again',
+        (tester) =>
+            notRespondingThenStopped(tester, choice, S(lang), viaAnnounce),
+      );
+    }
+  }
+}
+
+/// A blood-pressure correction refused by the full store (said under
+/// "Systolic"), then a "When" that is not a time: the new error is about
+/// that field; the refusal goes without being heard again (Flutter's own
+/// error faded out over the helper text was a new live region with it).
+Future<void> refusalThenTypingError(
+  WidgetTester tester,
+  LanguageChoice choice,
+  S s,
+  bool viaAnnounce,
+) async {
+  final refusal = s.inputError('VAULT_WRITE_FAILED');
+  final semantics = tester.ensureSemantics();
+  announcing(tester, viaAnnounce);
+  final rig = await startRig(tester, choice, pressure: true);
+  await openArea(tester, DestinationId.timeline);
+  await tapOn(tester, 'screen-timeline', 'timeline-entry-${rig.pressureId}');
+  await tapKey(tester, 'action-correct-${rig.pressureId}');
+  await type(tester, 'correct-input-systolic', '118');
+  rig.slots.fill();
+  final ear = Ear(tester);
+
+  await pressSave(tester, 'correct-save');
+  await answered(tester);
+  expect(tester.widget<Text>(byKey('correct-error')).data, refusal);
+  expectSaidOnce(ear.said(), refusal, viaAnnounce: false, why: 'refused');
+  expectHint(tester, 'correct-input-systolic', refusal, 'on the field');
+
+  await type(tester, 'correct-input-when', 'not a time');
+  await pressSave(tester, 'correct-save');
+  await answered(tester);
+  final field = tester.widget<TextField>(byKey('correct-input-when'));
+  expect(field.decoration?.errorText, isNotNull, reason: 'about "When"');
+  expect(byKey('correct-error'), findsNothing, reason: 'the refusal went');
+  expectNotSaid(ear.said(), refusal, 'the refusal, as it went');
+  expectHint(tester, 'correct-input-systolic', null, 'no longer on it');
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), refusal, 'the refusal, later');
+  await tester.pumpWidget(const SizedBox());
+  semantics.dispose();
+}
+
+/// A correction whose disk write never returns: after
+/// [storageGiveUpAfter] the outcome is unknown ("may or may not be
+/// saved"), in view and said once; the next press is refused at once
+/// ("nothing was written"), said once, and the first is not said again.
+Future<void> notRespondingThenStopped(
+  WidgetTester tester,
+  LanguageChoice choice,
+  S s,
+  bool viaAnnounce,
+) async {
+  final unknown = s.inputError('STORAGE_NOT_RESPONDING');
+  final stopped = s.inputError('STORAGE_STOPPED');
+  final semantics = tester.ensureSemantics();
+  announcing(tester, viaAnnounce);
+  final sink = HangingSink();
+  final rig = await startRig(tester, choice, sink: sink);
+  await openTimelineEntry(tester, rig);
+  await tapKey(tester, 'action-correct-${rig.weightId}');
+  await type(tester, 'correct-input', '71.9');
+  final before = await recordCount(rig.repo);
+  final hang = sink.gate = Completer<void>();
+  final ear = Ear(tester);
+  final line = byKey('correct-error');
+
+  await pressSave(tester, 'correct-save');
+  await tester.pump(const Duration(milliseconds: 2100));
+  expect(line, findsNothing, reason: 'still waiting');
+  await tester.pump(storageGiveUpAfter);
+  await answered(tester);
+  expect(tester.widget<Text>(line).data, unknown);
+  expectInView(tester, line, 'the unknown outcome');
+  expectSaidOnce(ear.said(), unknown, viaAnnounce: false, why: 'unknown');
+  expectHint(tester, 'correct-input', unknown, 'on the field');
+
+  await scrollToStart(tester, line);
+  await pressSave(tester, 'correct-save');
+  await answered(tester);
+  expect(tester.widget<Text>(line).data, stopped);
+  expectInView(tester, line, 'refused at once');
+  final heard = ear.said();
+  expectSaidOnce(heard, stopped, viaAnnounce: false, why: 'new words');
+  expectNotSaid(heard, unknown, 'the unknown outcome, again');
+  await tester.pump(const Duration(seconds: 2));
+  expectNotSaid(ear.said(), unknown, 'the unknown outcome, later');
+  expect(await recordCount(rig.repo), before, reason: 'never shown saved');
+
+  sink.gate = null;
+  hang.complete();
+  await tester.pump();
+  await tester.pumpWidget(const SizedBox());
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  semantics.dispose();
 }

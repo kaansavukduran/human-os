@@ -450,38 +450,52 @@ class _EntryDetailState extends State<_EntryDetail> {
     String? helper,
   }) {
     final error = _errorFor(s, field);
-    // The store's answer is said in the same place and style (U054).
-    final refusal = error != null && _errorIsSave;
+    // The store's answer (U054): a line of its own right under the field,
+    // where and as its error was drawn (FieldRefusal); not the field's own
+    // error, which Flutter builds anew as it fades in over the helper text
+    // and out again, so a screen reader heard the refusal once more.
+    final refusal = _errorIsSave ? error : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: WholeLabelField(
-        label: label,
-        field: (labelText) => TextField(
-          key: ValueKey(key),
-          controller: c,
-          autofocus: autofocus,
-          keyboardType: number
-              ? const TextInputType.numberWithOptions(decimal: true)
-              : TextInputType.text,
-          inputFormatters: number ? null : const [ContextLengthFormatter()],
-          decoration: InputDecoration(
-            labelText: labelText,
-            helperText: helper,
-            helperMaxLines: 20,
-            border: const OutlineInputBorder(),
-            errorText: refusal ? null : error,
-            errorMaxLines: 20,
-            error: refusal
-                ? FieldRefusal(
-                    error,
-                    attempt: _refusals,
-                    maxLines: 20,
-                    textKey: const ValueKey('correct-error'),
-                  )
-                : null,
-            counterText: '',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WholeLabelField(
+            label: label,
+            field: (labelText) => Semantics(
+              // Said with the field when it takes focus; not a live region.
+              hint: refusal,
+              child: TextField(
+                key: ValueKey(key),
+                controller: c,
+                autofocus: autofocus,
+                keyboardType: number
+                    ? const TextInputType.numberWithOptions(decimal: true)
+                    : TextInputType.text,
+                inputFormatters: number
+                    ? null
+                    : const [ContextLengthFormatter()],
+                decoration: InputDecoration(
+                  labelText: labelText,
+                  helperText: helper,
+                  helperMaxLines: 20,
+                  border: const OutlineInputBorder(),
+                  errorText: refusal == null ? error : null,
+                  errorMaxLines: 20,
+                  error: refusal == null ? null : FieldRefusal.outline,
+                  counterText: '',
+                ),
+              ),
+            ),
           ),
-        ),
+          if (refusal != null)
+            FieldRefusal(
+              refusal,
+              attempt: _refusals,
+              maxLines: 20,
+              textKey: const ValueKey('correct-error'),
+            ),
+        ],
       ),
     );
   }
@@ -697,12 +711,20 @@ class _EntryDetailState extends State<_EntryDetail> {
   }) async {
     // A correction's last answer stays shown until the next one replaces
     // it, as on the entry sheets (U054): one that lands closes the sheet
-    // with its line unchanged. Cleared, the field's error faded out while
-    // the sheet closed, and Flutter builds a fading error anew, which a
-    // screen reader would hear as the refusal once more. The line under
-    // "Entered in error" and "Delete" is cleared, so each answer is a new
-    // line ([InViewWhenShown.sayAgain]), also one that comes after the
+    // with its line unchanged, and an identical repeat is said again by
+    // its line ([FieldRefusal]) rather than heard as a new one. The line
+    // under "Entered in error" and "Delete" is cleared, so each answer is a
+    // new line ([InViewWhenShown.sayAgain]), also one that comes after the
     // dialog has closed.
+    //
+    // Only a correction keeps its last answer: a change ("Entered in error",
+    // "Delete", no correction open) must clear it, or a repeated answer to
+    // it would not reach a screen reader at all (that line is
+    // `sayAgain: false`).
+    assert(
+      clear || _correcting != null,
+      'a change without a correction open must clear its last answer',
+    );
     setState(() {
       _busy = true;
       if (clear) _errorCode = null;

@@ -3,9 +3,49 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q016",
+    "contract": "v0.32",
+    "run_id": "Q016@v0.32",
+    "slice": "Full Chromium screen matrix after I003, S003 and U052 (the Nothing was saved import state, the still-saving banner and saving-stopped state, the five screens and Medications sheets with honest save messages, Preparing the new passphrase line, the Waiting for the disk gate): every group in release and debug at 320 1x/2x, desktop and the palettes, new cells for the save states where the web build can reach them; by-eye sample; fix what it finds with EN/TR tests",
+    "goal": "Full Chromium screen matrix after I003, S003 and U052 (the Nothing was saved import state, the still-saving banner and saving-stopped state, the five screens and Medications sheets with honest save messages, Preparing the new passphrase line, the Waiting for the disk gate): every group in release and debug at 320 1x/2x, desktop and the palettes, new cells for the save states where the web build can reach them; by-eye sample; fix what it finds with EN/TR tests",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "922dd3c",
+    "app_revision": null,
+    "started_at": "2026-12-06T02:43:55Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "tools",
+      "reports",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 22c4871 a976782 d87caea 6e957a6 9ab6dcd"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U052"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

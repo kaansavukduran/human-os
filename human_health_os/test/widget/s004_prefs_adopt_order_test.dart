@@ -109,7 +109,7 @@ void main() {
     expect(kept, contains('"system"'));
   });
 
-  test('a read waits for a save still being written to the same file '
+  test('a read waits for a save still going to the same file '
       '(a store adopted again after the app lock)', () async {
     final sink = await newSink();
     final file = HeldFile()..stored = sink.sealPreferences('{"language":"en"}');
@@ -123,7 +123,7 @@ void main() {
 
     final adopting = c.adopt(file.storeFor(sink));
     await settle();
-    // The read does not open the file while the write is renaming it.
+    // The read does not open the file while the save may still rename it.
     expect(file.events, ['write start']);
 
     file.holdWrite!.complete();
@@ -131,7 +131,7 @@ void main() {
     await c.pendingSaves;
     expect(file.overlapped, isFalse);
     expect(file.events.take(3), ['write start', 'write end', 'read start']);
-    // The read saw the whole new file, never a half-written one.
+    // The read saw the new file, not the one from before the save.
     expect(c.value.language, LanguageChoice.tr);
     expect(c.saveFailed, isFalse);
   });
@@ -169,5 +169,46 @@ void main() {
     expect(c.saveFailed, isFalse);
     expect(newSinkOpen.openPreferences(newFile.stored!), contains('"light"'));
     expect(newFile.overlapped, isFalse);
+  });
+
+  test('a stale adopt whose read waited behind a hung save writes nothing '
+      'into the next vault', () async {
+    // A save to an earlier vault hangs past the app lock's wait.
+    final oldSink = await newSink();
+    final oldFile = HeldFile()..holdWrite = Completer<void>();
+    final c = AppearanceController(oldFile.storeFor(oldSink));
+    final hung = c.update(const AppearanceSettings(theme: ThemeChoice.light));
+    await settle();
+    expect(oldFile.writesOpen, 1);
+
+    // Adopt #1: vault 1 has no preferences yet; its read waits behind the
+    // hung save.
+    final sink1 = await newSink();
+    final file1 = HeldFile();
+    final adopting1 = c.adopt(file1.storeFor(sink1));
+    await settle();
+    expect(file1.events, isEmpty);
+
+    // The app lock: detach, the wait times out, vault 1 closes.
+    c.detachStore();
+    sink1.close();
+
+    // Adopt #2: vault 2 holds "tr".
+    final sink2 = await newSink();
+    final file2 = HeldFile()
+      ..stored = sink2.sealPreferences('{"language":"tr"}');
+    final adopting2 = c.adopt(file2.storeFor(sink2));
+    await settle();
+
+    oldFile.holdWrite!.complete();
+    await Future.wait([hung, adopting1, adopting2]);
+    await c.pendingSaves;
+
+    // Read #1 was stale: it saved nothing into vault 2's file.
+    expect(sink2.openPreferences(file2.stored!), contains('"tr"'));
+    expect(file2.events.where((e) => e == 'write start'), isEmpty);
+    expect(file1.events.where((e) => e == 'write start'), isEmpty);
+    expect(c.value.language, LanguageChoice.tr);
+    expect(file2.overlapped, isFalse);
   });
 }

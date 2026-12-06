@@ -32,14 +32,23 @@ class AppearanceController extends ValueNotifier<AppearanceSettings> {
   /// F-6): it starts only after every save started before it has ended,
   /// and a save started during it waits until it has ended. So no save
   /// renames over the file while the read holds it open (Windows refuses
-  /// that, which showed "may not be saved" right after unlock), and the
-  /// read never sees a file still being written.
+  /// that, which showed "may not be saved" right after unlock), and a
+  /// read never blocks a save's rename into place or sees the file from
+  /// before a save started earlier.
+  ///
+  /// A save that hangs delays the read too: the adopted vault's choices
+  /// apply only once it ends. If the app lock detaches the store, or
+  /// another vault is adopted, before the read ends, the read is stale and
+  /// neither applies nor saves anything.
   Future<void> adopt(SealedAppearanceStore next) async {
     store = next;
     final before = value;
     final loading = _saving.then((_) => next.load());
     _saving = loading.then<void>((_) {}, onError: (Object _) {});
     final saved = await loading;
+    // Detached by the app lock, or another vault adopted meanwhile: this
+    // read is stale and must neither apply nor save anything.
+    if (!identical(store, next)) return;
     final changedMeanwhile = value != before;
     switch (next.state) {
       case SealedPreferencesState.readable when !changedMeanwhile:

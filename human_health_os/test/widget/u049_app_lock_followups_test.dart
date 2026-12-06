@@ -122,6 +122,11 @@ void main() {
             identical(c.store, second) &&
             second.state != SealedPreferencesState.unknown,
       );
+      expect(
+        identical(c.store, second),
+        isTrue,
+        reason: "the second vault's store was adopted",
+      );
       expect(second.state, SealedPreferencesState.readable);
       await drive(tester, c.pendingSaves);
       expect(find.byType(SnackBar, skipOffstage: false), findsNothing);

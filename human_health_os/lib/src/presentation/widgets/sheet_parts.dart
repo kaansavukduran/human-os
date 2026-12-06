@@ -466,13 +466,23 @@ class _FieldDetailsState extends State<FieldDetails> {
   }
 }
 
+/// `InputDecoration.errorMaxLines` for a field whose own error line can say
+/// that nothing was saved (a record rule's or a typed value's refusal,
+/// "Nothing was saved" / "Nothing was written"): more lines than any such
+/// message takes, so it wraps in full (U055). Flutter cuts a field's error
+/// with an ellipsis after `errorMaxLines` lines, and after one when it is
+/// null.
+const int wholeErrorLines = 1000;
+
 /// A save that did not land, said under an outlined text field (U054: the
 /// weight card, a Timeline correction), as a line of its own placed right
 /// after the field, where and as the field's `errorText` was drawn: 16 dp
 /// in (the field's 12 dp content padding and Flutter's 4 dp gap), 4 dp
-/// under the field's box, in the field error style, at most [maxLines]
-/// lines, then an ellipsis. The field keeps its red outline with
-/// [outline] as its `InputDecoration.error`, and the refusal as its
+/// under the field's box, in the field error style, wrapped in full
+/// (U055: never cut, so "Nothing was written" is always seen; it was cut
+/// after 3 lines on the weight card at 320 dp and 2x text). The field
+/// keeps its red outline with [outline] as its `InputDecoration.error`,
+/// and the refusal as its
 /// semantic hint (`Semantics(hint:)` around the field: not a live region,
 /// so it is read when the field takes focus, never as an announcement).
 ///
@@ -490,7 +500,6 @@ class FieldRefusal extends StatelessWidget {
     this.message, {
     super.key,
     required this.attempt,
-    required this.maxLines,
     this.textKey,
   });
 
@@ -498,7 +507,6 @@ class FieldRefusal extends StatelessWidget {
 
   /// Answers to the save so far ([InViewWhenShown.attempt]).
   final int attempt;
-  final int maxLines;
 
   /// The key of the text itself (tests read it).
   final Key? textKey;
@@ -530,13 +538,7 @@ class FieldRefusal extends StatelessWidget {
         padding: padding,
         child: Semantics(
           liveRegion: true,
-          child: Text(
-            message,
-            key: textKey,
-            style: style,
-            overflow: TextOverflow.ellipsis,
-            maxLines: maxLines,
-          ),
+          child: Text(message, key: textKey, style: style),
         ),
       ),
     );

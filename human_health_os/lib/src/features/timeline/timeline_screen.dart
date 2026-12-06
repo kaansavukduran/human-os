@@ -481,7 +481,7 @@ class _EntryDetailState extends State<_EntryDetail> {
                   helperMaxLines: 20,
                   border: const OutlineInputBorder(),
                   errorText: refusal == null ? error : null,
-                  errorMaxLines: 20,
+                  errorMaxLines: wholeErrorLines,
                   error: refusal == null ? null : FieldRefusal.outline,
                   counterText: '',
                 ),
@@ -492,7 +492,6 @@ class _EntryDetailState extends State<_EntryDetail> {
             FieldRefusal(
               refusal,
               attempt: _refusals,
-              maxLines: 20,
               textKey: const ValueKey('correct-error'),
             ),
         ],
@@ -762,6 +761,9 @@ class _EntryDetailState extends State<_EntryDetail> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        // At 320 dp and 2x text the title, explanation and buttons are
+        // taller than the screen: scrolled, never overflowing (U055).
+        scrollable: true,
         title: Text(s.amendTitle(reason)),
         content: Text(s.amendExplain(reason)),
         actions: [

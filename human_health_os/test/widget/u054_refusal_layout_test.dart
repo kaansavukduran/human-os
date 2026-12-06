@@ -5,9 +5,13 @@
 // it was. Expected: the line's place relative to its field's top left
 // corner and its size, measured on e1b1f5e (the refusal as the field's
 // error, itself measured identical to the older `errorText`), EN and TR at
-// 1× and 2× text on 320x640; at most 3 lines (weight) or 20 (correction)
-// with an ellipsis; the field error style of the theme (`bodySmall` in
-// the scheme's error colour) at the screen's text size. Synthetic data.
+// 1× and 2× text on 320x640; the field error style of the theme
+// (`bodySmall` in the scheme's error colour) at the screen's text size.
+// Since U055 the line wraps in full, with no line limit and no ellipsis:
+// the weight card's heights below were measured at U055 (on e1b1f5e it was
+// cut after 3 lines, 48 dp at 1× and 96 dp at 2×, hiding "Nothing was
+// written"); a correction's were never cut (at most 15 of its then 20
+// lines) and are unchanged. Synthetic data.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,16 +24,19 @@ import 'u054_refusal_said_again_test.dart';
 
 typedef Box = ({double dx, double dy, double w, double h});
 
-/// Measured on e1b1f5e: (screen, language, text scale) → the refusal's
-/// offset from its field's top left corner and its size.
+/// Measured on e1b1f5e, the weight card's heights at U055: (screen,
+/// language, text scale) → the refusal's offset from its field's top left
+/// corner and its size.
 /// The field is 248 dp wide on the weight card and 288 dp in a correction;
 /// the line starts 16 dp in (the field's 12 dp padding and 4 dp gap) and
 /// 4 dp under the field's box, which is 56 dp high at 1× and 80 dp at 2×.
+/// The test font draws every letter one em wide, so the weight card's
+/// refusal takes 8 lines at 1× and 19 (EN) or 15 (TR) at 2×.
 final expected = <(String, AppLang, double), Box>{
-  ('weight', AppLang.en, 1.0): (dx: 16, dy: 60, w: 216, h: 48),
-  ('weight', AppLang.en, 2.0): (dx: 16, dy: 84, w: 216, h: 96),
-  ('weight', AppLang.tr, 1.0): (dx: 16, dy: 60, w: 216, h: 48),
-  ('weight', AppLang.tr, 2.0): (dx: 16, dy: 84, w: 216, h: 96),
+  ('weight', AppLang.en, 1.0): (dx: 16, dy: 60, w: 216, h: 128),
+  ('weight', AppLang.en, 2.0): (dx: 16, dy: 84, w: 216, h: 608),
+  ('weight', AppLang.tr, 1.0): (dx: 16, dy: 60, w: 216, h: 128),
+  ('weight', AppLang.tr, 2.0): (dx: 16, dy: 84, w: 216, h: 480),
   ('timeline correction', AppLang.en, 1.0): (dx: 16, dy: 60, w: 256, h: 112),
   ('timeline correction', AppLang.en, 2.0): (dx: 16, dy: 84, w: 256, h: 480),
   ('timeline correction', AppLang.tr, 1.0): (dx: 16, dy: 60, w: 256, h: 112),
@@ -42,10 +49,10 @@ void main() {
     (LanguageChoice.tr, AppLang.tr),
   ];
   final cases = [
-    ('weight', 'weight-input', 3),
-    ('timeline correction', 'correct-input', 20),
+    ('weight', 'weight-input'),
+    ('timeline correction', 'correct-input'),
   ];
-  for (final (name, field, maxLines) in cases) {
+  for (final (name, field) in cases) {
     final screen = screens.firstWhere((s) => s.name == name);
     for (final (choice, lang) in langs) {
       for (final scale in const [1.0, 2.0]) {
@@ -80,8 +87,9 @@ void main() {
             final p = tester.renderObject<RenderParagraph>(
               find.descendant(of: line, matching: find.byType(RichText)),
             );
-            expect(p.maxLines, maxLines, reason: 'line limit');
-            expect(p.overflow, TextOverflow.ellipsis, reason: 'then cut');
+            expect(p.maxLines, isNull, reason: 'no line limit (U055)');
+            expect(p.overflow, TextOverflow.clip, reason: 'no ellipsis');
+            expect(p.didExceedMaxLines, isFalse, reason: 'laid out whole');
             expect(p.textAlign, TextAlign.start, reason: 'alignment');
             final context = tester.element(line);
             final theme = Theme.of(context);

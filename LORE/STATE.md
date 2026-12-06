@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-06 · W001@v0.32 closed (Windows CI green again: 3 Windows-only test defects fixed, no app handle leak; flutter-windows success on 8d2f3b8); 14 gates PASS (EV-*-F007-2000…2013).
+- CONFIRMED · 2026-12-06 · S004@v0.32 closed (preferences adopt and save never overlap: no false Windows save failure after unlock, no stale adopt into the next vault); 14 gates PASS (EV-*-F007-2014…2027).
 
 ## Next step
-- PLANNED · S004@v0.32: preferences adopt and save never overlap (Windows false save failure right after unlock).
+- PLANNED · U053@v0.32: a repeated save refusal is announced again to screen readers (EN and TR).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

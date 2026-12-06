@@ -3,9 +3,47 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U056",
+    "contract": "v0.32",
+    "run_id": "U056@v0.32",
+    "slice": "Last loose ends of the refusal and wrap work: the new Medications plan pause/stop/resume refusal line behaves like the other refusal lines (brought into view, said again once per press, no refusal said after success, EN and TR, per-frame Ear tests); the vault gate 2-line and measurement sheet 6-line helpers measured at 2x and 320 dp and lifted where they cut; Your data card answers that arrive before the next frame checked",
+    "goal": "Last loose ends of the refusal and wrap work: the new Medications plan pause/stop/resume refusal line behaves like the other refusal lines (brought into view, said again once per press, no refusal said after success, EN and TR, per-frame Ear tests); the vault gate 2-line and measurement sheet 6-line helpers measured at 2x and 320 dp and lifted where they cut; Your data card answers that arrive before the next frame checked",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "dde0627",
+    "app_revision": null,
+    "started_at": "2026-12-06T16:05:44Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation e7cc85f 227b6b4"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U055"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

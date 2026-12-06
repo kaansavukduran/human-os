@@ -27,10 +27,19 @@ class AppearanceController extends ValueNotifier<AppearanceSettings> {
   ///
   /// A choice changed while the file was being read wins over the file
   /// (R005).
+  ///
+  /// The read waits in the same queue as the saves (S004, W001 review
+  /// F-6): it starts only after every save started before it has ended,
+  /// and a save started during it waits until it has ended. So no save
+  /// renames over the file while the read holds it open (Windows refuses
+  /// that, which showed "may not be saved" right after unlock), and the
+  /// read never sees a file still being written.
   Future<void> adopt(SealedAppearanceStore next) async {
     store = next;
     final before = value;
-    final saved = await next.load();
+    final loading = _saving.then((_) => next.load());
+    _saving = loading.then<void>((_) {}, onError: (Object _) {});
+    final saved = await loading;
     final changedMeanwhile = value != before;
     switch (next.state) {
       case SealedPreferencesState.readable when !changedMeanwhile:
@@ -54,7 +63,8 @@ class AppearanceController extends ValueNotifier<AppearanceSettings> {
     if (saveFailed != failedBefore) notifyListeners();
   }
 
-  /// Every save started so far has finished (or failed).
+  /// Every save started so far, and the read of an adopted vault's
+  /// preferences, has finished (or failed).
   Future<void> get pendingSaves => _saving;
 
   /// Stops saving to [store] (the app lock closed the vault whose key
@@ -63,7 +73,8 @@ class AppearanceController extends ValueNotifier<AppearanceSettings> {
   void detachStore() => store = MemoryAppearanceStore(value);
 
   /// Saves run one after another, so two quick changes never write the same
-  /// file at once; the last change is the one kept (R005).
+  /// file at once; the last change is the one kept (R005). An adopted
+  /// store's read runs in the same queue (S004).
   Future<void> _saving = Future<void>.value();
 
   Future<void> _save(AppearanceSettings settings) {

@@ -455,3 +455,15 @@ Windows CI green again: three tests failed only on the Windows runner (2220 pass
 | 3 | Leaks caught on Linux | `test/data/open_handles.dart` lists the files under a folder that this process holds open (`/proc/self/fd`; null where there is none). Both u049 tests assert it is empty before the delete, so the same leak fails on Linux too. A one-off audit run of the whole suite with that check in front of every temporary-folder delete found no other open handle (no saved receipt: NOT VERIFIED) |
 
 Not verified: a real Windows run (CI only), macOS (no `/proc`; the delete there would not catch it either).
+
+## S004
+
+Adopting a vault's preferences and saving them never overlap (W001 review F-6). Before, `AppearanceController.adopt` read `<vault>.prefs` without waiting: a change made during the read renamed its temporary file over the open file, which Windows refuses (no delete sharing), so the Settings page said "may not be saved" right after unlock; a read that started while a save was still writing could meet the file mid-write. Unit test: `test/widget/s004_prefs_adopt_order_test.dart` (a fake file that refuses a write while a read holds it; fails on the old code). Data is SYNTHETIC. Linux test host only.
+
+| # | Point | Choice |
+|---|---|---|
+| 1 | One queue | The read of the adopted store runs in the same queue as the saves (`_saving`): it starts after every save started before it has ended (also one still going to the closed vault's store), and a save started during it waits until it ends. The last change is still the one kept, and a change made during the read still wins over the file (R005) |
+| 2 | Honest outcomes | Nothing is swallowed: a save that meets the closed vault still fails with `VAULT_LOCKED` and shows "may not be saved"; the next change saved to the adopted vault clears it. `pendingSaves` now also covers the read, so the app lock (bounded, S003) waits for it before closing the vault |
+| 3 | Storage rules | Unchanged: only the sealed store is adopted, after unlock; development builds load their plaintext `appearance.json` once before the app starts, so no read overlaps a save there. A save that hangs holds the read behind it, as it already held every later save |
+
+Not verified: a real Windows run (CI only). `test/widget/r005_fixes_test.dart` no longer awaits a change's save inside a held read (that save now waits for the read).

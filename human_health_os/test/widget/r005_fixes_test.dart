@@ -86,9 +86,12 @@ void main() {
     );
     final c = AppearanceController(MemoryAppearanceStore());
     final adopting = c.adopt(prefs);
-    await c.update(const AppearanceSettings(language: LanguageChoice.tr));
+    // The change's save waits for the read to end (S004).
+    final changing = c.update(
+      const AppearanceSettings(language: LanguageChoice.tr),
+    );
     reading.complete();
-    await adopting;
+    await Future.wait([adopting, changing]);
     expect(c.value.language, LanguageChoice.tr);
     expect(opened.sink.openPreferences(stored!), contains('"tr"'));
   });

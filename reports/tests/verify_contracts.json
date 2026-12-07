@@ -31,8 +31,8 @@
   },
   {
     "check": "three_language_parity",
-    "status": "NOT_RUN",
-    "detail": "TS NOT_RUN, Python 73/73, Dart receipt EV-TEST-F007-2094"
+    "status": "PASS",
+    "detail": "TS 73/73, Python 73/73, Dart receipt EV-TEST-F007-2112"
   },
   {
     "check": "sqlite_kernel_migrations",

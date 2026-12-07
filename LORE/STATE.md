@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-07 · Q017@v0.32 closed (screen matrix 692 cells; refusal lines kept in view, Medications jump fixed, dialogs whole at 2x, discovery rows back in the semantics tree); 14 gates PASS (EV-*-F007-2084…2101).
+- CONFIRMED · 2026-12-07 · Q018@v0.32 closed (matrix 692/692; Sleep, Medications, record area and Feeling cards keep their rows in the semantics tree at 2x); 14 gates PASS (EV-*-F007-2102…2115).
 
 ## Next step
-- PLANNED · Q018@v0.32: re-run the screen matrix after the Q017 review fix; other tall Cards at 2x.
+- PLANNED · Q019@v0.32: semantics walk coverage (per-page minimum, genetics, import, vault gate, passphrase).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

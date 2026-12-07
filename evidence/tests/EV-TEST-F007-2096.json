@@ -1,0 +1,56 @@
+{
+  "receipt_schema": 2,
+  "evidence_id": "EV-TEST-F007-2096",
+  "kind": "TEST",
+  "forge_id": "Q017@v0.32",
+  "source_revision": "8a59e1ef314c810a38d3717324f1094d46fd6239",
+  "working_tree_dirty": false,
+  "dirty_source_paths": [],
+  "command": "pnpm test",
+  "argv": [
+    "pnpm",
+    "test"
+  ],
+  "cwd": ".",
+  "started_at": "2026-12-07T13:06:55.661Z",
+  "finished_at": "2026-12-07T13:06:56.157Z",
+  "exit_code": 1,
+  "expected_exit_code": 0,
+  "result": "FAIL",
+  "tool_versions": {
+    "flutter": "3.47.6",
+    "dart": "3.13.5",
+    "flutter_engine": "692136cb6582dbfc5af3fb33c2515a069f2f66d0",
+    "node": "v22.23.5",
+    "python": "Python 3.13.18"
+  },
+  "host": "Linux 6.18.44-fc-v1300 x86_64",
+  "summary": null,
+  "log_sha256": "35e7565d7132cd1a5f67e41d098fe3eb776efb65a8e53a3bb414681b9ccf4914",
+  "log_lines": 13,
+  "log_tail": [
+    "> human-health-os@0.25.0 test /home/user/human-os",
+    "> pnpm -r --if-present test",
+    "",
+    "Scope: 6 of 7 workspace projects",
+    "packages/domain test$ vitest run",
+    "packages/domain test: sh: 1: vitest: not found",
+    "/home/user/human-os/packages/domain:",
+    "\u2009ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL\u2009 @hhos/domain@0.25.0 test: `vitest run`",
+    "spawn ENOENT",
+    "\u2009WARN\u2009  Local package.json exists, but node_modules missing, did you mean to install?",
+    "\u2009ELIFECYCLE\u2009 Test failed. See above for more details.",
+    "\u2009WARN\u2009  Local package.json exists, but node_modules missing, did you mean to install?"
+  ],
+  "lockfile_sha256": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+  "lockfiles": {
+    "human_health_os/pubspec.lock": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+    "pnpm-lock.yaml": "ba397984506f24683f99799a41b2bb013e79b93647676ca0e82de32318734454"
+  },
+  "covers": [
+    "packages",
+    "apps",
+    "services",
+    "pnpm-lock.yaml"
+  ]
+}

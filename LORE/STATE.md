@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-06 · U056@v0.32 closed (Medications refusal line said again, stale dialog re-reads removed, helpers whole at 2x, Your data answers in view); 14 gates PASS (EV-*-F007-2070…2083).
+- CONFIRMED · 2026-12-07 · Q017@v0.32 closed (screen matrix 692 cells; refusal lines kept in view, Medications jump fixed, dialogs whole at 2x, discovery rows back in the semantics tree); 14 gates PASS (EV-*-F007-2084…2101).
 
 ## Next step
-- PLANNED · Q017@v0.32: full screen matrix after S004, U053, U054, U055 and U056.
+- PLANNED · Q018@v0.32: re-run the screen matrix after the Q017 review fix; other tall Cards at 2x.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

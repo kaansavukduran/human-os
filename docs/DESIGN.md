@@ -540,3 +540,16 @@ Full Chromium screen matrix after S004 and U053–U056 (`reports/runtime/screen-
 | 8 | Design | No new colours, words or places beyond row 7; refusal and error lines keep the theme's error colour (about the save, never about a health value); dark stays the default |
 
 Found and NOT fixed: at 2× in Turkish, after a refusal on the Today page, the discovery card's "Ayarları aç" row is drawn whole (80 px) but its semantics node is only ever seen 17–27 px tall at the bottom bar's edge (`touch_targets` FAIL in three `q017-text-2x` TR Today cells). It happens on the code before Q017 too (f4dddf4's build). Marking the whole page for a semantics update once the line settled did not change it; it is a stale semantics geometry inside Flutter's web engine or framework (as U056's stale clip), left for a follow-up. Not reached in a web build: "Start a new vault?" (the web build keeps no vault; its wrap is covered by the widget test only), "Still saving", "Saving stopped" and `STORAGE_STOPPED` (localStorage never hangs). The unknown outcome is reached through the page's storage read throwing, not a real browser fault. Real screen readers, real fonts on devices and platforms other than Chromium on Linux remain NOT TESTED.
+
+## Q018
+
+The Chromium screen matrix again after the Q017 review fix (`reports/runtime/screen-matrix/94747aa54549/Q018_REVIEW.md`): 692 cells, 692 PASS; the three 2× Turkish Today `touch_targets` cells ("Ayarları aç") now pass. Widget test: `test/widget/q018_semantics_walk_test.dart` (EN and TR, 320x640, 2× text, SYNTHETIC records of every kind; it walks every main screen and the pages Today and Learn open, in 40 dp steps). Data is SYNTHETIC.
+
+| # | Point | Choice |
+|---|---|---|
+| 1 | A card around tappable rows | A `Card` is its own semantics container by default. At 2× text a card taller than the view, partly scrolled in, kept a stale clip: rows were dropped from the semantics tree or read shorter than drawn (the Q017 review's discovery card; now also the Sleep card's "Add a night", a Medications item's "I took it", "I skipped it" and "Write the plan", a record area's "Correct"). A card that holds tappable rows is not one semantics node (`semanticContainer: false`): each row is a node of the page's list, a title keeps its own heading node. A screen reader then reaches every row where it is drawn, at its full 48 dp |
+| 2 | Checking it | Every tappable control drawn whole in the page's view must have a semantics node attached to the tree, covering the drawn control and at least 48 tall where the view's edge does not cut it; a control merged into a list tile is read as the tile |
+| 3 | The matrix tool | `refused_save_in_view` fails when a cell names the field a line is about and the field is not found (it passed silently before) |
+| 4 | Design | Nothing drawn changes: no new colours, words or places; dark stays the default |
+
+Not done: a widget test that pins the Q017 "Stop this plan?" semantics fix (no variant tried fails on the code before Q017; the "Entered in error" cases pin the shared fix). Not reached by the walk: genetics result cards (no genetics file loaded), the import pages, the vault gate and the passphrase page. Real screen readers, real fonts on devices and platforms other than Chromium on Linux remain NOT TESTED.

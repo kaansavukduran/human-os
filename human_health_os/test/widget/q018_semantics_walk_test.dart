@@ -12,11 +12,11 @@
 //
 // On the code before Q018 it found three more cards with the same fault,
 // each its own semantics container: the Sleep card ("Add a night" not in
-// the tree; Today, EN and TR), a Medications item ("I took it", "I skipped
-// it", "Write the plan" read up to 24 dp shorter than drawn; EN and TR) and
-// a record area's entry card ("Correct" 24 dp short; Conditions EN,
-// Preventive TR). It also finds the discovery rows of the Q017 review when
-// that fix is undone. Synthetic data only.
+// the tree; Today, EN and TR), a Medications item ("I took it" and "I
+// skipped it" read shorter than drawn, "Write the plan" not in the tree;
+// EN and TR) and a record area's entry card ("Correct" 24 dp short;
+// Conditions EN, Preventive TR). It also finds the discovery rows of the
+// Q017 review when that fix is undone. Synthetic data only.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

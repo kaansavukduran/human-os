@@ -217,9 +217,9 @@ class _ItemCard extends StatelessWidget {
       key: ValueKey('meds-item-${view.rootId}'),
       // Not one semantics node around its rows (Q018): at 2× text the card
       // is taller than the view, and as its own container it kept a stale
-      // clip after a scroll ("I took it", "I skipped it" and "Write the
-      // plan" read up to 24 dp shorter than drawn). The title keeps its
-      // own heading node.
+      // clip after a scroll ("I took it" and "I skipped it" read shorter
+      // than drawn, "Write the plan" was dropped from the tree). The title
+      // keeps its own heading node.
       semanticContainer: false,
       margin: const EdgeInsets.only(bottom: Space.item),
       child: Padding(

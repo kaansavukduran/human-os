@@ -3,9 +3,49 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q017",
+    "contract": "v0.32",
+    "run_id": "Q017@v0.32",
+    "slice": "Full screen matrix after S004, U053, U054, U055 and U056: every screen and sheet in EN and TR, 1x and 2x, phone and desktop widths, dark and light, including the save-refusal and unknown-outcome cells; check no line is cut, no overflow, refusal lines in view, dialogs scroll; by eye on a sample; fix what the matrix finds",
+    "goal": "Full screen matrix after S004, U053, U054, U055 and U056: every screen and sheet in EN and TR, 1x and 2x, phone and desktop widths, dark and light, including the save-refusal and unknown-outcome cells; check no line is cut, no overflow, refusal lines in view, dialogs scroll; by eye on a sample; fix what the matrix finds",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "f4dddf4",
+    "app_revision": null,
+    "started_at": "2026-12-07T12:31:35Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs",
+      "reports",
+      "tools"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 54de7d4 188713d 54c4a93 b9a4554 17ab815 31053ac"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U056"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

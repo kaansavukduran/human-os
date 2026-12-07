@@ -16,7 +16,12 @@
 // skipped it" read shorter than drawn, "Write the plan" not in the tree;
 // EN and TR) and a record area's entry card ("Correct" 24 dp short;
 // Conditions EN, Preventive TR). It also finds the discovery rows of the
-// Q017 review when that fix is undone. Synthetic data only.
+// Q017 review when that fix is undone.
+//
+// Q019: each page must also hold at least its floor (`floors`): distinct
+// tappable controls checked, labelled semantics nodes and headings seen on
+// the way down, so a page that lost its controls or came up empty fails
+// instead of passing with nothing to check. Synthetic data only.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,7 +152,14 @@ String _describe(Element e) {
 /// Every tappable control drawn whole inside [view] whose semantics node
 /// is missing, detached, not where it is drawn or under 48 tall: the
 /// control and its fault, and what was measured.
-List<(String, String)> faults(WidgetTester tester, Finder scroller, Rect view) {
+///
+/// Each control checked (drawn whole in [view]) is added to [checked].
+List<(String, String)> faults(
+  WidgetTester tester,
+  Finder scroller,
+  Rect view, {
+  Set<Element>? checked,
+}) {
   final found = <(String, String)>[];
   for (final e
       in find
@@ -163,6 +175,7 @@ List<(String, String)> faults(WidgetTester tester, Finder scroller, Rect view) {
         drawn.right > view.right + 0.5) {
       continue;
     }
+    checked?.add(e);
     final node = _nodeOf(o);
     final name = _describe(e);
     if (node == null) {
@@ -203,27 +216,122 @@ Rect visible(WidgetTester tester, Finder scroller) {
       : view;
 }
 
+/// What a page holds at least, so a page that lost its controls, or was
+/// left empty, fails the walk instead of passing with nothing to check.
+typedef Floor = ({int controls, int labels, int headings});
+
+/// Each walked page's floor (Q019). Set from what the page holds today in
+/// this walk (320x640, 2× text, the lower of EN and TR, records written
+/// after the app is up), a little below it: 85 % rounded down, at least 1
+/// where the page has any. Summary, How to and About have no tappable
+/// control; their floor is their labelled text and headings.
+const floors = <String, Floor>{
+  // Seen: 17 controls, 38 labels, 9 headings.
+  'screen-today': (controls: 14, labels: 32, headings: 7),
+  // Seen: 0 controls, 15 labels, 3 headings.
+  'screen-summary': (controls: 0, labels: 12, headings: 2),
+  // Seen: 2 controls, 12 labels, 4 headings.
+  'screen-derived': (controls: 1, labels: 10, headings: 3),
+  // Seen: 1 controls, 2 labels, 0 headings.
+  'screen-phyto': (controls: 1, labels: 1, headings: 0),
+  // Seen: 2 controls, 9 labels, 1 headings.
+  'screen-genetics': (controls: 1, labels: 7, headings: 1),
+  // Seen: 24 controls, 38 labels, 5 headings.
+  'screen-timeline': (controls: 20, labels: 32, headings: 4),
+  // Seen: 13 controls, 21 labels, 2 headings.
+  'screen-labs': (controls: 11, labels: 17, headings: 1),
+  // Seen: 4 controls, 12 labels, 1 headings.
+  'screen-lab-group': (controls: 3, labels: 10, headings: 1),
+  // Seen: 11 controls, 15 labels, 4 headings.
+  'screen-medications': (controls: 9, labels: 12, headings: 3),
+  // Seen: 5 controls, 10 labels, 1 headings.
+  'screen-nutrition': (controls: 4, labels: 8, headings: 1),
+  // Seen: 5 controls, 10 labels, 1 headings.
+  'screen-activity': (controls: 4, labels: 8, headings: 1),
+  // Seen: 5 controls, 10 labels, 1 headings.
+  'screen-conditions': (controls: 4, labels: 8, headings: 1),
+  // Seen: 5 controls, 10 labels, 1 headings.
+  'screen-preventive': (controls: 4, labels: 8, headings: 1),
+  // Seen: 5 controls, 10 labels, 1 headings.
+  'screen-documents': (controls: 4, labels: 8, headings: 1),
+  // Seen: 2 controls, 8 labels, 1 headings.
+  'screen-learn': (controls: 1, labels: 6, headings: 1),
+  // Seen: 7 controls, 17 labels, 0 headings.
+  'screen-glossary': (controls: 5, labels: 14, headings: 0),
+  // Seen: 13 controls, 18 labels, 1 headings.
+  'screen-guide': (controls: 11, labels: 15, headings: 1),
+  // Seen: 0 controls, 13 labels, 6 headings.
+  'screen-howto': (controls: 0, labels: 11, headings: 5),
+  // Seen: 97 controls, 99 labels, 16 headings.
+  'screen-settings': (controls: 82, labels: 84, headings: 13),
+  // Seen: 0 controls, 26 labels, 2 headings.
+  'screen-about': (controls: 0, labels: 22, headings: 1),
+};
+
+/// Labelled semantics nodes in view on [scroller]: each text drawn (at
+/// least partly) inside [view] whose node is in the tree, by its label;
+/// headings also by label in [headings].
+void _readable(
+  Finder scroller,
+  Rect view,
+  Set<String> labels,
+  Set<String> headings,
+) {
+  for (final e
+      in find
+          .descendant(of: scroller, matching: find.byType(RichText))
+          .evaluate()) {
+    final o = e.renderObject;
+    if (o is! RenderBox || !o.attached || !o.hasSize) continue;
+    final drawn = o.localToGlobal(Offset.zero) & o.size;
+    if (!drawn.overlaps(view)) continue;
+    final node = _nodeOf(o);
+    if (node == null || !inTree(node)) continue;
+    final data = node.getSemanticsData();
+    if (data.label.trim().isEmpty) continue;
+    labels.add(data.label);
+    if (data.flagsCollection.isHeader) headings.add(data.label);
+  }
+}
+
 /// Walks the page [screenKey] from the top down in 40 dp steps and returns
 /// every fault seen, each once, with where it was first seen.
-Future<Set<String>> walk(WidgetTester tester, String screenKey) async {
+///
+/// The page must also hold at least [floor] (by default its entry in
+/// [floors]): distinct tappable controls
+/// checked, distinct labelled semantics nodes and headings seen in view on
+/// the way down (Q019). A shortfall is returned as a fault.
+Future<Set<String>> walk(
+  WidgetTester tester,
+  String screenKey, {
+  Floor? floor,
+}) async {
   expect(find.byKey(ValueKey(screenKey)), findsOneWidget, reason: screenKey);
+  floor ??= floors[screenKey];
+  if (floor == null) fail('$screenKey: no floor set in `floors`');
   final element = mainScroll(screenKey).evaluate().first;
   final scroller = find.byElementPredicate((e) => e == element);
   final position = tester.state<ScrollableState>(scroller).position;
   position.jumpTo(0);
   await tester.pumpAndSettle();
   final first = <String, String>{};
+  final checked = <Element>{};
+  final labels = <String>{};
+  final headings = <String>{};
   for (var i = 0; i < 2000; i++) {
+    final view = visible(tester, scroller);
     for (final (fault, detail) in faults(
       tester,
       scroller,
-      visible(tester, scroller),
+      view,
+      checked: checked,
     )) {
       first.putIfAbsent(
         '$screenKey: $fault',
         () => 'at ${position.pixels.toStringAsFixed(0)}: $detail',
       );
     }
+    _readable(scroller, view, labels, headings);
     if (position.pixels >= position.maxScrollExtent) break;
     position.jumpTo((position.pixels + 40).clamp(0, position.maxScrollExtent));
     await tester.pump();
@@ -232,7 +340,19 @@ Future<Set<String>> walk(WidgetTester tester, String screenKey) async {
   expect(position.pixels, closeTo(position.maxScrollExtent, 1));
   position.jumpTo(0);
   await tester.pumpAndSettle();
-  return {for (final e in first.entries) '${e.key} (${e.value})'};
+  final short = [
+    if (checked.length < floor.controls)
+      '${checked.length} tappable controls checked, at least '
+          '${floor.controls} expected',
+    if (labels.length < floor.labels)
+      '${labels.length} labelled nodes, at least ${floor.labels} expected',
+    if (headings.length < floor.headings)
+      '${headings.length} headings, at least ${floor.headings} expected',
+  ];
+  return {
+    for (final e in first.entries) '${e.key} (${e.value})',
+    for (final m in short) '$screenKey: $m',
+  };
 }
 
 /// Scrolls the page [screenKey] down until [target] is built.

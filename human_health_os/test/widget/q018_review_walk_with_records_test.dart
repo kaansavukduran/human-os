@@ -104,7 +104,13 @@ void main() {
           reason: '$card: $none',
         );
       }
-      final seen = await walk(tester, 'screen-today');
+      // Q019: with records Today holds more than in the Q018 walk (seen:
+      // 22 controls, 47 labels, 10 headings; 85 %).
+      final seen = await walk(
+        tester,
+        'screen-today',
+        floor: (controls: 18, labels: 39, headings: 8),
+      );
       expect(seen, isEmpty, reason: seen.join('\n'));
       handle.dispose();
     });
@@ -114,7 +120,13 @@ void main() {
       final handle = tester.ensureSemantics();
       await _start(tester, locale);
       await openArea(tester, DestinationId.medications);
-      final seen = await walk(tester, 'screen-medications');
+      // Q019: plans and doses add their buttons (seen: 15 controls, 22
+      // labels, 4 headings; 85 %).
+      final seen = await walk(
+        tester,
+        'screen-medications',
+        floor: (controls: 12, labels: 18, headings: 3),
+      );
       expect(seen, isEmpty, reason: seen.join('\n'));
       handle.dispose();
     });

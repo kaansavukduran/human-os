@@ -66,8 +66,8 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
     // readers, and a line still there when it closes (cancelled, or the
     // stop's answer still on its way) is a new node read out again.
     if (_refusal != null) setState(() => _refusal = _refusedItem = null);
-    // Stopping is asked once more (it can be undone by Resume, but it
-    // should not happen by a stray click).
+    // Stopping is asked once more (it can be undone by "Follow the plan
+    // again", but it should not happen by a stray click).
     if (state == PlanState.stopped) {
       final sure = await showDialog<bool>(
         context: context,
@@ -215,7 +215,12 @@ class _ItemCard extends StatelessWidget {
     final takenToday = today.where((t) => t == IntakeStatus.taken).length;
     return Card(
       key: ValueKey('meds-item-${view.rootId}'),
-      semanticContainer: true,
+      // Not one semantics node around its rows (Q018): at 2× text the card
+      // is taller than the view, and as its own container it kept a stale
+      // clip after a scroll ("I took it", "I skipped it" and "Write the
+      // plan" read up to 24 dp shorter than drawn). The title keeps its
+      // own heading node.
+      semanticContainer: false,
       margin: const EdgeInsets.only(bottom: Space.item),
       child: Padding(
         padding: const EdgeInsets.all(Space.card),

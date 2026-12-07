@@ -75,6 +75,10 @@ class _SleepCardState extends State<SleepCard> {
     final nights = _nights;
     return Card(
       key: const ValueKey('sleep-card'),
+      // Not one semantics node around its rows (Q018), as the discovery
+      // card (Q017 review): at 2× text, partly scrolled in, its "Add a
+      // night" button was dropped from the semantics tree.
+      semanticContainer: false,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

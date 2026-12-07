@@ -201,6 +201,10 @@ class RecordEntryRow extends StatelessWidget {
     );
     return Card(
       key: ValueKey('$id-entry-$entryId'),
+      // Not one semantics node around its row (Q018): at 2× text a card
+      // that was its own container kept a stale clip after a scroll, and
+      // its Correct button was read 24 dp shorter than drawn.
+      semanticContainer: false,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         title: Text(line),

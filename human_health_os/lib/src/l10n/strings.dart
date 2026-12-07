@@ -983,8 +983,8 @@ class S {
   String get medsStopConfirmTitle =>
       _t('Stop this plan?', 'Bu plan bırakılsın mı?');
   String get medsStopConfirmBody => _t(
-    'The plan is kept in history as stopped. Resume brings it back.',
-    'Plan geçmişte bırakıldı olarak kalır. Sürdür ile geri gelir.',
+    'The plan is kept in history as stopped. “Follow the plan again” brings it back.',
+    'Plan geçmişte bırakıldı olarak kalır. “Plana yeniden başla” ile geri gelir.',
   );
   String get feelCorrectTitle => _t('Correct this check-in', 'Bu kaydı düzelt');
   String get feelIntro => _t(

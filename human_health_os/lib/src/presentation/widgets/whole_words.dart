@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 
 /// The text scaler at which [text] in [style] never breaks inside a word
 /// on a line [maxWidth] wide (U042).
@@ -810,7 +811,16 @@ class WholeWordText extends StatelessWidget {
   final Key? textKey;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => TextIntrinsics(
+    text: data,
+    style: DefaultTextStyle.of(context).style.merge(style),
+    textScaler: MediaQuery.textScalerOf(context),
+    textDirection: Directionality.of(context),
+    locale: Localizations.maybeLocaleOf(context),
+    child: _layout(),
+  );
+
+  Widget _layout() => LayoutBuilder(
     builder: (context, constraints) {
       final style = DefaultTextStyle.of(context).style.merge(this.style);
       final base = MediaQuery.textScalerOf(context);
@@ -896,6 +906,92 @@ class WholeWordText extends StatelessWidget {
     softWrap: true,
     overflow: TextOverflow.visible,
   );
+}
+
+/// Gives its [child] (a [LayoutBuilder], as in [WholeWordText]) the
+/// intrinsic sizes a plain [Text] of [text] would have (Q017). An
+/// [AlertDialog] sizes itself by its children's intrinsic widths
+/// (`IntrinsicWidth`), which a [LayoutBuilder] cannot give, so its title,
+/// explanation and buttons were plain [Text]: at 2× text on a phone
+/// ("Yanlışlıkla girildi olarak işaretlensin mi?" in 192 dp) a word wider
+/// than the dialog then broke inside it. Asked for these sizes, the dialog
+/// keeps the width a plain [Text] gave it; the text is then laid out by its
+/// own rules in that width.
+class TextIntrinsics extends SingleChildRenderObjectWidget {
+  const TextIntrinsics({
+    super.key,
+    required this.text,
+    required this.style,
+    required this.textScaler,
+    required this.textDirection,
+    this.locale,
+    super.child,
+  });
+
+  final String text;
+  final TextStyle style;
+  final TextScaler textScaler;
+  final TextDirection textDirection;
+  final Locale? locale;
+
+  @override
+  RenderTextIntrinsics createRenderObject(BuildContext context) =>
+      RenderTextIntrinsics(_painter());
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderTextIntrinsics renderObject,
+  ) => renderObject.painter = _painter();
+
+  TextPainter _painter() => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textScaler: textScaler,
+    textDirection: textDirection,
+    locale: locale,
+  );
+}
+
+/// The render object of [TextIntrinsics]: lays out and paints its child,
+/// and answers intrinsic sizes from its text.
+class RenderTextIntrinsics extends RenderProxyBox {
+  RenderTextIntrinsics(this._painter);
+
+  TextPainter _painter;
+  set painter(TextPainter value) {
+    _painter.dispose();
+    _painter = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void dispose() {
+    _painter.dispose();
+    super.dispose();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    _painter.layout();
+    return _painter.minIntrinsicWidth;
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    _painter.layout();
+    return _painter.maxIntrinsicWidth;
+  }
+
+  double _height(double width) {
+    _painter.layout(maxWidth: width.isFinite ? width : double.infinity);
+    return _painter.height;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height(width);
 }
 
 /// The words of a text that shows the file name [name] that are codes: the

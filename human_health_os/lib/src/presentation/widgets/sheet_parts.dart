@@ -129,6 +129,7 @@ class InViewWhenShown extends StatefulWidget {
     this.active = true,
     this.attempt = 0,
     this.sayAgain = true,
+    this.field,
   });
 
   /// The words shown; a change brings the line into view again.
@@ -150,16 +151,41 @@ class InViewWhenShown extends StatefulWidget {
   /// a new [attempt] then only brings it into view.
   final bool sayAgain;
 
+  /// The field the line is about, right above it ([FieldRefusal], Q017):
+  /// brought into view with the line when both fit in the view, so the
+  /// person sees what was not saved next to why. When they do not fit
+  /// (2× text on a phone), the line alone, as before.
+  final GlobalKey? field;
+
   @override
   State<InViewWhenShown> createState() => _InViewWhenShownState();
 }
+
+/// How long a line is kept in view after it is shown (Q017): the page
+/// can still move under it then. A field whose helper text gives way to a
+/// refusal shrinks when its fade ends (Flutter's [InputDecorator], 167 ms),
+/// which moved a Timeline correction's refusal, brought into view a frame
+/// before, back out of it (the screen matrix saw 36 dp of it left, at 1×);
+/// and a line answered while a dialog closes joins the semantics tree only
+/// when the dialog has gone (150 ms), with a stale place there.
+const Duration keepInViewFor = Duration(milliseconds: 600);
 
 /// How long iOS waits before a repeat is announced (U053 review), as
 /// Flutter's [Form] waits before it announces an error: an announcement in
 /// the frame of the double tap and the scroll can be cut off by VoiceOver.
 const Duration iosAnnounceDelay = Duration(seconds: 1);
 
-class _InViewWhenShownState extends State<InViewWhenShown> {
+class _InViewWhenShownState extends State<InViewWhenShown>
+    with AutomaticKeepAliveClientMixin {
+  /// Kept while shown (Q017): in a lazy list (the Medications page, the
+  /// Timeline, Today) a card scrolled far away was dropped and built afresh
+  /// when scrolled back to, and its line, "shown" again, pulled the page to
+  /// itself (the screen matrix at 2× text: scrolling toward the item above
+  /// a plan's refusal jumped the page 2,200 px down to the line). The line
+  /// is shown once, when its answer comes; the list keeps its card.
+  @override
+  bool get wantKeepAlive => true;
+
   /// Bumped to build the line's live region afresh (no announcements).
   int _fresh = 0;
 
@@ -200,20 +226,135 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
     }
   }
 
+  /// Which showing the frames being watched belong to ([_keep]); a newer
+  /// one ends the older watch.
+  int _showing = 0;
+
   void _bringIntoView() {
     if (!widget.active) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Its end into view (it appears under the last field, above Save),
-      // then its start, which wins for a line taller than the view.
-      for (final policy in const [
-        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      ]) {
-        Scrollable.ensureVisible(context, alignmentPolicy: policy);
+    final showing = ++_showing;
+    WidgetsBinding.instance.addPostFrameCallback((stamp) {
+      if (!mounted || showing != _showing) return;
+      _reveal();
+      _refreshSemantics();
+      _keep(showing, stamp, _pixels());
+    });
+  }
+
+  /// Its end into view (it appears under the last field, above Save), its
+  /// [InViewWhenShown.field] when both fit, then its start, which wins for
+  /// a line taller than the view.
+  void _reveal() {
+    Scrollable.ensureVisible(
+      context,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+    final field = widget.field?.currentContext;
+    if (field != null && _fitsWith(field)) {
+      Scrollable.ensureVisible(
+        field,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    }
+    Scrollable.ensureVisible(
+      context,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    );
+  }
+
+  /// [b]'s box in the view that scrolls the line, the view's extent along
+  /// its axis, and whether that axis is vertical; null outside a view.
+  (Rect, double, bool)? _inViewOf(RenderObject? b) {
+    final line = context.findRenderObject();
+    final scrollable = Scrollable.maybeOf(context);
+    if (b is! RenderBox || !b.hasSize || line is! RenderBox) return null;
+    if (scrollable == null) return null;
+    final viewport = RenderAbstractViewport.maybeOf(line);
+    if (viewport is! RenderBox) return null;
+    final box = viewport as RenderBox;
+    if (!box.hasSize) return null;
+    final vertical =
+        axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical;
+    final r = MatrixUtils.transformRect(
+      b.getTransformTo(box),
+      Offset.zero & b.size,
+    );
+    return (r, vertical ? box.size.height : box.size.width, vertical);
+  }
+
+  /// The line and [field] from the start of the one to the end of the
+  /// other: no longer than the view.
+  bool _fitsWith(BuildContext field) {
+    final line = _inViewOf(context.findRenderObject());
+    final other = _inViewOf(field.findRenderObject());
+    if (line == null || other == null) return false;
+    final (a, extent, vertical) = line;
+    final both = a.expandToInclude(other.$1);
+    return (vertical ? both.height : both.width) <= extent;
+  }
+
+  /// The scroll offset of the line's nearest view, or null.
+  double? _pixels() {
+    final p = Scrollable.maybeOf(context)?.position;
+    return p != null && p.hasPixels ? p.pixels : null;
+  }
+
+  /// Whether the line lies wholly in its view (its start, when it is
+  /// longer than the view).
+  bool _inView() {
+    final line = _inViewOf(context.findRenderObject());
+    if (line == null) return true;
+    final (r, extent, vertical) = line;
+    final (start, end) = vertical ? (r.top, r.bottom) : (r.left, r.right);
+    const slack = 0.5;
+    if (end - start > extent) return start.abs() <= slack;
+    return start >= -slack && end <= extent + slack;
+  }
+
+  /// Whether the line's [InViewWhenShown.field] would fit in the view with
+  /// it but starts outside it (its helper gave way after the line was
+  /// shown, so now both fit).
+  bool _fieldOut() {
+    final field = widget.field?.currentContext;
+    if (field == null || !_fitsWith(field)) return false;
+    final f = _inViewOf(field.findRenderObject());
+    if (f == null) return false;
+    final (r, _, vertical) = f;
+    return (vertical ? r.top : r.left) < -0.5;
+  }
+
+  /// For [keepInViewFor] after the line was shown (Q017): after each frame
+  /// in that time the line is brought into view again if the page moved
+  /// under it (the view itself was not scrolled: a person's scroll ends
+  /// this), and its semantics are refreshed ([_refreshSemantics]), since
+  /// its place can change in frames after the first: a field above it
+  /// shrinks, or a dialog that hid the page goes and the line joins the
+  /// semantics tree. A frame is asked for while the time lasts, so the
+  /// last refresh is sent even when nothing else moves.
+  void _keep(int showing, Duration start, double? pixels) {
+    WidgetsBinding.instance.addPostFrameCallback((stamp) {
+      if (!mounted || showing != _showing || !widget.active) return;
+      if (stamp - start > keepInViewFor) return;
+      final position = Scrollable.maybeOf(context)?.position;
+      var now = _pixels();
+      // Moved by someone else (a person's scroll): leave the view alone.
+      // Held at its end because the page got shorter under it is not a
+      // scroll (the view keeps its end in place, as at a sheet's Save).
+      final clamped =
+          position != null &&
+          pixels != null &&
+          now != null &&
+          pixels > now &&
+          now == position.maxScrollExtent;
+      if (now != pixels && !clamped) return;
+      if (!_inView() || _fieldOut()) {
+        _reveal();
+        now = _pixels();
       }
       _refreshSemantics();
+      _keep(showing, start, now);
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   /// Marks the line and every render object between it and the outermost
@@ -312,10 +453,13 @@ class _InViewWhenShownState extends State<InViewWhenShown> {
   /// node (merged into a node around it, it kept that node's id and was
   /// not read out again: the import notice).
   @override
-  Widget build(BuildContext context) => KeyedSubtree(
-    key: ValueKey(_fresh),
-    child: Semantics(container: true, child: widget.child),
-  );
+  Widget build(BuildContext context) {
+    super.build(context);
+    return KeyedSubtree(
+      key: ValueKey(_fresh),
+      child: Semantics(container: true, child: widget.child),
+    );
+  }
 }
 
 /// An instant as it would be typed: local `YYYY-MM-DD HH:MM`.
@@ -567,12 +711,17 @@ class FieldRefusal extends StatelessWidget {
     super.key,
     required this.attempt,
     this.textKey,
+    this.field,
   });
 
   final String message;
 
   /// Answers to the save so far ([InViewWhenShown.attempt]).
   final int attempt;
+
+  /// The key of the field right above ([InViewWhenShown.field]): shown with
+  /// the line when both fit (Q017).
+  final GlobalKey? field;
 
   /// The key of the text itself (tests read it).
   final Key? textKey;
@@ -600,6 +749,7 @@ class FieldRefusal extends StatelessWidget {
     return InViewWhenShown(
       message: message,
       attempt: attempt,
+      field: field,
       child: Padding(
         padding: padding,
         child: Semantics(

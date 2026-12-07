@@ -51,6 +51,10 @@ class _WeightCardState extends State<WeightCard> {
 
   /// Answers to Save that were not a save so far ([FieldRefusal.attempt]).
   int _refusals = 0;
+
+  /// The field, shown with its refusal when both fit (Q017).
+  final _fieldKey = GlobalKey(debugLabel: 'weight-field');
+
   bool _busy = false;
   bool _justSaved = false;
   bool _readFailed = false;
@@ -269,6 +273,7 @@ class _WeightCardState extends State<WeightCard> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     WholeLabelField(
+                      key: _fieldKey,
                       label: s.weightField,
                       field: (labelText) => Semantics(
                         // Said with the field when it takes focus; not a
@@ -297,6 +302,7 @@ class _WeightCardState extends State<WeightCard> {
                       FieldRefusal(
                         refusal,
                         attempt: _refusals,
+                        field: _fieldKey,
                         textKey: const ValueKey('weight-error'),
                       ),
                   ],

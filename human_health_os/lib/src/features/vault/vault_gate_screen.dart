@@ -20,6 +20,7 @@ import '../../data/local/vault_log.dart' show VaultFormatError;
 import '../../domain/ports/storage_status.dart';
 import '../../l10n/strings.dart';
 import '../../presentation/widgets/whole_label_field.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 enum _Mode {
   create,
@@ -426,8 +427,8 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         // At 320 dp and 2x text the title, explanation and buttons are
         // taller than the screen: scrolled, never overflowing (U055 review).
         scrollable: true,
-        title: Text(s.startNewTitle),
-        content: Text(s.startNewBody),
+        title: WholeWordText(s.startNewTitle),
+        content: WholeWordText(s.startNewBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(c).pop(false),
@@ -436,7 +437,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
           FilledButton(
             key: const ValueKey('confirm-start-new'),
             onPressed: () => Navigator.of(c).pop(true),
-            child: Text(s.startNewVault),
+            child: WholeWordText(s.startNewVault),
           ),
         ],
       ),

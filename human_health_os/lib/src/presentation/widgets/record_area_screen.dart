@@ -43,6 +43,7 @@ class RecordAreaScreen<T> extends StatefulWidget {
     required this.load,
     required this.addSheet,
     required this.rowBuilder,
+    this.entryKey,
   });
 
   final DestinationId area;
@@ -64,6 +65,9 @@ class RecordAreaScreen<T> extends StatefulWidget {
 
   final Widget Function(BuildContext context, T entry, RecordArea area)
   rowBuilder;
+
+  /// An entry's identity, kept across reloads ([EntryList.itemKey]).
+  final Object Function(T entry)? entryKey;
 
   @override
   State<RecordAreaScreen<T>> createState() => _RecordAreaScreenState<T>();
@@ -135,6 +139,10 @@ class _RecordAreaScreenState<T> extends State<RecordAreaScreen<T>>
     return EntryList(
       itemCount: shown?.length ?? 0,
       itemBuilder: (context, i) => w.rowBuilder(context, shown![i], this),
+      itemKey: switch (w.entryKey) {
+        final keyOf? when shown != null => (i) => keyOf(shown[i]),
+        _ => null,
+      },
       header: [
         AreaIntro(area: w.area, title: w.title, what: w.what),
         const SizedBox(height: 24),

@@ -375,6 +375,10 @@ class _EntryDetailState extends State<_EntryDetail> {
 
   /// Answers to a correction or a change that were not a save so far.
   int _refusals = 0;
+
+  /// Each correction field, shown with its refusal when both fit (Q017).
+  final _fieldKeys = <String, GlobalKey>{};
+
   bool _busy = false;
 
   /// The versions' machinery is shown (U038); closed when the sheet opens.
@@ -461,6 +465,7 @@ class _EntryDetailState extends State<_EntryDetail> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           WholeLabelField(
+            key: _fieldKeys.putIfAbsent(field, GlobalKey.new),
             label: label,
             field: (labelText) => Semantics(
               // Said with the field when it takes focus; not a live region.
@@ -491,6 +496,7 @@ class _EntryDetailState extends State<_EntryDetail> {
             FieldRefusal(
               refusal,
               attempt: _refusals,
+              field: _fieldKeys[field],
               textKey: const ValueKey('correct-error'),
             ),
         ],
@@ -770,8 +776,8 @@ class _EntryDetailState extends State<_EntryDetail> {
         // At 320 dp and 2x text the title, explanation and buttons are
         // taller than the screen: scrolled, never overflowing (U055).
         scrollable: true,
-        title: Text(s.amendTitle(reason)),
-        content: Text(s.amendExplain(reason)),
+        title: WholeWordText(s.amendTitle(reason)),
+        content: WholeWordText(s.amendExplain(reason)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(c).pop(false),
@@ -780,7 +786,7 @@ class _EntryDetailState extends State<_EntryDetail> {
           FilledButton(
             key: ValueKey('confirm-${reason.code}'),
             onPressed: () => Navigator.of(c).pop(true),
-            child: Text(s.amendAction(reason)),
+            child: WholeWordText(s.amendAction(reason)),
           ),
         ],
       ),

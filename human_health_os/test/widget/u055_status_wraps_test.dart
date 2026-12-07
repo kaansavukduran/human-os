@@ -52,6 +52,7 @@ import 'q016_full_store_test.dart' show QuotaSlots;
 import 'u052_review_medications_test.dart' show seed, tapPrefix;
 import 'u052_screen_save_states_test.dart'
     show byKey, pressSave, sheets, start, tapKey, tapOn, type;
+import 'u051_word_floor_test.dart' show asWritten, findWritten;
 import 'u054_refusal_said_again_test.dart';
 
 /// A store that refuses the next record with a record rule
@@ -173,7 +174,9 @@ Future<void> expectWhole(
   final p = tester.renderObject<RenderParagraph>(
     find.descendant(of: text, matching: find.byType(RichText)).first,
   );
-  expect(p.text.toPlainText(), words, reason: why);
+  // As written: a dialog's texts keep words whole (Q017) and may break a
+  // word wider than the line between syllables, with a hyphen (U051).
+  expect(asWritten(p.text.toPlainText()), words, reason: why);
   expect(p.didExceedMaxLines, isFalse, reason: '$why: cut ($words)');
   final whole = TextPainter(
     text: p.text,
@@ -531,7 +534,7 @@ void main() {
       final dialog = find.byType(AlertDialog);
       expect(dialog, findsOneWidget);
       Finder inDialog(String t) =>
-          find.descendant(of: dialog, matching: find.text(t));
+          find.descendant(of: dialog, matching: findWritten(t));
       await expectWhole(
         tester,
         inDialog(s.startNewTitle),
@@ -569,7 +572,7 @@ void main() {
       final dialog = find.byType(AlertDialog);
       expect(dialog, findsOneWidget);
       Finder inDialog(String t) =>
-          find.descendant(of: dialog, matching: find.text(t));
+          find.descendant(of: dialog, matching: findWritten(t));
       for (final t in [
         s.medsStopConfirmTitle,
         s.medsStopConfirmBody,

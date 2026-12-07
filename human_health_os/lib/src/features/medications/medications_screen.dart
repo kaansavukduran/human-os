@@ -11,6 +11,7 @@ import '../../presentation/widgets/whole_label_field.dart';
 import '../../navigation/destinations.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../../presentation/widgets/whole_chip.dart';
+import '../../presentation/widgets/whole_words.dart';
 
 /// Medicines and supplements (F008): what the person uses, how it is meant
 /// to be taken, and each dose they record as taken or skipped. Kept as
@@ -75,8 +76,8 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
           // taller than the screen: scrolled, never overflowing (U055
           // review).
           scrollable: true,
-          title: Text(s.medsStopConfirmTitle),
-          content: Text(s.medsStopConfirmBody),
+          title: WholeWordText(s.medsStopConfirmTitle),
+          content: WholeWordText(s.medsStopConfirmBody),
           actions: [
             TextButton(
               key: const ValueKey('meds-stop-cancel'),
@@ -86,7 +87,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
             FilledButton(
               key: const ValueKey('meds-stop-confirm'),
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text(s.medsStop),
+              child: WholeWordText(s.medsStop),
             ),
           ],
         ),
@@ -130,6 +131,8 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
       addLabel: s.medsAdd,
       emptyText: s.medsNone,
       load: () => _svc.medications(_me),
+      // A card keeps its state when an item is added above it (Q017).
+      entryKey: (m) => m.rootId,
       addSheet: (_) => _AddItemSheet(svc: _svc, me: _me),
       rowBuilder: (context, m, area) => _ItemCard(
         view: m,

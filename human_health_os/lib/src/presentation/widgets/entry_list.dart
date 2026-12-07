@@ -11,6 +11,7 @@ class EntryList extends StatelessWidget {
     required this.header,
     required this.itemCount,
     required this.itemBuilder,
+    this.itemKey,
     this.padding = kPagePadding,
   });
 
@@ -22,6 +23,13 @@ class EntryList extends StatelessWidget {
   final int itemCount;
 
   final IndexedWidgetBuilder itemBuilder;
+
+  /// Each entry's own identity, when it has one (Q017). The list then
+  /// finds an entry's element by it when entries are added above it, so
+  /// the entry keeps its state (a refusal line under it is not "shown"
+  /// again and does not pull the page to itself) and a kept-alive entry
+  /// stays alive.
+  final Object Function(int index)? itemKey;
 
   final EdgeInsets padding;
 
@@ -38,12 +46,27 @@ class EntryList extends StatelessWidget {
         ),
         SliverPadding(
           padding: padding.copyWith(top: 0),
-          sliver: SliverList.builder(
-            itemCount: itemCount,
-            itemBuilder: itemBuilder,
-          ),
+          sliver: switch (itemKey) {
+            null => SliverList.builder(
+              itemCount: itemCount,
+              itemBuilder: itemBuilder,
+            ),
+            final keyOf => _keyed(keyOf),
+          },
         ),
       ],
+    );
+  }
+
+  Widget _keyed(Object Function(int index) keyOf) {
+    final at = <Object, int>{
+      for (var i = 0; i < itemCount; i++) ValueKey(keyOf(i)): i,
+    };
+    return SliverList.builder(
+      itemCount: itemCount,
+      itemBuilder: (context, i) =>
+          KeyedSubtree(key: ValueKey(keyOf(i)), child: itemBuilder(context, i)),
+      findChildIndexCallback: (key) => at[key],
     );
   }
 }

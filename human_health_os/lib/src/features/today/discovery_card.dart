@@ -26,6 +26,13 @@ class DiscoveryCard extends StatelessWidget {
     final s = S.of(context);
     return Card(
       key: const ValueKey('discovery-card'),
+      // Not one semantics node around its rows (Q017 review): at 2× text
+      // the card is taller than the view, and its rows, dropped from the
+      // semantics tree while the card was partly scrolled in, were never
+      // added back once in view (a stale clip: "Ayarları aç" 17–27 px in
+      // the screen matrix, no node at all in the widget tree). Each row is
+      // a node of the page's list, as the tool rows above it are.
+      semanticContainer: false,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

@@ -74,6 +74,11 @@ class _FeelingCardState extends State<FeelingCard> {
     final entries = _entries;
     return Card(
       key: const ValueKey('feel-card'),
+      // Not one semantics node around its rows (Q018 review), as the Sleep
+      // card: at 2× text with check-ins, partly scrolled in, its "Correct"
+      // and "Record how you feel" buttons were dropped from the semantics
+      // tree. The title keeps its own heading node.
+      semanticContainer: false,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

@@ -552,4 +552,6 @@ The Chromium screen matrix again after the Q017 review fix (`reports/runtime/scr
 | 3 | The matrix tool | `refused_save_in_view` fails when a cell names the field a line is about and the field is not found (it passed silently before) |
 | 4 | Design | Nothing drawn changes: no new colours, words or places; dark stays the default |
 
+Independent review: Today's cards read their records once, when they are made, so the walk above (records written after the app is up) saw Today's cards empty, and its records hold no night, check-in, plan or dose. `test/widget/q018_review_walk_with_records_test.dart` writes those too and builds the app again on them (EN and TR, Today and Medications): with check-ins the Feeling card's "Correct" and "Record how you feel" were dropped from the semantics tree at 2×; the Feeling card is now `semanticContainer: false` as well.
+
 Not done: a widget test that pins the Q017 "Stop this plan?" semantics fix (no variant tried fails on the code before Q017; the "Entered in error" cases pin the shared fix). Not reached by the walk: genetics result cards (no genetics file loaded), the import pages, the vault gate and the passphrase page. Real screen readers, real fonts on devices and platforms other than Chromium on Linux remain NOT TESTED.

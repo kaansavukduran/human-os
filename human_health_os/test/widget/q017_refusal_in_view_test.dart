@@ -173,6 +173,71 @@ void main() {
       );
     }
 
+    // Found by the screen matrix at 2× text: Save correction pressed with
+    // nothing changed answered "Nothing to change." under the value field,
+    // 1,000 px above Save, and nothing brought it into view (the entry
+    // sheets' fields do it, G-73; the correction did not): Save seemed to
+    // do nothing.
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets(
+        'a correction\'s field error is brought into view with its field '
+        '(${lang.name}, ${scale}x)',
+        (tester) async {
+          final rig = await startRig(tester, choice, textScale: scale);
+          final glucose = (await tester.runAsync(
+            () => rig.services.heartbeat.recordMeasurement(
+              profileId: rig.services.self.id,
+              kind: RecordKind.capillaryGlucose,
+              input: const MeasurementInput(value: '6', unit: 'mmol/L'),
+            ),
+          ))!;
+          await openArea(tester, DestinationId.timeline);
+          await tapOn(
+            tester,
+            'screen-timeline',
+            'timeline-entry-${glucose.id}',
+          );
+          await tapKey(tester, 'action-correct-${glucose.id}');
+          // Nothing typed: the value as stored.
+          await tester.ensureVisible(byKey('correct-save'));
+          await tester.pumpAndSettle();
+          await tester.tap(byKey('correct-save'));
+          await tester.pumpAndSettle();
+          final words = s.inputError('NO_CHANGE');
+          final error = find.text(words);
+          expect(error, findsOneWidget);
+          final view = viewOf(tester, error);
+          final r = tester.getRect(error);
+          expect(
+            r.top >= view.top - 0.5 && r.bottom <= view.bottom + 0.5,
+            isTrue,
+            reason: 'error $r, view $view',
+          );
+          // The text box itself (its name may be drawn above it, G-73
+          // brings the box into view).
+          final field = tester.getRect(byKey('correct-input'));
+          expect(
+            field.top,
+            greaterThanOrEqualTo(view.top - 0.5),
+            reason: 'field $field, view $view',
+          );
+          final focused = FocusManager.instance.primaryFocus?.context;
+          expect(
+            focused != null &&
+                find
+                    .ancestor(
+                      of: find.byElementPredicate((e) => e == focused),
+                      matching: byKey('correct-input'),
+                    )
+                    .evaluate()
+                    .isNotEmpty,
+            isTrue,
+            reason: 'the value field has focus',
+          );
+        },
+      );
+    }
+
     testWidgets(
       'the weight card shows its field with its refusal (${lang.name})',
       (tester) async {

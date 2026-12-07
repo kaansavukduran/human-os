@@ -379,6 +379,12 @@ class _EntryDetailState extends State<_EntryDetail> {
   /// Each correction field, shown with its refusal when both fit (Q017).
   final _fieldKeys = <String, GlobalKey>{};
 
+  /// An error about what was typed brings its field into view with focus
+  /// (G-73), as on the entry sheets (Q017: "Nothing to change." was drawn
+  /// under the value field, out of view above Save correction, so Save
+  /// seemed to do nothing).
+  final _focus = FieldFocus();
+
   bool _busy = false;
 
   /// The versions' machinery is shown (U038); closed when the sheet opens.
@@ -391,6 +397,7 @@ class _EntryDetailState extends State<_EntryDetail> {
     _diastolic.dispose();
     _context.dispose();
     _when.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -426,12 +433,14 @@ class _EntryDetailState extends State<_EntryDetail> {
     }
   });
 
+  /// The form's first field: where an error without a field of its own
+  /// shows.
+  String get _firstField =>
+      _correctingKind == RecordKind.bloodPressure ? 'systolic' : 'value';
+
   /// An error without a field of its own shows on the form's first field.
   String? _errorFor(S s, String field) {
-    final first = _correctingKind == RecordKind.bloodPressure
-        ? 'systolic'
-        : 'value';
-    return _errorCode != null && (_errorField ?? first) == field
+    return _errorCode != null && (_errorField ?? _firstField) == field
         ? s.inputError(_errorCode!)
         : null;
   }
@@ -473,6 +482,7 @@ class _EntryDetailState extends State<_EntryDetail> {
               child: TextField(
                 key: ValueKey(key),
                 controller: c,
+                focusNode: _focus[field],
                 autofocus: autofocus,
                 keyboardType: number
                     ? const TextInputType.numberWithOptions(decimal: true)
@@ -738,8 +748,10 @@ class _EntryDetailState extends State<_EntryDetail> {
       if (mounted) Navigator.of(context).pop(true);
     } on InputError catch (e) {
       setState(() => _answer(e.code, field: e.field));
+      _focus.focusAfterFrame(this, _errorField ?? _firstField);
     } on RecordValidationError catch (e) {
       setState(() => _answer(e.code));
+      _focus.focusAfterFrame(this, _firstField);
     } on StorageWriteRefused catch (e) {
       setState(() => _answer(e.code, save: true));
     } on StorageNotResponding catch (e) {

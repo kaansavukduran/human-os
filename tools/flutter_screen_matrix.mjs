@@ -449,6 +449,49 @@ for (const locale of LOCALES) {
   GROUPS.push({ variant: 'q016', vp: 'small-phone', locale, screens: Q016_IDS });
   GROUPS.push({ variant: 'q016-text-2x', fontSize: '32px', ref: 'q016', vp: 'small-phone', locale, screens: Q016_IDS });
 }
+// Q017 (after S004, U053, U054, U055 and U056): the lines and dialogs those
+// changed, on one page per group, in this order. The weight card's store
+// refusal and its unknown outcome (U054's line of its own under the field,
+// U055 wrapped in full); a long error under a field (Activity's time, the
+// measurement sheet's value; U055: no line limit); a Timeline correction's
+// store refusal and unknown outcome; the "Entered in error" dialog and its
+// refused change (the line under the actions); a plan's pause refused (the
+// Medications line, U055/U056), the "Stop this plan?" dialog and its
+// refused stop; the Your data card's refusal of a damaged backup file
+// (U056), twice. A refusal is reached as in Q016 (the store filled with
+// SYNTHETIC keys); the unknown outcome by making the browser's next read
+// of the app's key fail once, as a storage read that errors (a DOMException
+// thrown by Storage.getItem in the page, the app itself unchanged and no
+// fault hook in it): the write is then never attempted, and the app can
+// only say it may not be saved (SAVE_FAILED). Weight and its unknown
+// outcome come before the glucose save the corrections need, so that save
+// is a later write on the same log. At 320x640, 1× and 2× text, EN and TR.
+// "Start a new vault?" is not reached: a web build keeps no vault.
+const Q017_IDS = [
+  'Today: weight refused',
+  'Today: weight unknown outcome',
+  'Activity: time error',
+  'Today: measurement error',
+  'Timeline: correction refused',
+  'Timeline: correction unknown outcome',
+  'Timeline: entered in error dialog',
+  'Timeline: entered in error refused',
+  'Medications: pause refused line',
+  'Medications: stop dialog',
+  'Medications: stop refused',
+  'Today: restore damaged file',
+  'Today: restore damaged file again',
+];
+// The cells that press a save and judge the answer (refused_save_*).
+const Q017_SAVE_IDS = Q017_IDS.filter((id) => !/dialog$/.test(id));
+const Q017_DIALOG_IDS = Q017_IDS.filter((id) => /dialog$/.test(id));
+for (const locale of LOCALES) {
+  GROUPS.push({ variant: 'q017', vp: 'small-phone', locale, screens: Q017_IDS });
+  GROUPS.push({ variant: 'q017-text-2x', fontSize: '32px', ref: 'q017', vp: 'small-phone', locale, screens: Q017_IDS });
+}
+// The SYNTHETIC "backup" the Q017 restore cells choose: not a backup at all.
+const SYNTHETIC_DAMAGED_NAME = 'q017-synthetic-damaged-backup.json';
+const SYNTHETIC_DAMAGED = '{"SYNTHETIC": "Q017 screen matrix: not a Human OS backup", "cut": ';
 // The SYNTHETIC file: invented values on invented dates, one line for each
 // outcome. Line 1 names the columns; lines 2–5 are added (line 5 quotes a
 // kind name that holds the separator); lines 6–14 are skipped, one reason
@@ -622,6 +665,33 @@ const Q016_TEXT = {
     actWhat: /^Ne olduğu \(ör\. yürüyüş, bisiklet\)/, condName: /^Ne olduğu, kendi sözlerinle/, foodWhat: /^Ne olduğu/,
     feelTitle: 'Nasıl hissediyorsun', planAdd: 'Planı yaz', planSchedule: /^Nasıl kullanılacağı/, pause: 'Planı duraklat',
     synthetic: { act: 'Sentetik yürüyüş', cond: 'Sentetik belirti', food: 'Sentetik çorba', medA: 'Sentetik tablet A', medB: 'Sentetik tablet B', plan: 'Sentetik: her sabah bir tane' },
+  },
+};
+// The words the Q017 cells look for (lib/src/l10n/strings.dart). `unknown`
+// is SAVE_FAILED, the text for a write whose outcome the app cannot know
+// (it promises nothing either way); `refused` is Q016's VAULT_WRITE_FAILED.
+const Q017_TEXT = {
+  'en-US': {
+    unknown: 'Storage failed: this entry may not be saved. Try again; if it later shows up twice, mark one copy entered in error.',
+    timeFormat: 'Write the time on a 24-hour clock as YYYY-MM-DD HH:MM or HH:MM, e.g. 2026-11-07 07:30 or 07:30.',
+    notPositive: 'Enter a number greater than 0. Nothing was saved.',
+    eie: 'Entered in error', eieTitle: 'Mark as entered in error?',
+    eieBody: 'Use this when this entry should never have been saved (for example, a whole wrong entry). It stops counting and stays in history marked as withdrawn. If it was a correction, the previous version counts again.',
+    stop: 'Stop the plan', stopTitle: 'Stop this plan?', cancel: 'Cancel',
+    stopBody: 'The plan is kept in history as stopped. “Follow the plan again” brings it back.',
+    noWeight: 'No weight recorded yet.', closeSnack: 'Close',
+    tryAnother: 'You can choose another file to try again.',
+  },
+  'tr-TR': {
+    unknown: 'Depolama hata verdi: bu kayıt yazılmamış olabilir. Tekrar dene; daha sonra iki kez görünürse birini yanlışlıkla girildi olarak işaretle.',
+    timeFormat: 'Zamanı 24 saatlik düzende YYYY-AA-GG SS:DD ya da SS:DD yaz, ör. 2026-11-07 07:30 ya da 07:30.',
+    notPositive: 'Sıfırdan büyük bir sayı gir. Hiçbir şey kaydedilmedi.',
+    eie: 'Yanlışlıkla girildi', eieTitle: 'Yanlışlıkla girildi olarak işaretlensin mi?',
+    eieBody: 'Bu kayıt hiç kaydedilmemeliydiyse kullan (ör. baştan sona yanlış bir kayıt). Artık hesaba katılmaz ve geçmişte geri çekildi olarak kalır. Bir düzeltmeyse önceki sürüm yeniden geçerli olur.',
+    stop: 'Planı bırak', stopTitle: 'Bu plan bırakılsın mı?', cancel: 'Vazgeç',
+    stopBody: 'Plan geçmişte bırakıldı olarak kalır. “Plana yeniden başla” ile geri gelir.',
+    noWeight: 'Henüz ağırlık kaydı yok.', closeSnack: 'Kapat',
+    tryAnother: 'Yeniden denemek için başka bir dosya seçebilirsin.',
   },
 };
 // U044: every 2× group (one with a browser font size) is checked by
@@ -1637,7 +1707,14 @@ async function runPass(root, mode) {
     const fillInSheet = async (pattern, text, replace = false) => {
       const box = page.getByRole('textbox', { name: pattern }).first();
       await reveal(box, sheetX, true);
-      await tap(box);
+      // Inside the field's box, near its node's top (Q017): the node also
+      // holds the helper or error text under the box, several lines at 2x
+      // text, and a tap at its middle landed there, which does not focus
+      // the field (the correction's value stayed "6", the measurement's
+      // "0").
+      const fb = await box.boundingBox({ timeout: 2_000 }).catch(() => null);
+      if (fb && fb.y >= 0 && fb.y + 28 <= vp.height && fb.x >= 0 && fb.x + fb.width <= vp.width) await page.mouse.click(fb.x + fb.width / 2, fb.y + Math.min(28, fb.height / 2));
+      else await tap(box);
       await page.waitForTimeout(350);
       if (replace) {
         await page.keyboard.press('ControlOrMeta+A');
@@ -2825,6 +2902,36 @@ async function runPass(root, mode) {
       try { localStorage.setItem('q016-fill-probe', 'x'.repeat(64)); localStorage.removeItem('q016-fill-probe'); } catch { full = true; }
       return { keys: n, full };
     }).catch((e) => ({ keys: 0, full: false, error: e.message.split('\n')[0] }));
+    // Q017: the browser's next read of the app's key ('hhos.vault.v1')
+    // throws once, a SYNTHETIC DOMException from Storage.getItem, as a
+    // storage read that errors; every other read, and every read after
+    // that one, goes to the real store. The app is not changed: this is
+    // the page's own Storage object, as a browser whose storage failed
+    // would answer. readFaultDone says whether it fired, and takes the
+    // patch away.
+    const failNextRead = () => page.evaluate(() => {
+      const real = Storage.prototype.getItem;
+      window.q017ReadFault = { armed: true, fired: 0, real };
+      Storage.prototype.getItem = function getItem(k) {
+        const f = window.q017ReadFault;
+        if (f?.armed && k === 'hhos.vault.v1') {
+          f.armed = false;
+          f.fired++;
+          Storage.prototype.getItem = f.real;
+          throw new DOMException('SYNTHETIC read failure (Q017 screen matrix)', 'UnknownError');
+        }
+        return real.call(this, k);
+      };
+      return { armed: true };
+    }).catch((e) => ({ armed: false, error: e.message.split('\n')[0] }));
+    const readFaultDone = () => page.evaluate(() => {
+      const f = window.q017ReadFault;
+      if (!f) return { fired: 0 };
+      if (Storage.prototype.getItem !== f.real) Storage.prototype.getItem = f.real;
+      const out = { fired: f.fired, leftArmed: f.armed };
+      window.q017ReadFault = null;
+      return out;
+    }).catch(() => ({ fired: null }));
     const freeStore = () => page.evaluate(() => {
       let n = 0;
       for (const k of Object.keys(localStorage)) if (k.startsWith('q016-fill-')) { localStorage.removeItem(k); n++; }
@@ -2853,7 +2960,12 @@ async function runPass(root, mode) {
     // notice at 2× a span 436 px tall before the reveal and 45 px after.
     // The node's box is the laid-out rect of the line.
     const nodeOf = (loc) => loc.locator('xpath=ancestor-or-self::flt-semantics[1]');
-    const failureLoc = () => nodeOf(page.getByText(S16.anyFailure).or(page.getByLabel(S16.anyFailure)).first());
+    // Within the semantics tree (Q017): Flutter's web engine also copies
+    // a live region's words into its announcement host (aria-live, no
+    // box, outside any semantics node), which a page-wide search can find
+    // first; the line was then "not found" or "not brought into view".
+    const sem = () => page.locator('flt-semantics-host');
+    const failureLoc = () => nodeOf(sem().getByText(S16.anyFailure).or(sem().getByLabel(S16.anyFailure)).first());
     const sheetSave = () => page.getByRole('button', { name: T.save, exact: true }).first();
     // Fills the store, presses [save] as a person does, and reads the line
     // [msg] the page then shows: where it is 1 s later, before the tool
@@ -2861,15 +2973,28 @@ async function runPass(root, mode) {
     // the sheet's Save bar, or the bottom bar on a screen), its whole
     // text, and the log before and after. [still] tells whether the page
     // still offers to save (nothing was shown as saved).
-    const refusedSave = async (id, save, msg, { inSheet = true, top: top0, still, snackBar = false } = {}) => {
+    // Q017: [fault] 'full' fills the store as above; 'read' makes the
+    // browser's next read of the app's key throw once (failNextRead); 'none'
+    // presses save on a store with room (an error about what was typed).
+    // [x0]: where to wheel on a page (default pageX).
+    const refusedSave = async (id, save, msg, { inSheet = true, top: top0, still, snackBar = false, fault = 'full', x0 = null, field = null, inDialog = false } = {}) => {
       let top = top0 ?? (inSheet ? 0 : 56);
-      const r = { storeBefore: await store() };
-      await reveal(save, inSheet ? sheetX : await pageX(), inSheet);
-      r.fill = await fillStore();
+      const r = { storeBefore: await store(), fault };
+      // A dialog's button (Q017) is already in the window (the cell scrolled
+      // the dialog to it); the page's bottom bar lies under the dialog, so
+      // it is not the button's limit.
+      if (!inDialog) await reveal(save, inSheet ? sheetX : (x0 ?? await pageX()), inSheet);
+      if (fault === 'full') r.fill = await fillStore();
+      else if (fault === 'read') r.readFault = await failNextRead();
       await tap(save);
       await msg.waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {});
       await page.waitForTimeout(1_000);
       const b = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
+      // Q017: the field a line under a field is about, at the same moment.
+      if (field) {
+        const f = await field.boundingBox({ timeout: 1_000 }).catch(() => null);
+        r.fieldBox = f && { x: Math.round(f.x), y: Math.round(f.y), w: Math.round(f.width), h: Math.round(f.height) };
+      }
       const bar = inSheet ? await sheetBarTop() : null;
       // On a page, the top bar's bottom: its title wraps at 2× text (the
       // import page's bar is about 196 px tall at 2× TR), so a fixed 56 px
@@ -2896,6 +3021,8 @@ async function runPass(root, mode) {
       // A snack bar's lines, for text_scaled_2x, while it is shown.
       const atSaveLines = snackBar ? await perLine(page, msg, vp, { pitch: true }) : null;
       r.text = (await msg.count()) > 0 ? noJoin(await nameIn(msg)) : null;
+      // Taken away before the tool reads the store itself.
+      if (fault === 'read') r.readFault = { ...r.readFault, ...(await readFaultDone()) };
       r.storeAfter = await store();
       r.freed = await freeStore();
       r.still = still ? await still() : null;
@@ -2911,7 +3038,7 @@ async function runPass(root, mode) {
       // 40 px steps is its whole height (a clipped box is never taller).
       let whole = null;
       if (!snackBar && b) {
-        const x = inSheet ? sheetX : await pageX();
+        const x = inSheet ? sheetX : (x0 ?? await pageX());
         await reveal(msg, x, inSheet);
         const seen = async () => {
           const u = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
@@ -3055,8 +3182,9 @@ async function runPass(root, mode) {
         perLine: true,
         x: () => null,
         area: 'Medications',
-        snackBar: true,
-        probeLines: () => q16['Medications: pause failed']?.probeLines ?? null,
+        // A line under the plan's actions since U055 (no longer a snack
+        // bar, Q017): judged as a line, brought into view and swept for
+        // its whole height.
         q016: true,
         go: async () => {
           // The plan of the cell before, saved now that the store has room
@@ -3091,7 +3219,6 @@ async function runPass(root, mode) {
           await reveal(pause, mx);
           await refusedSave('Medications: pause failed', pause, failureLoc(), {
             inSheet: false,
-            snackBar: true,
             still: async () => (await page.getByRole('button', { name: S16.pause, exact: true }).count()) > 0,
           });
         },
@@ -3110,6 +3237,347 @@ async function runPass(root, mode) {
         await refusedSave('Medications: dose save failed', sheetSave(), failureLoc(), { still: stillSheet(T.medsDose) });
       }),
     });
+
+    // Q017 cells (after S004, U053–U056). Each save cell is judged as a
+    // Q016 cell (refusedSave), with the words its state must say.
+    const S17 = Q017_TEXT[g.locale];
+    const Qt = Q_TEXT[g.locale];
+    // What each Q017 cell expects: [words, how the state was reached].
+    const q17want = {};
+    const lineLoc = (re) => nodeOf(sem().getByText(re).or(sem().getByLabel(re)).first());
+    const exactRe = (t) => new RegExp(`^${esc(t).replace(/-/g, '-[\\u2060]?')}$`);
+    const startRe = (t) => new RegExp(`^${esc(t).replace(/-/g, '-[\\u2060]?')}`);
+    const weightSave = () => page.getByRole('button', { name: Qt.weightSave, exact: true }).first();
+    const weightBox = () => page.getByRole('textbox', { name: Qt.weightField }).first();
+    const todayX = async () => wheelX('Today');
+    // The weight card's field, typed once (it keeps the text after a refusal).
+    const weightTyped = async () => {
+      const w = weightBox();
+      await reveal(w, await todayX());
+      await tap(w);
+      await page.waitForTimeout(300);
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.type(SYNTHETIC_BODY.weight, { delay: 40 });
+      await page.waitForTimeout(200);
+    };
+    // Nothing shown as saved: the card still says no weight is recorded,
+    // and offers its Save.
+    const weightStill = async () => (await lineLoc(startRe(S17.noWeight)).count()) > 0 && (await weightSave().count()) > 0;
+    // The Timeline record sheet of the synthetic glucose (Q008's), open.
+    const glucoseRecord = async () => {
+      if ((await xh(T.versions).count()) > 0) return;
+      await open('Timeline');
+      await H(names.Timeline.heading).waitFor({ timeout: 15_000 });
+      const tx = await wheelX('Timeline');
+      const row = page.getByRole('button', { name: U.glucoseRow }).first();
+      await reveal(row, tx);
+      await tap(row);
+      sheetOpen = true;
+      await xh(T.versions).waitFor({ timeout: 15_000 });
+      await page.waitForTimeout(500);
+      const b = await xh(T.versions).boundingBox({ timeout: 2_000 }).catch(() => null);
+      sheetX = b ? Math.max(2, b.x - 8) : 6;
+    };
+    const correctionOpen = async () => {
+      if ((await page.getByRole('button', { name: U.saveCorrection, exact: true }).count()) > 0) return;
+      await glucoseRecord();
+      const c = page.getByRole('button', { name: U.correct, exact: true }).first();
+      await reveal(c, sheetX, true);
+      await tap(c);
+      await page.waitForTimeout(800);
+      await fillInSheet(U.glucoseValue, '6.5', true);
+    };
+    const correctionStill = async () => (await page.getByRole('button', { name: U.saveCorrection, exact: true }).count()) > 0;
+    // Medications: an item with a plan (Q016's synthetic ones).
+    const medPlan = async () => {
+      await atArea('Medications');
+      const mx = await wheelX('Medications');
+      const pause = page.getByRole('button', { name: S16.pause, exact: true }).first();
+      if ((await pause.count()) > 0 || (await reveal(pause, mx))) return;
+      await medItem();
+      const planBtn = page.getByRole('button', { name: S16.planAdd, exact: true }).first();
+      await reveal(planBtn, mx);
+      await tap(planBtn);
+      sheetOpen = true;
+      await xh(S16.planAdd).waitFor({ timeout: 15_000 });
+      await page.waitForTimeout(600);
+      const b = await xh(S16.planAdd).boundingBox({ timeout: 2_000 }).catch(() => null);
+      sheetX = b ? Math.max(2, b.x - 8) : 6;
+      await fillInSheet(S16.planSchedule, S16.synthetic.plan);
+      await reveal(sheetSave(), sheetX, true);
+      await tap(sheetSave());
+      await xh(S16.planAdd).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
+      sheetOpen = false;
+      await page.waitForTimeout(800);
+    };
+    // A dialog's title, by its words (a heading in the dialog's route).
+    const dialogTitle = (t) => page.getByRole('heading', { name: exactRe(t) }).or(page.getByText(exactRe(t))).or(page.getByLabel(exactRe(t))).first();
+    const q17dialog = {};
+    // The dialog's parts as the semantics tree has them: each must be one
+    // node with the whole words, and its confirming button must be
+    // reachable in the window by scrolling the dialog (U055: scrollable).
+    const readDialog = async (id, parts, confirm) => {
+      const r = { parts: {} };
+      const dx = 30;
+      for (const [k, t] of Object.entries(parts)) {
+        const loc = k === 'confirm' || k === 'cancel' ? page.getByRole('button', { name: exactRe(t) }).last() : lineLoc(exactRe(t));
+        if (t == null) continue;
+        r.parts[k] = { want: t, found: (await loc.count()) > 0 };
+      }
+      const c = page.getByRole('button', { name: exactRe(confirm) }).last();
+      let box = null;
+      for (let i = 0; i < 20; i++) {
+        box = await c.boundingBox({ timeout: 1_000 }).catch(() => null);
+        if (box && box.y >= 0 && box.y + box.height <= vp.height) break;
+        await page.mouse.move(dx, vp.height / 2);
+        await page.mouse.wheel(0, 120);
+        await page.waitForTimeout(200);
+      }
+      r.confirmBox = box && { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width), h: Math.round(box.height) };
+      r.confirmInWindow = !!box && box.y >= 0 && box.y + box.height <= vp.height && box.x >= 0 && box.x + box.width <= vp.width + 0.5;
+      // Back to the dialog's top, where its title is.
+      for (let i = 0; i < 10; i++) { await page.mouse.move(dx, vp.height / 2); await page.mouse.wheel(0, -600); await page.waitForTimeout(80); }
+      await page.waitForTimeout(300);
+      q17dialog[id] = r;
+    };
+    // Cells: [words wanted, fault, how], and the go of each.
+    const fieldCell = (id, want, fault, go) => {
+      q17want[id] = { want, fault };
+      return {
+        label: (want ?? 'the line the card shows').slice(0, 60),
+        // By its first words, as failureLoc finds it (the said check
+        // compares the whole text).
+        target: () => lineLoc(startRe((q17want[id].want ?? '\u0000').slice(0, 40))),
+        perLine: true,
+        x: () => (q17want[id].inSheet ? sheetX : q17want[id].x ?? null),
+        get sheet() { return !!q17want[id].inSheet; },
+        q017: true,
+        go: async () => go(),
+      };
+    };
+    Object.assign(EXTRA, {
+      'Today: weight refused': fieldCell('Today: weight refused', S16.failed[0], 'full', async () => {
+        await atArea('Today');
+        await weightTyped();
+        q17want['Today: weight refused'].x = await todayX();
+        await refusedSave('Today: weight refused', weightSave(), failureLoc(), { inSheet: false, x0: q17want['Today: weight refused'].x, still: weightStill, field: weightBox() });
+      }),
+      'Today: weight unknown outcome': fieldCell('Today: weight unknown outcome', S17.unknown, 'read', async () => {
+        await atArea('Today');
+        await weightTyped();
+        q17want['Today: weight unknown outcome'].x = await todayX();
+        await refusedSave('Today: weight unknown outcome', weightSave(), failureLoc(), { inSheet: false, fault: 'read', x0: q17want['Today: weight unknown outcome'].x, still: weightStill, field: weightBox() });
+      }),
+      'Activity: time error': fieldCell('Activity: time error', S17.timeFormat, 'none', async () => {
+        q17want['Activity: time error'].inSheet = true;
+        await openSheet('Activity', U.actAdd, U.actAdd);
+        await fillInSheet(S16.actWhat, S16.synthetic.act);
+        await fillInSheet(U.actWhen, U.badTime, true);
+        await refusedSave('Activity: time error', sheetSave(), lineLoc(startRe(S17.timeFormat.slice(0, 24))), { fault: 'none', still: stillSheet(U.actAdd), field: textbox(U.actWhen) });
+      }),
+      'Today: measurement error': fieldCell('Today: measurement error', S17.notPositive, 'none', async () => {
+        q17want['Today: measurement error'].inSheet = true;
+        await closeSheet();
+        await openGlucoseSheet();
+        await pickChip(U.glucoseUnit, sheetX);
+        await fillInSheet(U.glucoseValue, '0', true);
+        const save = page.getByRole('button', { name: U.saveMeasurement, exact: true }).first();
+        await refusedSave('Today: measurement error', save, lineLoc(exactRe(S17.notPositive)), {
+          fault: 'none',
+          still: async () => (await page.getByRole('button', { name: U.saveMeasurement, exact: true }).count()) > 0,
+          field: textbox(U.glucoseValue),
+        });
+      }),
+      'Timeline: correction refused': fieldCell('Timeline: correction refused', S16.failed[0], 'full', async () => {
+        q17want['Timeline: correction refused'].inSheet = true;
+        // The glucose the corrections need, saved from the sheet the cell
+        // before left open (its value typed again), as a person tries again.
+        if ((await page.getByRole('button', { name: U.saveMeasurement, exact: true }).count()) === 0) await openGlucoseSheet();
+        await pickChip(U.glucoseUnit, sheetX);
+        await fillInSheet(U.glucoseValue, '6', true);
+        const save = page.getByRole('button', { name: U.saveMeasurement, exact: true }).first();
+        await reveal(save, sheetX, true);
+        await tap(save);
+        await chipLoc(U.glucoseTiming).waitFor({ state: 'detached', timeout: 15_000 }).catch(() => {});
+        sheetOpen = false;
+        await page.waitForTimeout(600);
+        chipPicks = new Map();
+        // "Saved: 6 mmol/L" stays until closed when navigation is
+        // accessible (semantics on, as here); a person closes it. Left
+        // open it covered the later cells' lines at the window bottom.
+        const close = page.getByRole('button', { name: S17.closeSnack, exact: true }).first();
+        if ((await close.count()) > 0) { await tap(close); await page.waitForTimeout(500); }
+        await correctionOpen();
+        const save2 = page.getByRole('button', { name: U.saveCorrection, exact: true }).first();
+        await refusedSave('Timeline: correction refused', save2, failureLoc(), { still: correctionStill, field: textbox(U.glucoseValue) });
+      }),
+      'Timeline: correction unknown outcome': fieldCell('Timeline: correction unknown outcome', S17.unknown, 'read', async () => {
+        q17want['Timeline: correction unknown outcome'].inSheet = true;
+        await correctionOpen();
+        const save = page.getByRole('button', { name: U.saveCorrection, exact: true }).first();
+        await refusedSave('Timeline: correction unknown outcome', save, failureLoc(), { fault: 'read', still: correctionStill, field: textbox(U.glucoseValue) });
+      }),
+      'Timeline: entered in error dialog': {
+        label: S17.eieTitle,
+        target: () => dialogTitle(S17.eieTitle),
+        perLine: true,
+        x: () => 30,
+        sheet: true,
+        q017dialog: true,
+        go: async () => {
+          await glucoseRecord();
+          // Leave the correction (its Cancel), back to the record's actions.
+          const cc = page.getByRole('button', { name: exactRe(S17.cancel) }).first();
+          if (await correctionStill()) { await reveal(cc, sheetX, true); await tap(cc); await page.waitForTimeout(600); }
+          const eie = page.getByRole('button', { name: exactRe(S17.eie) }).first();
+          await reveal(eie, sheetX, true);
+          await tap(eie);
+          await dialogTitle(S17.eieTitle).waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {});
+          await page.waitForTimeout(700);
+          await readDialog('Timeline: entered in error dialog', { title: S17.eieTitle, body: S17.eieBody, cancel: S17.cancel, confirm: S17.eie }, S17.eie);
+        },
+      },
+      'Timeline: entered in error refused': fieldCell('Timeline: entered in error refused', S16.failed[0], 'full', async () => {
+        q17want['Timeline: entered in error refused'].inSheet = true;
+        const confirm = page.getByRole('button', { name: exactRe(S17.eie) }).last();
+        // The dialog of the cell before; its confirming button brought
+        // into the window first (the dialog scrolls at 2×).
+        if (!(await dialogTitle(S17.eieTitle).count())) {
+          await glucoseRecord();
+          const eie = page.getByRole('button', { name: exactRe(S17.eie) }).first();
+          await reveal(eie, sheetX, true);
+          await tap(eie);
+          await page.waitForTimeout(700);
+        }
+        for (let i = 0; i < 20; i++) {
+          const b = await confirm.boundingBox({ timeout: 1_000 }).catch(() => null);
+          if (b && b.y >= 0 && b.y + b.height <= vp.height) break;
+          await page.mouse.move(30, vp.height / 2);
+          await page.mouse.wheel(0, 120);
+          await page.waitForTimeout(200);
+        }
+        await refusedSave('Timeline: entered in error refused', confirm, failureLoc(), {
+          inDialog: true,
+          still: async () => (await page.getByRole('button', { name: exactRe(S17.eie) }).count()) > 0 && (await xh(T.versions).count()) > 0,
+        });
+      }),
+      'Medications: pause refused line': fieldCell('Medications: pause refused line', S16.failed[0], 'full', async () => {
+        await closeSheet();
+        await medPlan();
+        const mx = await wheelX('Medications');
+        q17want['Medications: pause refused line'].x = mx;
+        const pause = page.getByRole('button', { name: S16.pause, exact: true }).first();
+        await refusedSave('Medications: pause refused line', pause, failureLoc(), {
+          inSheet: false,
+          x0: mx,
+          still: async () => (await page.getByRole('button', { name: S16.pause, exact: true }).count()) > 0,
+        });
+      }),
+      'Medications: stop dialog': {
+        label: S17.stopTitle,
+        target: () => dialogTitle(S17.stopTitle),
+        perLine: true,
+        x: () => 30,
+        sheet: true,
+        q017dialog: true,
+        go: async () => {
+          await medPlan();
+          const mx = await wheelX('Medications');
+          const stop = page.getByRole('button', { name: exactRe(S17.stop) }).first();
+          await reveal(stop, mx);
+          await tap(stop);
+          await dialogTitle(S17.stopTitle).waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {});
+          await page.waitForTimeout(700);
+          await readDialog('Medications: stop dialog', { title: S17.stopTitle, body: S17.stopBody, cancel: S17.cancel, confirm: S17.stop }, S17.stop);
+        },
+      },
+      'Medications: stop refused': fieldCell('Medications: stop refused', S16.failed[0], 'full', async () => {
+        const confirm = page.getByRole('button', { name: exactRe(S17.stop) }).last();
+        if (!(await dialogTitle(S17.stopTitle).count())) {
+          await medPlan();
+          const stop = page.getByRole('button', { name: exactRe(S17.stop) }).first();
+          await reveal(stop, await wheelX('Medications'));
+          await tap(stop);
+          await page.waitForTimeout(700);
+        }
+        for (let i = 0; i < 20; i++) {
+          const b = await confirm.boundingBox({ timeout: 1_000 }).catch(() => null);
+          if (b && b.y >= 0 && b.y + b.height <= vp.height) break;
+          await page.mouse.move(30, vp.height / 2);
+          await page.mouse.wheel(0, 120);
+          await page.waitForTimeout(200);
+        }
+        q17want['Medications: stop refused'].x = await wheelX('Medications');
+        await refusedSave('Medications: stop refused', confirm, failureLoc(), {
+          inSheet: false,
+          inDialog: true,
+          x0: q17want['Medications: stop refused'].x,
+          still: async () => (await page.getByRole('button', { name: S16.pause, exact: true }).count()) > 0,
+        });
+      }),
+      'Today: restore damaged file': fieldCell('Today: restore damaged file', null, 'file', async () => restoreDamaged('Today: restore damaged file')),
+      'Today: restore damaged file again': fieldCell('Today: restore damaged file again', null, 'file', async () => restoreDamaged('Today: restore damaged file again')),
+    });
+    // The Your data card's restore with the SYNTHETIC damaged file: what the
+    // card says is read, and must end with the way out (another file).
+    async function restoreDamaged(id) {
+      await atArea('Today');
+      const tx = await todayX();
+      q17want[id].x = tx;
+      const btn = page.getByRole('button', { name: T.restore, exact: true }).first();
+      const msg = lineLoc(new RegExp(`${esc(S17.tryAnother)}$`));
+      const r = { storeBefore: await store(), fault: 'file' };
+      await reveal(btn, tx);
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15_000 }).catch(() => null), tap(btn)]);
+      r.chooser = !!chooser;
+      if (chooser) await chooser.setFiles({ name: SYNTHETIC_DAMAGED_NAME, mimeType: 'application/json', buffer: Buffer.from(SYNTHETIC_DAMAGED, 'utf8') });
+      await msg.waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {});
+      await page.waitForTimeout(1_000);
+      const b = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
+      const navTop = vp.touch ? await page.evaluate((vh) => {
+        const tops = [...document.querySelectorAll('flt-semantics-host [role="tab"]')].map((e) => e.getBoundingClientRect().top).filter((t) => t > vh / 2);
+        return tops.length ? Math.min(...tops) : null;
+      }, vp.height).catch(() => null) : null;
+      const top = 56;
+      const limit = navTop ?? vp.height;
+      r.view = { box: b && { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }, top, limit: Math.round(limit), limitIs: navTop != null ? 'the bottom bar' : 'the window bottom' };
+      const shot = `${g.variant}_${g.vp}_${g.locale}_${id.replace(/[^A-Za-z]+/g, '-')}_at-save.png`;
+      await page.screenshot({ path: join(out, shot) }).catch(() => {});
+      r.screenshotAt = shot;
+      r.text = (await msg.count()) > 0 ? noJoin(await nameIn(msg)) : null;
+      r.storeAfter = await store();
+      let whole = null;
+      if (b) {
+        await reveal(msg, tx);
+        const seen = async () => {
+          const u = await msg.boundingBox({ timeout: 1_000 }).catch(() => null);
+          if (u && (!whole || u.height > whole.height)) whole = u;
+        };
+        await seen();
+        for (const [dy, n] of [[-40, 8], [40, 16], [-40, 8]]) {
+          for (let i = 0; i < n; i++) { await page.mouse.move(tx, vp.height / 2); await page.mouse.wheel(0, dy); await page.waitForTimeout(80); await seen(); }
+        }
+      }
+      r.view.wholeHeight = whole ? Math.round(whole.height) : null;
+      const space = limit - top;
+      const fits = !!b && b.y >= top && b.x >= 0 && b.x + b.width <= vp.width + 0.5 && b.y + b.height <= limit + 2;
+      r.view.inView = fits && whole != null && (b.height >= whole.height - 2 || (whole.height > space && b.y <= top + 24 && b.y + b.height >= limit - 2));
+      // Restore is still offered: the card's button, under the line and
+      // the card's explanation (at 2x text out of the semantics tree until
+      // scrolled to): looked for below, then above.
+      for (const [dy, n] of [[200, 15], [-200, 40]]) {
+        for (let i = 0; i < n && (await btn.count()) === 0; i++) {
+          await page.mouse.move(tx, vp.height / 2);
+          await page.mouse.wheel(0, dy);
+          await page.waitForTimeout(150);
+        }
+      }
+      r.still = (await btn.count()) > 0;
+      q16[id] = r;
+      q17want[id].want = r.text && r.text.endsWith(S17.tryAnother) ? r.text : null;
+      log('q017', id, JSON.stringify({ ...r, storeBefore: r.storeBefore?.length, storeAfter: r.storeAfter?.length }));
+    }
 
     // The light-theme group chooses Light in Settings first (dark is the
     // default).
@@ -3841,6 +4309,60 @@ async function runPass(root, mode) {
             `1 s after the press, before any scroll: ${v.box ? `box ${v.box.x},${v.box.y} ${v.box.w}x${v.box.h} (bottom ${v.box.y + v.box.h})` : 'not found'}; whole line ${v.wholeHeight ?? '?'} px tall; space ${v.top}..${v.limit} (${v.limitIs})${v.inView ? '' : `; NOT wholly in view${r.screenshotAt ? ` (${r.screenshotAt})` : ''}`}`);
         }
       }
+      // Q017: the Q016 checks for every Q017 cell that presses a save, with
+      // the words its state must say: the store's refusal ("Not saved: …
+      // Nothing was written"), the unknown outcome of a read that failed
+      // (SAVE_FAILED, "may not be saved"), an error about what was typed,
+      // or the Your data card's refusal of a damaged file (ending with the
+      // way out). The stored log is the same before and after, the page
+      // still offers the change, and the line is wholly in view 1 s after
+      // the press. A line under a field (FieldRefusal, a field's error)
+      // also has its field at least partly in view then, unless the line
+      // alone fills the space.
+      if (mode === 'release' && Q017_SAVE_IDS.includes(id)) {
+        const r = q16[id];
+        const w = q17want[id] ?? {};
+        const names17 = ['refused_save_said', 'refused_save_writes_nothing', 'refused_save_in_view'];
+        if (!r) {
+          for (const c of names17) set(c, 'FAIL', `the cell did not reach its save${cell.navError ? `: ${cell.navError}` : ''}`);
+        } else {
+          cell.q017 = { fault: r.fault, fill: r.fill ?? null, readFault: r.readFault ?? null, chooser: r.chooser ?? null, freed: r.freed ?? null, view: r.view, fieldBox: r.fieldBox ?? null, text: r.text, storeBefore: r.storeBefore?.length ?? null, storeAfter: r.storeAfter?.length ?? null, still: r.still, screenshotAt: r.screenshotAt ?? null };
+          let reachedState;
+          let how;
+          if (r.fault === 'full') { reachedState = !!r.fill?.full; how = reachedState ? `store full (${r.fill.keys} synthetic filler keys; 64 more characters refused)` : 'store NOT full: the refused save was not reached'; }
+          else if (r.fault === 'read') { reachedState = r.readFault?.fired === 1; how = reachedState ? 'the browser\'s read of the app\'s key failed once (a SYNTHETIC DOMException from Storage.getItem), during the save' : `the read failure did NOT fire (${JSON.stringify(r.readFault)})`; }
+          else if (r.fault === 'file') { reachedState = r.chooser === true; how = reachedState ? `the SYNTHETIC file ${SYNTHETIC_DAMAGED_NAME} (not a backup) chosen` : 'the file chooser did NOT open'; }
+          else { reachedState = true; how = 'a store with room; the error is about what was typed'; }
+          const want = w.want;
+          const said = !!r.text && !!want && r.text === noJoin(want);
+          set('refused_save_said', reached && reachedState && said ? 'PASS' : 'FAIL',
+            `${how}; ${r.text ? `"${r.text.slice(0, 160)}${r.text.length > 160 ? '…' : ''}"` : 'no line'} (${said ? 'the words for this state' : `NOT the words for this state${want ? `: "${noJoin(want).slice(0, 80)}…"` : ''}`})`);
+          const same = r.storeBefore != null && r.storeAfter != null && r.storeBefore === r.storeAfter;
+          set('refused_save_writes_nothing', reached && reachedState && same && r.still === true ? 'PASS' : 'FAIL',
+            `log before ${r.storeBefore?.length ?? 'unread'} characters, after ${r.storeAfter?.length ?? 'unread'} (${same ? 'identical' : 'CHANGED'}); still offers the change: ${r.still}${r.freed != null ? `; filler keys removed after: ${r.freed}` : ''}`);
+          const v = r.view;
+          const f = r.fieldBox;
+          // The field: some of it between the top and the line's top.
+          const fieldSeen = !f || !v.box || (f.y + f.h > v.top + 4 && f.y < v.box.y) || (v.wholeHeight != null && v.wholeHeight >= v.limit - v.top - 24);
+          set('refused_save_in_view', reached && reachedState && v.inView && fieldSeen ? 'PASS' : 'FAIL',
+            `1 s after the press, before any scroll: ${v.box ? `box ${v.box.x},${v.box.y} ${v.box.w}x${v.box.h} (bottom ${v.box.y + v.box.h})` : 'not found'}; whole line ${v.wholeHeight ?? '?'} px tall; space ${v.top}..${v.limit} (${v.limitIs})${f ? `; its field ${f.x},${f.y} ${f.w}x${f.h}${fieldSeen ? ' (in view above it)' : ' (NOT in view)'}` : ''}${v.inView ? '' : `; NOT wholly in view${r.screenshotAt ? ` (${r.screenshotAt})` : ''}`}`);
+        }
+      }
+      // Q017: a dialog the changes touched (U055: scrollable at 2×). Its
+      // title, explanation and both buttons are each one node with the
+      // whole words, and its confirming button can be scrolled into the
+      // window. (Where lines break is judged by eye: the web build draws
+      // text on a canvas.)
+      if (mode === 'release' && Q017_DIALOG_IDS.includes(id)) {
+        const r = q17dialog[id];
+        if (!r) set('dialog_whole', 'FAIL', `the dialog was not opened${cell.navError ? `: ${cell.navError}` : ''}`);
+        else {
+          cell.q017dialog = r;
+          const missing = Object.entries(r.parts).filter(([, p]) => !p.found).map(([k, p]) => `${k} "${p.want.slice(0, 40)}"`);
+          set('dialog_whole', reached && !missing.length && r.confirmInWindow ? 'PASS' : 'FAIL',
+            `${Object.keys(r.parts).length} parts read whole${missing.length ? `; MISSING: ${missing.join(', ')}` : ''}; confirm button ${r.confirmBox ? `${r.confirmBox.x},${r.confirmBox.y} ${r.confirmBox.w}x${r.confirmBox.h}` : 'not found'}${r.confirmInWindow ? ' in the window' : ' NOT in the window'}`);
+        }
+      }
       // Labs -> Same test over time (F004-S4/Q003): the section heading on
       // Labs is its own heading and the chart carries its spoken summary.
       if (mode === 'release' && reached && id === 'Labs: same test over time') {
@@ -4053,9 +4575,10 @@ const meta = {
     cancel_writes_nothing: 'Q011: Cancel on the preview: the development log (localStorage "hhos.vault.v1") is the same string after Cancel as before the file was chosen, "Nothing was saved." is in the window right after, and the guide with "Choose a file" is back',
     summary_shown: 'Q011: after the confirm, the summary ("4 added, 9 skipped"), where they went (on the Timeline, marked Imported, from the file) and "See them on the Timeline" are read; the development log grew by appending, with exactly 4 new imported records naming the file and hhos-measurements-csv-1',
     provenance_line_shown: 'Q011: the imported weight opened from the Timeline ("See them on the Timeline"), its Details opened by the cell: the details read "Imported" and "From the file “…”" with the synthetic file\'s name (TR "İçe aktarıldı", "“…” dosyasından")',
-    refused_save_said: `Q016: right before the cell's save the tool fills the page's localStorage with SYNTHETIC filler keys until the browser refuses 64 more characters (its own QuotaExceededError; nothing in the app is changed), then saves as a person does (the import's "${I_TEXT['en-US'].confirm}" with ${SYNTHETIC_IMPORT_NAME}; Save on the Activity, Conditions, Nutrition, feeling, Medications item, plan and dose sheets; a plan's "Pause the plan"): the page says so in its own words, read whole: on the import page I003's "Nothing was saved (CODE). The save could not finish, so none of the ${SYNTHETIC_IMPORT_COUNTS.add} measurements were kept, …" with a stable code (capitals, digits and _), never a type name; elsewhere one of the texts for a failed save listed in Q016_TEXT (never the generic "This value could not be saved."); a store that was not full fails the cell (the state was not reached)`,
-    refused_save_writes_nothing: 'Q016: the development log (localStorage "hhos.vault.v1") is the same string after the refused save as before it, and the page still offers to save (the sheet with its Save; the import\'s Add, brought into view, and no summary; the plan\'s Pause): nothing is shown as saved; the filler keys are removed right after',
-    refused_save_in_view: 'Q016: 1 s after the press, before the tool scrolls, the line saying the save failed lies wholly in view: below the window top (a sheet) or the top bar (a page: the bottom of its title, at least 56 px; the title wraps at 2×), above the sheet\'s pinned Save bar, a screen\'s bottom bar, or the window bottom (the import page), within 2 px (a snack bar, laid out right above the bottom bar, ends at most at the bar\'s top); its box then must be as tall as the whole line (the tallest box seen while the list is moved through it in 40 px steps; Flutter clips a semantics box at its list\'s edge), or, for a line taller than the space, start at its top; boxes are those of the line\'s semantics node, not of the text span Flutter scales to roughly fit it; a screenshot of that moment is kept (…_at-save.png)',
+    refused_save_said: `Q016: right before the cell's save the tool fills the page's localStorage with SYNTHETIC filler keys until the browser refuses 64 more characters (its own QuotaExceededError; nothing in the app is changed), then saves as a person does (the import's "${I_TEXT['en-US'].confirm}" with ${SYNTHETIC_IMPORT_NAME}; Save on the Activity, Conditions, Nutrition, feeling, Medications item, plan and dose sheets; a plan's "Pause the plan"): the page says so in its own words, read whole: on the import page I003's "Nothing was saved (CODE). The save could not finish, so none of the ${SYNTHETIC_IMPORT_COUNTS.add} measurements were kept, …" with a stable code (capitals, digits and _), never a type name; elsewhere one of the texts for a failed save listed in Q016_TEXT (never the generic "This value could not be saved."); a store that was not full fails the cell (the state was not reached) Q017: the same check on the Q017 cells, with the words of each state: the store's refusal (filled as above) on the weight card, a Timeline correction, "Entered in error", a plan's pause and stop (VAULT_WRITE_FAILED); the unknown outcome on the weight card and a correction, reached by making the browser's next read of the app's key throw once (a SYNTHETIC DOMException from Storage.getItem in the page; the app unchanged), which must say SAVE_FAILED ("may not be saved"), never "Not saved" nor "saved"; an error about what was typed (Activity's time, the measurement sheet's 0) with the store left with room; the Your data card's answer to a SYNTHETIC damaged backup file, which must end with the way out ("You can choose another file to try again.")`,
+    dialog_whole: 'Q017: a confirming dialog (Timeline "Entered in error", Medications "Stop this plan?"), opened as a person opens it: its title, explanation, Cancel and confirming button are each one semantics node with the whole words, and the confirming button can be scrolled into the window (U055: the dialog scrolls at 2×). Where its lines break is judged by eye (the web build draws text on a canvas)',
+    refused_save_writes_nothing: 'Q016: the development log (localStorage "hhos.vault.v1") is the same string after the refused save as before it, and the page still offers to save (the sheet with its Save; the import\'s Add, brought into view, and no summary; the plan\'s Pause): nothing is shown as saved; the filler keys are removed right after Q017: the same on every Q017 save cell (the field still holds what was typed, the correction its Save, the record its actions, the plan its Pause, the card its restore button)',
+    refused_save_in_view: 'Q016: 1 s after the press, before the tool scrolls, the line saying the save failed lies wholly in view: below the window top (a sheet) or the top bar (a page: the bottom of its title, at least 56 px; the title wraps at 2×), above the sheet\'s pinned Save bar, a screen\'s bottom bar, or the window bottom (the import page), within 2 px (a snack bar, laid out right above the bottom bar, ends at most at the bar\'s top); its box then must be as tall as the whole line (the tallest box seen while the list is moved through it in 40 px steps; Flutter clips a semantics box at its list\'s edge), or, for a line taller than the space, start at its top; boxes are those of the line\'s semantics node, not of the text span Flutter scales to roughly fit it; a screenshot of that moment is kept (…_at-save.png) Q017: the same on every Q017 save cell; a line under a field (the weight card, a correction, Activity\'s time, the measurement sheet) also has its field at least partly in view between the top and the line, unless the line alone fills the space; Medications "pause failed" (Q016) is judged as a line, not a snack bar, since U055 made it one',
     title_whole: 'Q005: first run, Summary, Derived and how-to titles: the title box lies wholly inside the window at the top of the page',
     howto_no_numbers: 'Q005 (U041): the how-to has at least six task headings and no heading or label starts with a number',
     switch_help_read_with_switch: 'Q005 (U041): the Timeline "show deleted and withdrawn" switch is one control whose accessible name includes its help line',

@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "Q019",
+    "contract": "v0.32",
+    "run_id": "Q019@v0.32",
+    "slice": "Semantics walk coverage: a minimum number of checked controls per page so an empty page fails; walk the genetics result cards (synthetic genetics file), the import pages, the vault gate and the passphrase page at 2x, EN and TR; fix any semantics drop found; one test that pins the Stop-this-plan semantics fix (R-2) or a recorded reason why it cannot be pinned",
+    "goal": "Semantics walk coverage: a minimum number of checked controls per page so an empty page fails; walk the genetics result cards (synthetic genetics file), the import pages, the vault gate and the passphrase page at 2x, EN and TR; fix any semantics drop found; one test that pins the Stop-this-plan semantics fix (R-2) or a recorded reason why it cannot be pinned",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "a3fae4a",
+    "app_revision": null,
+    "started_at": "2026-12-08T12:38:09Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs",
+      "reports"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 0344c7e da71350 242b9a6 4ffe767 4d0249f"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "Q018"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

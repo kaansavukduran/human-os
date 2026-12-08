@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-07 · Q018@v0.32 closed (matrix 692/692; Sleep, Medications, record area and Feeling cards keep their rows in the semantics tree at 2x); 14 gates PASS (EV-*-F007-2102…2115).
+- CONFIRMED · 2026-12-08 · Q019@v0.32 closed (semantics walk floors on every page; genetics, import, vault gate and passphrase walked; Flutter stale-rect bug recorded); 14 gates PASS (EV-*-F007-2116…2129).
 
 ## Next step
-- PLANNED · Q019@v0.32: semantics walk coverage (per-page minimum, genetics, import, vault gate, passphrase).
+- PLANNED · U057@v0.32: bottom sheets and dialogs (stale line on open, 2x walk, new-vault clear test).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

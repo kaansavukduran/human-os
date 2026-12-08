@@ -3,48 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "Q019",
-    "contract": "v0.32",
-    "run_id": "Q019@v0.32",
-    "slice": "Semantics walk coverage: a minimum number of checked controls per page so an empty page fails; walk the genetics result cards (synthetic genetics file), the import pages, the vault gate and the passphrase page at 2x, EN and TR; fix any semantics drop found; one test that pins the Stop-this-plan semantics fix (R-2) or a recorded reason why it cannot be pinned",
-    "goal": "Semantics walk coverage: a minimum number of checked controls per page so an empty page fails; walk the genetics result cards (synthetic genetics file), the import pages, the vault gate and the passphrase page at 2x, EN and TR; fix any semantics drop found; one test that pins the Stop-this-plan semantics fix (R-2) or a recorded reason why it cannot be pinned",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "a3fae4a",
-    "app_revision": null,
-    "started_at": "2026-12-08T12:38:09Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os",
-      "docs",
-      "reports"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 0344c7e da71350 242b9a6 4ffe767 4d0249f"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "Q018"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -55,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "Q018@v0.32 (2026-12-07, source revision c61ddd590d09)",
+  "last_completed_forge": "Q019@v0.32 (2026-12-08, source revision e508dbf6a6a1)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -68,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-2102",
+      "evidence_id": "EV-TEST-F007-2116",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-2103",
+      "evidence_id": "EV-TEST-F007-2117",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-2104",
+      "evidence_id": "EV-TEST-F007-2118",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (2627 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-2105",
+      "gate": "flutter test, TZ=UTC (2637 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-2119",
       "criterion": "AC-1..AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-2106",
+      "evidence_id": "EV-TEST-F007-2120",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2107",
+      "evidence_id": "EV-BUILD-F007-2121",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-2108",
+      "evidence_id": "EV-RUNTIME-F007-2122",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-2115",
+      "evidence_id": "EV-RUNTIME-F007-2129",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-2109",
+      "evidence_id": "EV-TEST-F007-2123",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2110",
+      "evidence_id": "EV-BUILD-F007-2124",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "Linux runtime smoke on the release bundle (development profile): a schema-5 development vault opened under xvfb, Today and Measurements shown, vault and display preferences unchanged",
-      "evidence_id": "EV-RUNTIME-F007-2111",
+      "evidence_id": "EV-RUNTIME-F007-2125",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (2628 PASS)",
-      "evidence_id": "EV-TEST-F007-2112",
+      "gate": "flutter test with TZ=America/New_York (2638 PASS)",
+      "evidence_id": "EV-TEST-F007-2126",
       "criterion": "AC-1..AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-2113",
+      "evidence_id": "EV-TEST-F007-2127",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-2114",
+      "evidence_id": "EV-TEST-F007-2128",
       "criterion": "AC-4",
-      "source_revision": "c61ddd590d09607836157a09a306a3b28f1f1606",
+      "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
       "result": "PASS"
     }
   ],
@@ -194,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "Q019",
+    "forge_id": "U057",
     "contract": "v0.32",
-    "run_id": "Q019@v0.32",
-    "slice": "Semantics walk coverage: a minimum number of checked controls per page so an empty page fails; walk the genetics result cards (synthetic genetics file), the import pages, the vault gate and the passphrase page at 2x, EN and TR; fix any semantics drop found; one test that pins the Stop-this-plan semantics fix (R-2) or a recorded reason why it cannot be pinned",
-    "why": "the Q018 review found the walk silent on some pages and blind to four screens; the same container fault appeared in five cards, so the unwalked screens may have it too.",
+    "run_id": "U057@v0.32",
+    "slice": "Bottom sheets and dialogs: check every bottom-sheet flow for the stale-line-on-dialog-close pattern fixed on pages in U056 (clear the old refusal line before a sheet or dialog opens); walk each bottom sheet and dialog at 320x640, 2x text, EN and TR with the Q018 semantics checks; a test for the Start-a-new-vault clear; fix what is found, each with a test that fails on the old code",
+    "why": "Q019 walked full pages only; bottom sheets and dialogs are not walked, the stale-dialog pattern was never checked on sheets, and the new-vault clear has no test.",
     "depends_on": [
-      "Q018"
+      "Q019"
     ]
   },
-  "updated_at": "2026-12-07T16:19:41Z",
+  "updated_at": "2026-12-08T13:18:56Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -26328,6 +26289,161 @@
         "Q017"
       ],
       "review": "Independent Opus review: APPROVE AFTER FIXES. Each card fix pinned (removing each card line alone fails the walk: Sleep, Medications, record area, Q017 discovery); walk 22 cases in 33 s, 3 runs stable; matrix tool only made refused_save_in_view stricter; matrix.json 692 cells, 692 PASS (9,458 check PASS, 188 N/A). Fixed in review (6881e20): Medium M-1, the Feeling card had the same semantics-container drop at 2x (Correct and Record how you feel missing); Medium M-2, the Q018 walk saw Today's cards empty (records written after launch) and had no nights, check-ins, plans or doses; new walk with records, 4 cases, fails before the Feeling fix. Low: Summary, How to and About give the walk 0 controls and no page has a minimum; reading order changed (Medications lines now separate nodes, Sleep heading reads Sleep alone), no label lost; the Medications card's explicit container had no recorded reason; genetics results, import pages, vault gate and passphrase page not walked. Full flutter test 2627 PASS. R-2 still not written; matrix not re-run after 6881e20.",
+      "out_of_scope": []
+    },
+    "Q019@v0.32": {
+      "forge_id": "Q019",
+      "contract": "v0.32",
+      "run_id": "Q019@v0.32",
+      "slice": "Semantics walk coverage: a minimum number of checked controls per page so an empty page fails; walk the genetics result cards (synthetic genetics file), the import pages, the vault gate and the passphrase page at 2x, EN and TR; fix any semantics drop found; one test that pins the Stop-this-plan semantics fix (R-2) or a recorded reason why it cannot be pinned",
+      "goal": "Semantics walk coverage: a minimum number of checked controls per page so an empty page fails; walk the genetics result cards (synthetic genetics file), the import pages, the vault gate and the passphrase page at 2x, EN and TR; fix any semantics drop found; one test that pins the Stop-this-plan semantics fix (R-2) or a recorded reason why it cannot be pinned",
+      "status": "DONE",
+      "baseline_commit": "a3fae4a",
+      "app_revision": "e508dbf6a6a1",
+      "started_at": "2026-12-08T12:38:09Z",
+      "finished_at": "2026-12-08T13:18:56Z",
+      "scope": [
+        "human_health_os",
+        "docs",
+        "reports"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 0344c7e da71350 242b9a6 4ffe767 4d0249f",
+        "GATES: 14 receipts on clean tree e508dbf, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-2128",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-2116",
+        "EV-TEST-F007-2117",
+        "EV-TEST-F007-2118",
+        "EV-TEST-F007-2119",
+        "EV-TEST-F007-2120",
+        "EV-BUILD-F007-2121",
+        "EV-RUNTIME-F007-2122",
+        "EV-TEST-F007-2123",
+        "EV-BUILD-F007-2124",
+        "EV-RUNTIME-F007-2125",
+        "EV-TEST-F007-2126",
+        "EV-TEST-F007-2127",
+        "EV-TEST-F007-2128",
+        "EV-RUNTIME-F007-2129"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-2116",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-2117",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-2118",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (2637 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-2119",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-2120",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2121",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-2122",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-2129",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-2123",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2124",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux runtime smoke on the release bundle (development profile): a schema-5 development vault opened under xvfb, Today and Measurements shown, vault and display preferences unchanged",
+          "evidence_id": "EV-RUNTIME-F007-2125",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (2638 PASS)",
+          "evidence_id": "EV-TEST-F007-2126",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-2127",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-2128",
+          "criterion": "AC-4",
+          "source_revision": "e508dbf6a6a113a5c13cee11b2f00eb257eb3a9d",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "Q019_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "Q018"
+      ],
+      "review": "Independent Opus review: APPROVE AFTER FIXES (test and docs only, no lib change). Floors fail a broken page (About hidden: 0 of 22 labels; vault gate list hidden: every step fails; phyto button disabled: 0 of 1); all 39 walk counts match, floors are 85% of the lower of EN and TR; new walks assert the state they name before walking. Fixed (4ffe767): Medium M-1, the stale semantics rect was described wrongly: it grows with each step once a node is cut by both edges, affects tappable ToolRows too, and reproduces with framework widgets alone on Flutter 3.47.6 (Semantics container around an InkWell taller than the view); no cheap app fix, recorded as a known gap; Low L-1, the passphrase walk now asserts its error is on screen; L-2 R-2 note made precise. Low L-3: floors catch a page that loses everything, not one that loses a part (15% margin by design). Walk files 36 tests in 52 s, stable on 2 runs. Full flutter test 2637 PASS.",
       "out_of_scope": []
     }
   },

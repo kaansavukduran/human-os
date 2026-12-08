@@ -107,16 +107,42 @@ bool _tappable(Widget w) =>
 /// The semantics node a screen reader gives [o]: the nearest node of [o]
 /// or above it (as `tester.getSemantics`), or the node it is merged into
 /// (a switch in a SwitchListTile is read as the tile).
-SemanticsNode? _nodeOf(RenderObject o) {
+SemanticsNode? _nodeOf(RenderObject o) => _ownerOf(o)?.$2;
+
+/// The render object that holds the nearest node of [o] or above it, and
+/// the node a screen reader gives [o] (that node, or the one it is merged
+/// into).
+(RenderObject, SemanticsNode)? _ownerOf(RenderObject o) {
   RenderObject? p = o;
   while (p != null && p.debugSemantics == null) {
     p = p.parent;
   }
   var node = p?.debugSemantics;
-  while (node != null && node.isMergedIntoParent && node.parent != null) {
+  if (p == null || node == null) return null;
+  while (node!.isMergedIntoParent && node.parent != null) {
     node = node.parent;
   }
-  return node;
+  return (p, node);
+}
+
+/// Whether [data] is what a screen reader can press as [w] is pressed
+/// (U058): a text field for a text field, a long press for a control with
+/// only a long press, a tap for every other. A node from a container
+/// around the control (a sheet, a dialog, the page) has none of these, so
+/// a Save or Cancel left out of the semantics tree is no longer counted as
+/// read because the sheet's node covers it.
+bool _pressable(Widget w, SemanticsData data) {
+  if (w is EditableText) return data.flagsCollection.isTextField;
+  // A toggle that is off limits (a lock option while there is no lock) has
+  // nothing to press, for a screen reader or a finger.
+  if ((w is Switch && w.onChanged == null) ||
+      (w is Checkbox && w.onChanged == null)) {
+    return true;
+  }
+  if (w is InkResponse && w.onTap == null) {
+    return data.hasAction(SemanticsAction.longPress);
+  }
+  return data.hasAction(SemanticsAction.tap);
 }
 
 /// A name for [e] in a failure: its nearest string key and its first text.
@@ -164,10 +190,16 @@ List<(String, String)> faults(
   bool Function(Element e)? skip,
 }) {
   final found = <(String, String)>[];
-  for (final e
-      in find
-          .descendant(of: scroller, matching: find.byWidgetPredicate(_tappable))
-          .evaluate()) {
+  final controls = find
+      .descendant(of: scroller, matching: find.byWidgetPredicate(_tappable))
+      .evaluate()
+      .toList();
+  // Each control's own render object, to tell a node of the control from
+  // one of a control around it (U058).
+  final boxes = <RenderObject, Element>{
+    for (final c in controls) ?c.renderObject: c,
+  };
+  for (final e in controls) {
     if (skip != null && skip(e)) continue;
     final o = e.renderObject;
     if (o is! RenderBox || !o.attached || !o.hasSize) continue;
@@ -180,15 +212,46 @@ List<(String, String)> faults(
       continue;
     }
     checked?.add(e);
-    final node = _nodeOf(o);
+    final owner = _ownerOf(o);
     final name = _describe(e);
-    if (node == null) {
+    if (owner == null) {
       found.add(('$name: no semantics node', 'drawn $drawn'));
       continue;
     }
+    final (holder, node) = owner;
     if (!inTree(node)) {
       found.add(('$name: not in the semantics tree', 'drawn $drawn'));
       continue;
+    }
+    // U058: no credit from a node around the control. Its node must be one
+    // a screen reader can press as the control is pressed, and must not be
+    // the node of another control around it (an inner button left out of
+    // the tree, read as the row it sits in). A switch merged into its list
+    // tile is read as the tile by design.
+    if (!_pressable(e.widget, node.getSemanticsData())) {
+      found.add((
+        '$name: read only as a node around it (cannot be pressed there)',
+        'drawn $drawn, node "${node.getSemanticsData().label}"',
+      ));
+      continue;
+    }
+    if (e.widget is! Checkbox && e.widget is! Switch && e.widget is! Radio) {
+      Element? around;
+      for (
+        var p = identical(o, holder) ? null : o.parent;
+        p != null;
+        p = p.parent
+      ) {
+        around = boxes[p];
+        if (around != null || identical(p, holder)) break;
+      }
+      if (around != null && around != e) {
+        found.add((
+          '$name: read only as the control around it',
+          'around ${_describe(around)}',
+        ));
+        continue;
+      }
     }
     final said = semanticsRect(node);
     if (said.top > drawn.top + 1 ||

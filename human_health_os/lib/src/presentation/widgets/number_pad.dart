@@ -46,6 +46,9 @@ class NumberPad extends StatelessWidget {
           child: Semantics(
             button: true,
             label: semantic,
+            // The button's own tap goes with its words, so this node carries
+            // it (U058): a key a screen reader could find but not press.
+            onTap: onTap,
             excludeSemantics: true,
             child: OutlinedButton(
               onPressed: onTap,

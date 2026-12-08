@@ -41,7 +41,8 @@ final _screen = Offset.zero & _small;
 
 /// What each sheet and dialog holds at least (U057), as Q019's page
 /// floors: 85 % of what it holds today at 320x640, 2× text, the lower of
-/// EN and TR, rounded down, at least 1 where it has any.
+/// EN and TR, rounded down, at least 1 where it has any. A dialog's
+/// controls are its exact count instead ([exactControls], U058).
 const overlayFloors = <String, Floor>{
   // Seen: 7 controls, 8 labels, 1 headings.
   'more': (controls: 5, labels: 6, headings: 1),
@@ -78,9 +79,9 @@ const overlayFloors = <String, Floor>{
   // Seen: 4 controls, 9 labels, 1 headings.
   'timeline correction': (controls: 3, labels: 7, headings: 1),
   // Seen: 2 controls, 4 labels, 0 headings.
-  'entered in error': (controls: 1, labels: 3, headings: 0),
+  'entered in error': (controls: 2, labels: 3, headings: 0),
   // Seen: 2 controls, 4 labels, 0 headings.
-  'delete': (controls: 1, labels: 3, headings: 0),
+  'delete': (controls: 2, labels: 3, headings: 0),
   // Seen: 21 controls, 17 labels, 2 headings.
   'food add': (controls: 17, labels: 14, headings: 1),
   // Seen: 21 controls, 17 labels, 2 headings.
@@ -110,19 +111,33 @@ const overlayFloors = <String, Floor>{
   // Seen: 6 controls, 8 labels, 1 headings.
   'meds plan': (controls: 5, labels: 6, headings: 1),
   // Seen: 2 controls, 4 labels, 0 headings.
-  'stop plan': (controls: 1, labels: 3, headings: 0),
+  'stop plan': (controls: 2, labels: 3, headings: 0),
   // The vault gate and the Your data card
   // (`u057_gate_data_dialogs_walk_test.dart`).
   // Seen: 2 controls, 4 labels, 0 headings.
-  'start new vault': (controls: 1, labels: 3, headings: 0),
+  'start new vault': (controls: 2, labels: 3, headings: 0),
   // Seen: 2 controls, 4 labels, 0 headings.
-  'restore backup': (controls: 1, labels: 3, headings: 0),
+  'restore backup': (controls: 2, labels: 3, headings: 0),
   // Seen: 5 controls, 5 labels, 0 headings.
-  'backup key': (controls: 4, labels: 4, headings: 0),
+  'backup key': (controls: 5, labels: 4, headings: 0),
   // Seen: 2 controls, 6 labels, 0 headings.
-  'export warning': (controls: 1, labels: 5, headings: 0),
+  'export warning': (controls: 2, labels: 5, headings: 0),
   // Seen: 2 controls, 5 labels, 0 headings.
-  'restore preview': (controls: 1, labels: 4, headings: 0),
+  'restore preview': (controls: 2, labels: 4, headings: 0),
+};
+
+/// The dialogs (U058): each holds exactly its floor's controls, not at
+/// least 85 % of them (a two-button dialog had a floor of one, so a lost
+/// Cancel or Save still passed). Their labels and headings keep a floor.
+const exactControls = {
+  'entered in error',
+  'delete',
+  'stop plan',
+  'start new vault',
+  'restore backup',
+  'backup key',
+  'export warning',
+  'restore preview',
 };
 
 /// The last bottom sheet or dialog on screen.
@@ -212,7 +227,10 @@ Future<Set<String>> walkOverlay(
   final short = floor == null
       ? ['$name: no floor set in `overlayFloors`']
       : [
-          if (checked.length < floor.controls)
+          if (exactControls.contains(name) && checked.length != floor.controls)
+            '${checked.length} tappable controls checked, exactly '
+                '${floor.controls} expected'
+          else if (checked.length < floor.controls)
             '${checked.length} tappable controls checked, at least '
                 '${floor.controls} expected',
           if (labels.length < floor.labels)

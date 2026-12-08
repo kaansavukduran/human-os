@@ -909,6 +909,10 @@ class _AccentSwatch extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      // The InkWell's own tap is left out with its words, so the node a
+      // screen reader is given must carry it (U058): without it the swatch
+      // was a button that could not be pressed with a screen reader.
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey('set-accent-${choice.name}'),

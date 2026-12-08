@@ -45,11 +45,25 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
   /// ("Saved to …" or a refusal, after nothing but Back; U058). U056
   /// cleared it before the card's own dialogs only. "Save a copy" goes with
   /// it: its words say the copy is not encrypted.
+  ///
+  /// After a restore ran, its answer stays (U058 review): it is the only
+  /// place that says where the previous data file was kept, or that the
+  /// previous file is back, and nothing else can be done on the card until
+  /// a restart. It stays drawn and readable but is no longer a live
+  /// region, so it is not read out again when Today comes back.
   @override
   void onCovered() {
-    _message = null;
     _copyable = null;
+    if (_restored && _message != null) {
+      _quietAnswer = _answers;
+      return;
+    }
+    _message = null;
   }
+
+  /// The answer ([_answers]) that stays after a cover without being read
+  /// out again; a later answer is a live region again.
+  int _quietAnswer = -1;
 
   List<SavedFile> _backups = const [];
 
@@ -932,7 +946,7 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
         attempt: _answers,
         sayAgain: !_afterDialog,
         child: Semantics(
-          liveRegion: true,
+          liveRegion: _answers != _quietAnswer,
           child: Text(
             _message!,
             key: const ValueKey('data-message'),

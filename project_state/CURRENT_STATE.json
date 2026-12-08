@@ -3,48 +3,9 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "U059",
-    "contract": "v0.32",
-    "run_id": "U059@v0.32",
-    "slice": "Walk check holes and backup copies: control check sees bare gesture controls and toggles hidden in tiles; Save a copy per listed backup on phones (an encrypted build refuses to copy a plain backup out); Your data card rebuilds only its answer on cover",
-    "goal": "Walk check holes and backup copies: control check sees bare gesture controls and toggles hidden in tiles; Save a copy per listed backup on phones (an encrypted build refuses to copy a plain backup out); Your data card rebuilds only its answer on cover",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "aeade8b",
-    "app_revision": null,
-    "started_at": "2026-12-08T18:50:11Z",
-    "finished_at": null,
-    "scope": [
-      "human_health_os",
-      "docs",
-      "reports"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 9272f3c 4e94dab 05aa549 3325e47 787e374 03785ee b4563ee "
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "U058"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -55,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "U058@v0.32 (2026-12-08, source revision 6c9bd7613bc0)",
+  "last_completed_forge": "U059@v0.32 (2026-12-08, source revision 954177d03e03)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -68,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-2147",
+      "evidence_id": "EV-TEST-F007-2161",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-2148",
+      "evidence_id": "EV-TEST-F007-2162",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-2149",
+      "evidence_id": "EV-TEST-F007-2163",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
-      "gate": "flutter test, TZ=UTC (2729 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-2150",
+      "gate": "flutter test, TZ=UTC (2748 PASS, 1 skipped)",
+      "evidence_id": "EV-TEST-F007-2164",
       "criterion": "AC-1..AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-2151",
+      "evidence_id": "EV-TEST-F007-2165",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2152",
+      "evidence_id": "EV-BUILD-F007-2166",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-2153",
+      "evidence_id": "EV-RUNTIME-F007-2167",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-2160",
+      "evidence_id": "EV-RUNTIME-F007-2174",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-2154",
+      "evidence_id": "EV-TEST-F007-2168",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2155",
+      "evidence_id": "EV-BUILD-F007-2169",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "Linux runtime smoke on the release bundle (development profile): a schema-5 development vault opened under xvfb, Today and Measurements shown, vault and display preferences unchanged",
-      "evidence_id": "EV-RUNTIME-F007-2156",
+      "evidence_id": "EV-RUNTIME-F007-2170",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
-      "gate": "flutter test with TZ=America/New_York (2730 PASS)",
-      "evidence_id": "EV-TEST-F007-2157",
+      "gate": "flutter test with TZ=America/New_York (2749 PASS)",
+      "evidence_id": "EV-TEST-F007-2171",
       "criterion": "AC-1..AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-2158",
+      "evidence_id": "EV-TEST-F007-2172",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-2159",
+      "evidence_id": "EV-TEST-F007-2173",
       "criterion": "AC-4",
-      "source_revision": "6c9bd7613bc055a1faac167aeff2b3bf57a1f214",
+      "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
       "result": "PASS"
     }
   ],
@@ -194,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "U059",
+    "forge_id": "U060",
     "contract": "v0.32",
-    "run_id": "U059@v0.32",
-    "slice": "Walk check holes and backup copies: make the Q018 control check see bare GestureDetector or InkWell controls without semantics and a checkbox, switch or radio hidden inside a pressable tile, fix any real drop it finds; give each listed backup its own Save a copy (with the not-encrypted warning) so a cleared line loses nothing; narrow the Your data card rebuild on cover to the answer line; each fix with a test that fails on the old code",
-    "why": "U058 review left three Low items: the control check cannot see bare gesture controls or toggles inside tiles, Save a copy disappears on cover with no other way to reach it, and the Your data card still rebuilds whole.",
+    "run_id": "U060@v0.32",
+    "slice": "After a restore and backup labels: after a restore keep every action that would replace the kept restore answer (Check, backup, restore again, reload) off until the restart the restore asks for, saying why in EN and TR; in a development build label each listed backup plain or encrypted from its manifest so the not-encrypted warning names only plain rows; each fix with a test that fails on the old code",
+    "why": "U059 review left two Low items on the Your data card: Check after a restore replaces the only line that says where the previous data file was kept, and the development warning calls encrypted backups not encrypted.",
     "depends_on": [
-      "U058"
+      "U059"
     ]
   },
-  "updated_at": "2026-12-08T17:53:49Z",
+  "updated_at": "2026-12-08T19:32:40Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -26792,6 +26753,161 @@
         "U057"
       ],
       "review": "Independent Opus review: APPROVE AFTER FIXES. Weight card and Medications refactor: no regression (save, refusal, hung save, SAVE_FAILED, attempt count, units and missing != zero unchanged; notifiers disposed, writes after await check mounted). Stricter control check and the two real drops confirmed; all 36 new cases fail with lib at 8e0305c. Fixed: Medium a3927be, the Saved snack bar's Show on the Timeline button was missing from semantics after a cover (screen reader could reach only close); Medium 88d49e3, a restore's answer (where the previous data file was kept) was lost on cover, now kept drawn but not said again. Open Low: Save a copy gone on cover needs a new backup; Q018 check skips bare GestureDetector and toggles inside a pressable tile; Your data card rebuilds whole on cover. Full flutter test 2729 PASS.",
+      "out_of_scope": []
+    },
+    "U059@v0.32": {
+      "forge_id": "U059",
+      "contract": "v0.32",
+      "run_id": "U059@v0.32",
+      "slice": "Walk check holes and backup copies: control check sees bare gesture controls and toggles hidden in tiles; Save a copy per listed backup on phones (an encrypted build refuses to copy a plain backup out); Your data card rebuilds only its answer on cover",
+      "goal": "Walk check holes and backup copies: control check sees bare gesture controls and toggles hidden in tiles; Save a copy per listed backup on phones (an encrypted build refuses to copy a plain backup out); Your data card rebuilds only its answer on cover",
+      "status": "DONE",
+      "baseline_commit": "aeade8b",
+      "app_revision": "954177d03e03",
+      "started_at": "2026-12-08T18:50:11Z",
+      "finished_at": "2026-12-08T19:32:40Z",
+      "scope": [
+        "human_health_os",
+        "docs",
+        "reports"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 9272f3c 4e94dab 05aa549 3325e47 787e374 03785ee b4563ee ",
+        "GATES: 14 receipts on clean tree 954177d, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-2173",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-2161",
+        "EV-TEST-F007-2162",
+        "EV-TEST-F007-2163",
+        "EV-TEST-F007-2164",
+        "EV-TEST-F007-2165",
+        "EV-BUILD-F007-2166",
+        "EV-RUNTIME-F007-2167",
+        "EV-TEST-F007-2168",
+        "EV-BUILD-F007-2169",
+        "EV-RUNTIME-F007-2170",
+        "EV-TEST-F007-2171",
+        "EV-TEST-F007-2172",
+        "EV-TEST-F007-2173",
+        "EV-RUNTIME-F007-2174"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-2161",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-2162",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-2163",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (2748 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-2164",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-2165",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2166",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-2167",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-2174",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-2168",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2169",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux runtime smoke on the release bundle (development profile): a schema-5 development vault opened under xvfb, Today and Measurements shown, vault and display preferences unchanged",
+          "evidence_id": "EV-RUNTIME-F007-2170",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (2749 PASS)",
+          "evidence_id": "EV-TEST-F007-2171",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-2172",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-2173",
+          "criterion": "AC-4",
+          "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "U059_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "U058"
+      ],
+      "review": "Independent Opus review: APPROVE AFTER ONE FIX. Fixed High 03785ee: on Android development and staging/production builds share one data folder, so a plain development backup listed in an encrypted build had no warning and its Save a copy copied it out unchanged and unlabelled; an encrypted build now reads the manifest and refuses a plain file before the save dialog (new EN/TR words), test fails on U059 code. Checked: Q018 toggle-in-tile mutation fails new walk, passes old; per-backup copy gated by saveCopyFor, same bytes, nothing else written; ClearOnCover notifier disposed, restore answer kept; 6/8 copy and 9/9 rebuild cases fail on old code; after-restore case pins the off state. Open Low: development warning over-warns encrypted rows; Check stays enabled after a restore and replaces the kept restore answer; beside rule fails two buttons merged in one node (none exist). Full flutter test 2748 PASS.",
       "out_of_scope": []
     }
   },

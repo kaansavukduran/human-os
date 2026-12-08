@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-08 · U058@v0.32 closed (lines under pushed pages clear; stricter control check found and fixed unpressable accent swatches and number pad keys; narrower rebuild on cover); 14 gates PASS (EV-*-F007-2147…2160).
+- CONFIRMED · 2026-12-08 · U059@v0.32 closed (control check sees gesture controls and toggles in tiles; Save a copy per backup, encrypted build refuses plain copies; Your data card rebuild narrowed); 14 gates PASS (EV-*-F007-2161…2174).
 
 ## Next step
-- PLANNED · U059@v0.32: walk check holes (gesture controls, toggles in tiles), Save a copy per backup, Your data card rebuild.
+- PLANNED · U060@v0.32: after a restore keep the restore answer, label backups plain or encrypted.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

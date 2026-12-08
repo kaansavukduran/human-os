@@ -1,0 +1,55 @@
+{
+  "receipt_schema": 2,
+  "evidence_id": "EV-TEST-F007-2171",
+  "kind": "TEST",
+  "forge_id": "U059@v0.32",
+  "source_revision": "954177d03e03d5a6fcf9ed017faaa7bca847cd92",
+  "working_tree_dirty": false,
+  "dirty_source_paths": [],
+  "command": "env TZ=America/New_York flutter test",
+  "argv": [
+    "env",
+    "TZ=America/New_York",
+    "flutter",
+    "test"
+  ],
+  "cwd": "human_health_os",
+  "started_at": "2026-12-08T19:15:32.552Z",
+  "finished_at": "2026-12-08T19:32:18.171Z",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "result": "PASS",
+  "tool_versions": {
+    "flutter": "3.47.6",
+    "dart": "3.13.5",
+    "flutter_engine": "692136cb6582dbfc5af3fb33c2515a069f2f66d0",
+    "node": "v22.23.5",
+    "python": "Python 3.13.18"
+  },
+  "host": "Linux 6.18.44-fc-v1362 x86_64",
+  "summary": "16:42 +2749: All tests passed!",
+  "log_sha256": "951245305bc905bd03636343c79af83512f75c339a6e946de82b2552c1670d85",
+  "log_lines": 3206,
+  "log_tail": [
+    "16:41 +2738: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "16:41 +2739: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "16:41 +2740: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "16:41 +2741: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "16:41 +2742: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "16:41 +2743: /home/user/human-os/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: line cap while reading a ClinVar file with one overlong row: the row is skipped, the rest is read",
+    "16:41 +2744: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: an error is shown as its type and code, never its message",
+    "16:41 +2745: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: log events keep safe fields only",
+    "16:41 +2746: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: framework and uncaught errors are reported redacted",
+    "16:41 +2747: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: vault, records, wrong keys, tampering, backups and refused restores print nothing sensitive",
+    "16:41 +2748: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: a failing vault store: the gate and the log show only the error type",
+    "16:42 +2749: All tests passed!"
+  ],
+  "lockfile_sha256": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+  "lockfiles": {
+    "human_health_os/pubspec.lock": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+    "pnpm-lock.yaml": "ba397984506f24683f99799a41b2bb013e79b93647676ca0e82de32318734454"
+  },
+  "covers": [
+    "human_health_os"
+  ]
+}

@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-08 · U060@v0.32 closed (Check off after a restore so its answer stays; backups labelled plain, encrypted or unknown from their manifest); 14 gates PASS (EV-*-F007-2175…2188).
+- CONFIRMED · 2026-12-08 · U061@v0.32 closed (backup labels from a bounded head read off the UI thread, cached and refreshed; Not a backup label); 14 gates PASS (EV-*-F007-2189…2202).
 
 ## Next step
-- PLANNED · U061@v0.32: backup list reads only manifests off the UI thread, keeps labels fresh, names non-backup files.
+- PLANNED · S002@v0.32: data-key rotation while unlocked, crash-safe (G-33 second slice).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

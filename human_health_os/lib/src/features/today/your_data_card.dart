@@ -295,18 +295,40 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
 
   Future<void> _saveCopy(S s) async {
     final file = _copyable;
+    if (file == null) return;
+    await _copyOut(s, () async => file);
+  }
+
+  /// A listed backup copied out (U059): "Save a copy" goes with the answer
+  /// when anything covers Today (U058), so each backup kept in the app has
+  /// its own. The same bytes as in the app's folder (an encrypted vault's
+  /// backups stay encrypted), through the same system save dialog; nothing
+  /// else is written.
+  Future<void> _copyBackup(SavedFile f, S s) => _copyOut(
+    s,
+    () async =>
+        (name: f.name, text: await _files!.read(f), mime: 'application/json'),
+  );
+
+  /// Copies [file] out where the person chooses (M002); cancelled, nothing
+  /// changes.
+  Future<void> _copyOut(S s, Future<Copyable> Function() file) async {
     final copy = saveCopyFor(_s);
-    if (file == null || copy == null) return;
+    if (copy == null) return;
     try {
+      final f = await file();
       final ok = await copy.save(
-        fileName: file.name,
-        text: file.text,
-        mimeType: file.mime,
+        fileName: f.name,
+        text: f.text,
+        mimeType: f.mime,
         title: s.saveCopy,
       );
       if (ok && mounted) {
         setState(() {
-          _message = s.copySaved(file.name);
+          _message = s.copySaved(f.name);
+          _messageIsError = false;
+          // The offer under the line stays only for the file it is about.
+          if (_copyable?.name != f.name) _copyable = null;
           _answers++;
           _afterDialog = false;
         });
@@ -1023,6 +1045,8 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
     final files = _files;
     final canWrite = files != null && _s.makeBackup != null && !_restored;
     final encrypted = _s.storage.encrypted;
+    // Where a saved file can be copied out (phones, M002).
+    final copies = saveCopyFor(_s) != null;
     return Card(
       semanticContainer: false,
       key: const ValueKey('your-data-card'),
@@ -1132,6 +1156,13 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
                     s.noBackups,
                     key: const ValueKey('no-backups'),
                     style: text.bodyMedium,
+                  )
+                else if (copies && !encrypted)
+                  // The same words as under a backup just made (M002).
+                  Text(
+                    s.copyNotEncrypted,
+                    key: const ValueKey('backups-copy-warning'),
+                    style: text.bodyMedium,
                   ),
                 for (final b in _backups)
                   Padding(
@@ -1157,6 +1188,16 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
                               : () => _restore(b, s),
                           child: Text(s.restoreBackup),
                         ),
+                        // Phones (M002): the app's folder is private. Not
+                        // after a restore, whose answer stays (U058 review).
+                        if (copies)
+                          TextButton(
+                            key: ValueKey('copy-${b.name}'),
+                            onPressed: _busy || _restored
+                                ? null
+                                : () => _copyBackup(b, s),
+                            child: Text(s.saveCopy),
+                          ),
                       ],
                     ),
                   ),

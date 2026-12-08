@@ -3,9 +3,50 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "S005",
+    "contract": "v0.32",
+    "run_id": "S005@v0.32",
+    "slice": "Data-key rotation while unlocked (G-33 second slice, D-062): every entry sealed again under a new data key with a new recovery key shown once and typed back; the new file is written beside the log, read back and checked before one rename; a rename reported failed that landed still switches the session to the new key, and no line is sealed under a key that opens nothing in the file",
+    "goal": "Data-key rotation while unlocked (G-33 second slice, D-062): every entry sealed again under a new data key with a new recovery key shown once and typed back; the new file is written beside the log, read back and checked before one rename; a rename reported failed that landed still switches the session to the new key, and no line is sealed under a key that opens nothing in the file",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "0673e58",
+    "app_revision": null,
+    "started_at": "2026-12-08T23:35:00Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs",
+      "reports",
+      "project_state",
+      "LORE"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation b849b7d 8480168 d9afb74 da9d0f5 640c1de 3e85dbc "
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U061"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

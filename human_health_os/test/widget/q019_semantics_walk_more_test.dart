@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/app/human_os_app.dart';
 import 'package:human_health_os/src/domain/settings/appearance.dart';
+import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'f005s2_web_restore_test.dart' as backup show FakePicker;
 import 'f006_vault_gate_test.dart' show Disk, gateOn, pass, settle;
@@ -23,7 +24,7 @@ import 'i001_import_screen_test.dart'
     show boot, choose, file, host, small, tap;
 import 'q018_semantics_walk_test.dart' show Floor, reveal, walk;
 import 's001_change_passphrase_test.dart'
-    show encrypted, openChange, openSettings;
+    show encrypted, expectFieldError, openChange, openSettings;
 import 's002_vault_in_use_test.dart'
     as in_use
     show FakeLock, existingVault, start;
@@ -361,8 +362,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('$name, 320x640, 2×: the passphrase page, empty and with its '
-        'field errors, keeps every tappable row in the semantics tree', (
+    testWidgets('$name, 320x640, 2×: the passphrase page, empty and with a '
+        'field error, keeps every tappable row in the semantics tree', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -381,8 +382,15 @@ void main() {
         _floors['passphrase']!,
         seen,
       );
-      // Change with nothing typed: each field says what is missing.
+      // Change with nothing typed: the first field says it is empty (the
+      // page shows one field error at a time).
       await _tapOn(tester, 'screen-change-passphrase', 'cp-submit');
+      // Q019 review: the walk below is of the page with the error on it.
+      await expectFieldError(
+        tester,
+        'cp-current',
+        S(name == 'tr' ? AppLang.tr : AppLang.en).changePassCurrentEmpty,
+      );
       await _walked(
         tester,
         'screen-change-passphrase',
@@ -425,6 +433,6 @@ const _floors = <String, Floor>{
   'gate-unreadable': (controls: 1, labels: 2, headings: 1),
   // Seen: 1 control, 3 labels, 1 heading.
   'gate-inUse': (controls: 1, labels: 2, headings: 1),
-  // Seen: 5 controls, 6 labels (7 with the field errors), 0 headings.
+  // Seen: 5 controls, 6 labels (7 with the field error), 0 headings.
   'passphrase': (controls: 4, labels: 5, headings: 0),
 };

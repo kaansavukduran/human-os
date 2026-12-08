@@ -25,7 +25,7 @@
 - G-27 lab interpretation engine exists in Dart but is not wired into the app.
 - G-76 (narrowed) development records under another SELF profile are refused, not merged; other-platform file choosers NOT_RUN.
 - G-31 no import of external formats (CSV, FHIR, documents).
-- G-33 no passphrase change or data-key rotation outside recovery.
+- G-33 closed by S002 (D-062): passphrase change (D-055) and data-key rotation with a new recovery key, both while unlocked; copies made before keep the old key.
 - G-35 removal of the newest encrypted entries cannot be detected.
 - G-13 OS key stores as a convenience unlock are not built.
 - G-43 one canonical unit per kind; no conversion, no UCUM.

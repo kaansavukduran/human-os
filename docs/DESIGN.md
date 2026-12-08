@@ -645,9 +645,9 @@ Reverts: with `your_data_card.dart` put back to 8f588f4 (data layer and words ke
 
 Not covered: the label is the manifest's claim (Check and restore verify the payload); a manifest longer than 16 KiB or not first (no file this app writes) is unknown; the heads are read one after another, each in its own short-lived isolate; the parse of the head (at most 16 KiB) runs on the UI isolate when the cache has no entry; real phones, file systems (modified-time resolution), screen readers and fonts.
 
-## S002
+## S005
 
-Data-key rotation while the vault is open: the second slice of G-33 (D-062; the single-instance lock section above carried the same Forge id earlier). Unit tests: `test/data/s002_key_rotation_test.dart` (19; memory sink and real files, cheap Argon2id). Widget tests: `test/widget/s002_rotate_key_test.dart` (11; EN and TR; 320x640 at 1× and 2× text; one test through `startApp` on a temp folder; what a screen reader hears through `Ear`). Full suite (UTC): 2822 passed, 1 skipped; `flutter analyze` clean. Data is SYNTHETIC. No device run, no screen matrix cells (NOT_RUN).
+Data-key rotation while the vault is open: the second slice of G-33 (D-062). Unit tests: `test/data/s005_key_rotation_test.dart` (19; memory sink and real files, cheap Argon2id). Widget tests: `test/widget/s005_rotate_key_test.dart` (11; EN and TR; 320x640 at 1× and 2× text; one test through `startApp` on a temp folder; what a screen reader hears through `Ear`). Full suite (UTC): 2822 passed, 1 skipped; `flutter analyze` clean. Data is SYNTHETIC. No device run, no screen matrix cells (NOT_RUN).
 
 | # | Point | Choice |
 |---|---|---|

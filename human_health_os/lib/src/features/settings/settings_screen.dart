@@ -461,7 +461,7 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      // S002: every record sealed again under a new key.
+                      // S005: every record sealed again under a new key.
                       if (services?.rotateKey case final rotation?)
                         ListTile(
                           key: const ValueKey('settings-rotate-key'),

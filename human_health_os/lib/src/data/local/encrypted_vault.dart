@@ -80,13 +80,13 @@ class OpenedVault {
   /// [EncryptedVault.changePassphraseOf].
   final PassphraseChanger? changePassphrase;
 
-  /// Seals every entry again under a new data key (S002); see
+  /// Seals every entry again under a new data key (S005); see
   /// [EncryptedVault.rotateKeyOf]. Null where the store cannot replace the
   /// file in one step.
   final KeyRotation? rotateKey;
 }
 
-/// A data-key rotation of an open vault (S002, G-33 second slice).
+/// A data-key rotation of an open vault (S005, G-33 second slice).
 class KeyRotation {
   const KeyRotation({required this.check, required this.rotate});
 
@@ -347,7 +347,7 @@ class EncryptedVault {
   }
 
   /// How the data key of the open vault ([repository] over [sink]) is
-  /// rotated (S002, G-33 second slice, D-062): after the record writes in
+  /// rotated (S005, G-33 second slice, D-062): after the record writes in
   /// flight and before later ones ([LogRepository.exclusive]); refused once
   /// the session stopped writing (restore, import switch, app lock), and
   /// with `KEY_ROTATION_RUNNING` while another rotation of this session has

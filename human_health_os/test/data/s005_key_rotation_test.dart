@@ -1,4 +1,4 @@
-// S002 (G-33 second slice): the data key of an open encrypted vault is
+// S005 (G-33 second slice): the data key of an open encrypted vault is
 // rotated. Every entry is sealed again under a new random key, wrapped
 // under the same passphrase and a new recovery key; the new file is written
 // beside the log, read back and checked, then renamed over it. A crash at
@@ -67,7 +67,7 @@ List<String> sealedLines(String text) =>
     afterFirstLine(text).split('\n').where((l) => l.isNotEmpty).toList();
 
 void main() {
-  group('S002 rotate the data key while unlocked', () {
+  group('S005 rotate the data key while unlocked', () {
     test('every entry is sealed again; the decrypted log is the same byte '
         'for byte; the passphrase still opens it, the new recovery key opens '
         'it, the old recovery key does not; the vault id stays', () async {

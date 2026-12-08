@@ -1,4 +1,4 @@
-/// Rotate the data key while the vault is open (S002, G-33 second slice,
+/// Rotate the data key while the vault is open (S005, G-33 second slice,
 /// D-062). Three steps: the current passphrase (checked against the stored
 /// slot before anything else), a new recovery key shown once, then two of
 /// its groups typed back (as at first setup, G-38). Only then is every

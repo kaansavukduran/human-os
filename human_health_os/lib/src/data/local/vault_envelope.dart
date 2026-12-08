@@ -86,7 +86,7 @@ class VaultEnvelopeError implements Exception, CodedError {
   String toString() => 'VaultEnvelopeError($code)';
 }
 
-/// A data-key rotation refused before anything was written (S002, G-33).
+/// A data-key rotation refused before anything was written (S005, G-33).
 class KeyRotationRefused implements Exception, CodedError {
   const KeyRotationRefused(this.code);
 
@@ -103,7 +103,7 @@ class KeyRotationRefused implements Exception, CodedError {
   String toString() => 'KeyRotationRefused($code)';
 }
 
-/// Where a data-key rotation is (S002); tests stop there to stand in for a
+/// Where a data-key rotation is (S005); tests stop there to stand in for a
 /// crash ([EncryptedLogSink.rotateDataKey]).
 enum KeyRotationStep {
   /// The current passphrase was checked and the new file is sealed in
@@ -614,7 +614,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
 
   /// The stored envelope and what it holds, read once (a backup must
   /// describe exactly the bytes it copies). Waits while a data-key rotation
-  /// puts its file in place (S002), so the file and the key it is opened
+  /// puts its file in place (S005), so the file and the key it is opened
   /// with always belong together.
   Future<({String raw, OpenedEnvelope opened})> readBoth() async {
     for (var s = _switching; s != null; s = _switching) {
@@ -923,7 +923,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   }
 
   /// Checks [current] against the passphrase slot stored in the file now:
-  /// it must give this session's key (S002, before a new recovery key is
+  /// it must give this session's key (S005, before a new recovery key is
   /// shown). Writes nothing. Throws as [replacePassphrase] does before it
   /// writes.
   Future<void> checkPassphrase(
@@ -957,11 +957,11 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   }
 
   /// Set while a data-key rotation writes and replaces the stored file
-  /// (S002); [readBoth] waits for it.
+  /// (S005); [readBoth] waits for it.
   Completer<void>? _switching;
 
   /// Seals every entry of this open vault again under a new random data key
-  /// (S002, G-33 second slice). [current] must open the passphrase slot
+  /// (S005, G-33 second slice). [current] must open the passphrase slot
   /// stored in the file now and give this session's key (as in
   /// [replacePassphrase]); the new key is then wrapped under [current]
   /// (the passphrase does not change) and under [recoveryKey], a new

@@ -217,7 +217,7 @@ class FileLogSink
     await syncParentOf(file, _syncDirectory, wait: syncWait);
   }
 
-  /// Replaces the whole log after a check of the staged copy (S002 data-key
+  /// Replaces the whole log after a check of the staged copy (S005 data-key
   /// rotation, G-33). [text] goes to a temporary file of this write's own
   /// ([_newTemp], with a flush); that file is read back from the disk and
   /// handed to [verify]; then, only if the log still holds exactly

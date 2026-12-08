@@ -159,7 +159,7 @@ class AppServices {
   /// when it is set.
   final PassphraseChanger? changePassphrase;
 
-  /// Rotates the data key of the open encrypted vault (S002, G-33 second
+  /// Rotates the data key of the open encrypted vault (S005, G-33 second
   /// slice): every entry sealed again under a new key, with a new recovery
   /// key. Null wherever [changePassphrase] is, and where the store cannot
   /// replace the vault file in one step. Settings shows "Rotate the key"

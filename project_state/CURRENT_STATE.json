@@ -155,7 +155,7 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "S002",
+    "forge_id": "S005",
     "contract": "v0.32",
     "run_id": "S002@v0.32",
     "slice": "Data-key rotation (G-33 second slice): while an encrypted vault is open, Settings offers to re-encrypt every sealed line under a new data key and rewrap both key slots, crash-safe (write a complete new file beside the log, verify it opens and every record matches, then rename over; after a crash the vault opens under the old or the new key, never neither); refused while writes are in flight or after the session stopped writing; backups and copies made before still open with the old key and the app says so; record the decision in project_state/DECISIONS.md; synthetic data only; tests for crash at every step, wrong passphrase, record count and content kept byte for byte after decrypt",

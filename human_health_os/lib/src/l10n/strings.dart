@@ -3990,7 +3990,7 @@ class S {
   );
   String get changePassDone => _t('Done', 'Tamam');
 
-  // Rotating the data key while the vault is open (S002, G-33).
+  // Rotating the data key while the vault is open (S005, G-33).
   String get rotateKeyTitle => _t('Rotate the key', 'Anahtarı yenile');
   String get rotateKeyEntryHint => _t(
     'Encrypts every record again with a new key and gives you a new recovery key. Backups and copies made before still open with the old passphrase and the old recovery key.',

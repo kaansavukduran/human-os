@@ -53,7 +53,7 @@ abstract interface class FirstLineReplaceable {
 }
 
 /// A store whose whole content can be replaced by a new text in one atomic
-/// step after the staged copy, as stored, was checked (S002 data-key
+/// step after the staged copy, as stored, was checked (S005 data-key
 /// rotation, G-33): the new text goes to a temporary file of its own, is
 /// read back and handed to `verify`, and replaces the log in one rename
 /// only when `verify` returned and the log still holds exactly `expected`.
@@ -652,7 +652,7 @@ class MemoryLogSink
     text = cut < 0 ? '$line\n' : '$line${t.substring(cut)}';
   }
 
-  /// One assignment: memory has no half-written state (S002 rotation).
+  /// One assignment: memory has no half-written state (S005 rotation).
   @override
   Future<void> replaceVerified({
     required String expected,

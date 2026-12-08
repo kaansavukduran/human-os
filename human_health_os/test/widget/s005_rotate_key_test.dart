@@ -1,4 +1,4 @@
-// S002 (G-33 second slice): Settings > Rotate the key, while the encrypted
+// S005 (G-33 second slice): Settings > Rotate the key, while the encrypted
 // vault is open. The current passphrase is checked first, a new recovery
 // key is shown once and two of its groups typed back, then every record is
 // sealed again. EN and TR at 320x640 with 1x and 2x text: every line whole;
@@ -109,7 +109,7 @@ Future<void> expectPlain(WidgetTester tester, String key, String text) async {
 }
 
 void main() {
-  group('S002 where the entry is shown', () {
+  group('S005 where the entry is shown', () {
     testWidgets('an open encrypted vault: shown under the passphrase, with '
         'one plain line about older copies', (tester) async {
       final (_, _, _, services) = (await tester.runAsync(encrypted))!;

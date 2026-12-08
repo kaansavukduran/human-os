@@ -5,7 +5,7 @@
 - CONFIRMED · 2026-12-08 · U061@v0.32 closed (backup labels from a bounded head read off the UI thread, cached and refreshed; Not a backup label); 14 gates PASS (EV-*-F007-2189…2202).
 
 ## Next step
-- PLANNED · S002@v0.32: data-key rotation while unlocked, crash-safe (G-33 second slice).
+- PLANNED · S005@v0.32: data-key rotation while unlocked, crash-safe (G-33 second slice).
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).
@@ -25,7 +25,7 @@
 - G-27 lab interpretation engine exists in Dart but is not wired into the app.
 - G-76 (narrowed) development records under another SELF profile are refused, not merged; other-platform file choosers NOT_RUN.
 - G-31 no import of external formats (CSV, FHIR, documents).
-- G-33 closed by S002 (D-062): passphrase change (D-055) and data-key rotation with a new recovery key, both while unlocked; copies made before keep the old key.
+- G-33 closed by S005 (D-062): passphrase change (D-055) and data-key rotation with a new recovery key, both while unlocked; copies made before keep the old key.
 - G-35 removal of the newest encrypted entries cannot be detected.
 - G-13 OS key stores as a convenience unlock are not built.
 - G-43 one canonical unit per kind; no conversion, no UCUM.

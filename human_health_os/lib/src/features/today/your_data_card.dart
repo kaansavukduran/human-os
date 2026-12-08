@@ -1,3 +1,5 @@
+import 'dart:convert' show jsonDecode;
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
@@ -315,11 +317,30 @@ class _YourDataCardState extends State<YourDataCard> {
   /// its own. The same bytes as in the app's folder (an encrypted vault's
   /// backups stay encrypted), through the same system save dialog; nothing
   /// else is written.
-  Future<void> _copyBackup(SavedFile f, S s) => _copyOut(
-    s,
-    () async =>
-        (name: f.name, text: await _files!.read(f), mime: 'application/json'),
-  );
+  ///
+  /// In a build that keeps data only in the encrypted vault, a listed
+  /// backup that is not encrypted (a development build's, left in the same
+  /// folder of the same app) is never copied out: refused in words before
+  /// the save dialog opens (U059 review). Plain data leaves such a build
+  /// only through its own export, which says so first.
+  Future<void> _copyBackup(SavedFile f, S s) => _copyOut(s, () async {
+    final text = await _files!.read(f);
+    if (_s.storage.encrypted && !_isEncryptedBackup(text)) {
+      throw const _PlainBackupRefused();
+    }
+    return (name: f.name, text: text, mime: 'application/json');
+  });
+
+  /// True only for a backup whose manifest says it is encrypted.
+  static bool _isEncryptedBackup(String text) {
+    try {
+      final doc = jsonDecode(text);
+      final m = doc is Map ? doc['manifest'] : null;
+      return m is Map && m['encryption'] == backupEncryptionEnvelope;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Copies [file] out where the person chooses (M002); cancelled, nothing
   /// changes.
@@ -347,7 +368,9 @@ class _YourDataCardState extends State<YourDataCard> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _message = s.dataFileFailed(errorCode(e) ?? e.runtimeType.toString());
+          _message = e is _PlainBackupRefused
+              ? s.copyRefusedNotEncrypted
+              : s.dataFileFailed(errorCode(e) ?? e.runtimeType.toString());
           _messageIsError = true;
           _answers++;
           _afterDialog = false;
@@ -1237,4 +1260,10 @@ class _YourDataCardState extends State<YourDataCard> {
       ),
     );
   }
+}
+
+/// A listed backup that is not encrypted, asked to be copied out of a
+/// build that keeps data only in the encrypted vault (U059 review).
+class _PlainBackupRefused implements Exception {
+  const _PlainBackupRefused();
 }

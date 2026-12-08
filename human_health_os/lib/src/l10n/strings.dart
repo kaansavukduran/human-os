@@ -3522,6 +3522,10 @@ class S {
     'This file is not encrypted: anyone who can open the place you choose can read it.',
     'Bu dosya şifreli değil: seçtiğin yeri açabilen herkes okuyabilir.',
   );
+  String get copyRefusedNotEncrypted => _t(
+    'This backup is not encrypted, so this build does not copy it out. Nothing was copied.',
+    'Bu yedek şifreli değil; bu sürüm onu dışarı kopyalamaz. Hiçbir şey kopyalanmadı.',
+  );
   String get saveCopy => _t(
     'Save a copy where I can find it',
     'Bulabileceğim bir yere kopyasını kaydet',

@@ -1,10 +1,9 @@
-import 'dart:convert' show jsonDecode;
-
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../application/export.dart';
 import '../../data/backup/backup_bundle.dart';
+import '../../data/backup/backup_head.dart';
 import '../../data/backup/data_files.dart';
 import '../../data/backup/dev_import.dart';
 import '../../core/redact.dart' show errorCode;
@@ -80,12 +79,9 @@ class _YourDataCardState extends State<YourDataCard> {
   List<SavedFile> _backups = const [];
 
   /// Each listed backup's kind, read from its manifest (U060), by name.
-  Map<String, _BackupKind> _kinds = const {};
-
-  /// Kinds already read, by file (id, time, size): a file that has not
-  /// changed is not read again on every reload. A file that could not be
-  /// read is not kept here: it is tried again on the next reload.
-  final Map<String, _BackupKind> _kindCache = {};
+  /// Worked out from the first bytes of each file only, kept per adapter
+  /// across rebuilds of the card ([BackupKindCache], U061).
+  Map<String, BackupKind> _kinds = const {};
 
   /// True while the encrypted vault holds no records: the import entry
   /// then explains a first import (F005-S3, D-050); otherwise a merge
@@ -154,9 +150,10 @@ class _YourDataCardState extends State<YourDataCard> {
     final f = _files;
     if (f == null || !f.canRestore) return;
     final list = await f.backups();
-    final kinds = <String, _BackupKind>{};
+    final cache = BackupKindCache.of(f)..keepOnly([for (final b in list) b.id]);
+    final kinds = <String, BackupKind>{};
     for (final b in list) {
-      kinds[b.name] = await _kindOfFile(f, b);
+      kinds[b.name] = await _kindOfFile(f, cache, b);
     }
     final empty = await _isVaultEmpty();
     if (mounted) {
@@ -338,59 +335,49 @@ class _YourDataCardState extends State<YourDataCard> {
   /// only through its own export, which says so first.
   ///
   /// A backup whose manifest cannot be read is not guessed to be either
-  /// kind (U060): such a build refuses it in those words.
+  /// kind (U060): such a build refuses it in those words, and a file that
+  /// is not a backup in its own (U061).
+  ///
+  /// The check reads the whole file it copies, never the row's label nor
+  /// only its first bytes (U060 review, U061): the copy hands out every
+  /// byte, so the bytes checked are the bytes copied, with nothing changed
+  /// in between, and text that is not one JSON document is refused even
+  /// when its manifest reads well.
   Future<void> _copyBackup(SavedFile f, S s) => _copyOut(s, () async {
     final text = await _files!.read(f);
     if (_s.storage.encrypted) {
-      switch (_kindOf(text)) {
-        case _BackupKind.encrypted:
-          break;
-        case _BackupKind.plain:
-          throw const _CopyRefused(_BackupKind.plain);
-        case _BackupKind.unknown:
-          throw const _CopyRefused(_BackupKind.unknown);
-      }
+      final kind = backupKindOfText(text);
+      if (kind != BackupKind.encrypted) throw _CopyRefused(kind);
     }
     return (name: f.name, text: text, mime: 'application/json');
   });
 
-  /// What a backup's manifest says it is (U059 review, U060): encrypted
-  /// or not; [_BackupKind.unknown] when the text is not a backup whose
-  /// manifest names either, never a guess.
-  static _BackupKind _kindOf(String text) {
+  /// A listed backup's kind from the first bytes of its file (U061); a file
+  /// that cannot be read is unknown (U060).
+  Future<BackupKind> _kindOfFile(
+    DataFiles files,
+    BackupKindCache cache,
+    SavedFile f,
+  ) async {
+    final BackupHead head;
     try {
-      final doc = jsonDecode(text);
-      final m = doc is Map ? doc['manifest'] : null;
-      final e = m is Map ? m['encryption'] : null;
-      return switch (e) {
-        backupEncryptionEnvelope => _BackupKind.encrypted,
-        backupEncryptionNone => _BackupKind.plain,
-        _ => _BackupKind.unknown,
-      };
+      head = await files.readHead(f);
     } catch (_) {
-      return _BackupKind.unknown;
+      return BackupKind.unknown;
     }
+    return cache.kindOf(
+      id: f.id,
+      modified: f.modified,
+      size: f.bytes,
+      head: head,
+    );
   }
 
-  /// A listed backup's kind; a file that cannot be read is unknown (U060).
-  Future<_BackupKind> _kindOfFile(DataFiles files, SavedFile f) async {
-    final id = '${f.id}|${f.modified.toIso8601String()}|${f.bytes}';
-    final kept = _kindCache[id];
-    if (kept != null) return kept;
-    final _BackupKind kind;
-    try {
-      kind = _kindOf(await files.read(f));
-    } catch (_) {
-      return _BackupKind.unknown;
-    }
-    if (kind != _BackupKind.unknown) _kindCache[id] = kind;
-    return kind;
-  }
-
-  String _kindWords(S s, _BackupKind? k) => switch (k) {
-    _BackupKind.encrypted => s.backupKindEncrypted,
-    _BackupKind.plain => s.backupKindPlain,
-    _BackupKind.unknown || null => s.backupKindUnknown,
+  String _kindWords(S s, BackupKind? k) => switch (k) {
+    BackupKind.encrypted => s.backupKindEncrypted,
+    BackupKind.plain => s.backupKindPlain,
+    BackupKind.notABackup => s.backupKindNotABackup,
+    BackupKind.unknown || null => s.backupKindUnknown,
   };
 
   /// Copies [file] out where the person chooses (M002); cancelled, nothing
@@ -420,7 +407,9 @@ class _YourDataCardState extends State<YourDataCard> {
       if (mounted) {
         setState(() {
           _message = switch (e) {
-            _CopyRefused(kind: _BackupKind.plain) => s.copyRefusedNotEncrypted,
+            _CopyRefused(kind: BackupKind.plain) => s.copyRefusedNotEncrypted,
+            _CopyRefused(kind: BackupKind.notABackup) =>
+              s.copyRefusedNotABackup,
             _CopyRefused() => s.copyRefusedKindUnknown,
             _ => s.dataFileFailed(errorCode(e) ?? e.runtimeType.toString()),
           };
@@ -1126,15 +1115,18 @@ class _YourDataCardState extends State<YourDataCard> {
 
   /// The warning above the list in a development build (U060): it names
   /// only the rows marked not encrypted and, apart, the rows whose kind
-  /// could not be read. Null when every row is encrypted.
+  /// could not be read and the files that are not backups (U061). Null
+  /// when every row is encrypted.
   String? _copyWarning(S s) {
     final kinds = [for (final b in _backups) _kinds[b.name]];
-    final plain = kinds.contains(_BackupKind.plain);
-    final unknown = kinds.any((k) => k == null || k == _BackupKind.unknown);
-    if (!plain && !unknown) return null;
+    final plain = kinds.contains(BackupKind.plain);
+    final unknown = kinds.any((k) => k == null || k == BackupKind.unknown);
+    final notBackup = kinds.contains(BackupKind.notABackup);
+    if (!plain && !unknown && !notBackup) return null;
     return [
       if (plain) s.backupsPlainWarning,
       if (unknown) s.backupsUnknownWarning,
+      if (notBackup) s.backupsNotABackupWarning,
     ].join(' ');
   }
 
@@ -1347,14 +1339,11 @@ class _YourDataCardState extends State<YourDataCard> {
   }
 }
 
-/// What a listed backup's manifest says it is (U060).
-enum _BackupKind { encrypted, plain, unknown }
-
-/// A listed backup that is not encrypted (U059 review), or whose kind could
-/// not be read (U060), asked to be copied out of a build that keeps data
-/// only in the encrypted vault.
+/// A listed backup that is not encrypted (U059 review), whose kind could
+/// not be read (U060) or that is not a backup (U061), asked to be copied
+/// out of a build that keeps data only in the encrypted vault.
 class _CopyRefused implements Exception {
   const _CopyRefused(this.kind);
 
-  final _BackupKind kind;
+  final BackupKind kind;
 }

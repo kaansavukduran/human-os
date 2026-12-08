@@ -3534,6 +3534,13 @@ class S {
     'Bu yedek okunamadı; bu yüzden şifreli olup olmadığı bilinmiyor. Bu sürüm onu dışarı kopyalamaz. Hiçbir şey kopyalanmadı.',
   );
 
+  /// A listed file that is not a backup, asked to be copied out of an
+  /// encrypted build (U061).
+  String get copyRefusedNotABackup => _t(
+    'This file is not a backup, so this build does not copy it out. Nothing was copied.',
+    'Bu dosya bir yedek değil; bu sürüm onu dışarı kopyalamaz. Hiçbir şey kopyalanmadı.',
+  );
+
   // Each listed backup, from its manifest (U060).
   String get backupKindEncrypted => _t('Encrypted', 'Şifreli');
   String get backupKindPlain => _t('Not encrypted', 'Şifreli değil');
@@ -3541,6 +3548,9 @@ class S {
     'Could not be read: not known whether encrypted',
     'Okunamadı: şifreli olup olmadığı bilinmiyor',
   );
+
+  /// A listed file that was read and is not a backup (U061).
+  String get backupKindNotABackup => _t('Not a backup', 'Yedek değil');
 
   /// Above the list in a development build, about the rows marked
   /// [backupKindPlain] only (U060).
@@ -3553,6 +3563,12 @@ class S {
   String get backupsUnknownWarning => _t(
     'For a backup marked "Could not be read", it is not known whether its copy would be encrypted.',
     '"Okunamadı" diye işaretli bir yedeğin kopyasının şifreli olup olmayacağı bilinmiyor.',
+  );
+
+  /// About the rows marked [backupKindNotABackup] (U061).
+  String get backupsNotABackupWarning => _t(
+    'A file marked "Not a backup" cannot be restored, and it is not known whether its copy would be encrypted.',
+    '"Yedek değil" diye işaretli bir dosya geri yüklenemez; kopyasının şifreli olup olmayacağı da bilinmiyor.',
   );
 
   /// After a restore, under "Backups on this device" (U060).

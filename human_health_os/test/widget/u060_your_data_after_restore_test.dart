@@ -169,10 +169,12 @@ void main() {
         copy: FakeSaveCopy(),
         language: choice,
       );
-      expect(kind(tester, 'odd.hhosbackup.json'), s.backupKindUnknown);
+      // Read, and not a backup: said so since U061 (was "could not be
+      // read").
+      expect(kind(tester, 'odd.hhosbackup.json'), s.backupKindNotABackup);
       expect(
         tester.widget<Text>(byKey('backups-copy-warning')).data,
-        s.backupsUnknownWarning,
+        s.backupsNotABackupWarning,
       );
 
       // A disk that refuses every read: the plain backup just made is
@@ -195,7 +197,7 @@ void main() {
       expect(kind(tester, made), s.backupKindPlain);
       expect(
         tester.widget<Text>(byKey('backups-copy-warning')).data,
-        '${s.backupsPlainWarning} ${s.backupsUnknownWarning}',
+        '${s.backupsPlainWarning} ${s.backupsNotABackupWarning}',
       );
     });
 
@@ -205,7 +207,14 @@ void main() {
     ) async {
       final copy = FakeSaveCopy();
       final files = await startEncrypted(tester, copy, choice);
-      put(files(), 'odd.hhosbackup.json', '{"manifest": {}}', 9);
+      // A backup manifest naming an encryption this app does not know (since
+      // U061 a manifest without the backup format is "not a backup").
+      put(
+        files(),
+        'odd.hhosbackup.json',
+        '{"manifest": {"format": "hhos-backup", "encryption": "other"}}',
+        9,
+      );
       await tapKey(tester, 'create-backup');
       await settingsAndBack(tester);
       expect(kind(tester, 'odd.hhosbackup.json'), s.backupKindUnknown);

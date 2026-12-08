@@ -153,18 +153,22 @@ String _describe(Element e) {
 /// is missing, detached, not where it is drawn or under 48 tall: the
 /// control and its fault, and what was measured.
 ///
-/// Each control checked (drawn whole in [view]) is added to [checked].
+/// Each control checked (drawn whole in [view]) is added to [checked];
+/// controls for which [skip] holds are left out (U057: a sheet's buttons
+/// outside its scrolling fields).
 List<(String, String)> faults(
   WidgetTester tester,
   Finder scroller,
   Rect view, {
   Set<Element>? checked,
+  bool Function(Element e)? skip,
 }) {
   final found = <(String, String)>[];
   for (final e
       in find
           .descendant(of: scroller, matching: find.byWidgetPredicate(_tappable))
           .evaluate()) {
+    if (skip != null && skip(e)) continue;
     final o = e.renderObject;
     if (o is! RenderBox || !o.attached || !o.hasSize) continue;
     final drawn = o.localToGlobal(Offset.zero) & o.size;
@@ -270,17 +274,20 @@ const floors = <String, Floor>{
 
 /// Labelled semantics nodes in view on [scroller]: each text drawn (at
 /// least partly) inside [view] whose node is in the tree, by its label;
-/// headings also by label in [headings].
-void _readable(
+/// headings also by label in [headings]; texts for which [skip] holds are
+/// left out.
+void readable(
   Finder scroller,
   Rect view,
   Set<String> labels,
-  Set<String> headings,
-) {
+  Set<String> headings, {
+  bool Function(Element e)? skip,
+}) {
   for (final e
       in find
           .descendant(of: scroller, matching: find.byType(RichText))
           .evaluate()) {
+    if (skip != null && skip(e)) continue;
     final o = e.renderObject;
     if (o is! RenderBox || !o.attached || !o.hasSize) continue;
     final drawn = o.localToGlobal(Offset.zero) & o.size;
@@ -331,7 +338,7 @@ Future<Set<String>> walk(
         () => 'at ${position.pixels.toStringAsFixed(0)}: $detail',
       );
     }
-    _readable(scroller, view, labels, headings);
+    readable(scroller, view, labels, headings);
     if (position.pixels >= position.maxScrollExtent) break;
     position.jumpTo((position.pixels + 40).clamp(0, position.maxScrollExtent));
     await tester.pump();

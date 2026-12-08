@@ -29,7 +29,8 @@ import 'package:human_health_os/src/features/today/save_copy.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
 
 import 'f004_labs_test.dart' show interpretive, judged;
-import 'f005_your_data_test.dart' show message, settle, tapKey;
+import 'f005_your_data_test.dart'
+    show backupMadeElsewhere, message, settle, tapKey;
 import 'f006_vault_gate_test.dart'
     show Disk, LinkedFiles, cheap, createThroughGate, prod;
 import 'f007_measurements_test.dart' show dev;
@@ -53,13 +54,14 @@ Future<void> start(
   MemoryDataFiles files, {
   SaveCopy? copy,
   LanguageChoice language = LanguageChoice.en,
+  MemoryLogSink? sink,
 }) async {
   tester.view.physicalSize = const Size(1280, 2600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final s = await tester.runAsync(() async {
     final repo = LogRepository(
-      sink: MemoryLogSink(),
+      sink: sink ?? MemoryLogSink(),
       durability: StorageDurability.localFile,
       location: 'test',
     );
@@ -214,6 +216,27 @@ void main() {
       expect(message(tester), s.dataFileFailed('FileSystemException'));
     });
   }
+
+  testWidgets('phone: after a restore a listed backup cannot be copied (its '
+      'answer, the only word on the previous data file, stays)', (
+    tester,
+  ) async {
+    final copy = FakeSaveCopy();
+    final sink = MemoryLogSink();
+    final files = MemoryDataFiles();
+    files.files['backup/b.hhosbackup.json'] = await backupMadeElsewhere(tester);
+    files.times['backup/b.hhosbackup.json'] = DateTime.utc(2026, 10, 7);
+    await start(tester, HostPlatform.android, files, copy: copy, sink: sink);
+    files.vaultText = sink.text;
+    final button = byKey('copy-b.hhosbackup.json');
+    expect(tester.widget<TextButton>(button).onPressed, isNotNull);
+    await tapKey(tester, 'restore-b.hhosbackup.json');
+    await tapKey(tester, 'confirm-restore');
+    final words = message(tester);
+    expect(words, contains('The previous data file was kept at'));
+    expect(tester.widget<TextButton>(button).onPressed, isNull);
+    expect(message(tester), words);
+  });
 
   testWidgets('desktop: a listed backup offers no copy and no warning (its '
       'place is a folder the person can open)', (tester) async {

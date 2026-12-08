@@ -56,6 +56,9 @@ class Disk {
   final MemoryLogSink raw;
   final backups = <String, String>{};
   String? keptAside;
+
+  /// The vault cannot be set aside while on (a rename the disk refuses).
+  bool failSetAside = false;
 }
 
 /// A vault file another program holds: reads fail while [fail] is on.
@@ -139,6 +142,9 @@ Future<VaultGate> gateOn(Disk disk, {KeyDeriver derive = deriveInline}) async {
     newKdf: cheap,
     derive: derive,
     setAsideStore: (now) async {
+      if (disk.failSetAside) {
+        throw const FileSystemException('rename refused (stand-in)');
+      }
       disk.keptAside = disk.raw.text;
       disk.raw.text = null;
       return 'test vault.locked';

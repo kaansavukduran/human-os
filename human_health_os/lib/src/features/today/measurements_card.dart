@@ -8,7 +8,7 @@ import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/number_pad.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/sheet_parts.dart'
-    show FieldFocus, InViewWhenShown;
+    show ClearsWhenCovered, FieldFocus, InViewWhenShown;
 import '../guide/glossary_screen.dart';
 import '../trends/trend_screen.dart';
 import '../../application/heartbeat_service.dart';
@@ -125,6 +125,8 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
     // button stays in the content, not in SnackBar.action, so the words wrap
     // at 2x text on a 320 dp phone.
     final accessible = MediaQuery.accessibleNavigationOf(context);
+    // The page the snack bar is said on (U058, [_SaidHereOnly]).
+    final here = _Shown(ModalRoute.of(context));
     widget.services.checkpointSaved?.value = null;
     final saved = await showModalBottomSheet<HealthRecord>(
       context: context,
@@ -144,7 +146,10 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(
           SnackBar(
-            content: Text(s.checkpointKept(checkpoint)),
+            content: _SaidHereOnly(
+              shown: here,
+              child: Text(s.checkpointKept(checkpoint)),
+            ),
             duration: const Duration(seconds: 12),
             showCloseIcon: true,
           ),
@@ -155,49 +160,52 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // The value is read back with its unit (D-048): "Saved: 5,4
-            // mmol/L", so a unit chosen out of sight is seen at once; a
-            // screen reader hears the unit in words.
-            Semantics(
-              liveRegion: true,
-              label: checkpoint == null
-                  ? s.savedValue(spokenMeasurement(s, saved))
-                  : s.checkpointSaved(
-                      checkpoint,
-                      value: spokenMeasurement(s, saved),
-                    ),
-              child: ExcludeSemantics(
-                child: Text(
-                  checkpoint == null
-                      ? s.savedValue(measurementValue(s, saved))
-                      : s.checkpointSaved(
-                          checkpoint,
-                          value: measurementValue(s, saved),
-                        ),
-                  key: const ValueKey('measure-saved'),
+        content: _SaidHereOnly(
+          shown: here,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // The value is read back with its unit (D-048): "Saved: 5,4
+              // mmol/L", so a unit chosen out of sight is seen at once; a
+              // screen reader hears the unit in words.
+              Semantics(
+                liveRegion: true,
+                label: checkpoint == null
+                    ? s.savedValue(spokenMeasurement(s, saved))
+                    : s.checkpointSaved(
+                        checkpoint,
+                        value: spokenMeasurement(s, saved),
+                      ),
+                child: ExcludeSemantics(
+                  child: Text(
+                    checkpoint == null
+                        ? s.savedValue(measurementValue(s, saved))
+                        : s.checkpointSaved(
+                            checkpoint,
+                            value: measurementValue(s, saved),
+                          ),
+                    key: const ValueKey('measure-saved'),
+                  ),
                 ),
               ),
-            ),
-            // Under the text, not beside it, so the words wrap at large
-            // text on a narrow phone instead of overflowing.
-            if (go != null)
-              TextButton(
-                key: const ValueKey('measure-show-timeline'),
-                style: TextButton.styleFrom(
-                  foregroundColor: actionColor,
-                  padding: EdgeInsets.zero,
+              // Under the text, not beside it, so the words wrap at large
+              // text on a narrow phone instead of overflowing.
+              if (go != null)
+                TextButton(
+                  key: const ValueKey('measure-show-timeline'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: actionColor,
+                    padding: EdgeInsets.zero,
+                  ),
+                  onPressed: () {
+                    messenger.hideCurrentSnackBar();
+                    go(DestinationId.timeline);
+                  },
+                  child: Text(s.showOnTimeline),
                 ),
-                onPressed: () {
-                  messenger.hideCurrentSnackBar();
-                  go(DestinationId.timeline);
-                },
-                child: Text(s.showOnTimeline),
-              ),
-          ],
+            ],
+          ),
         ),
         // Long enough to reach the action; it closes on its own, unless
         // navigation is accessible and there is a button to reach.
@@ -439,6 +447,52 @@ class _Tile extends StatelessWidget {
   }
 }
 
+/// A snack bar's content, said only on the page that showed it, and only
+/// until something covers that page (U058). The app's one
+/// ScaffoldMessenger shows a snack bar on every page's Scaffold: with a
+/// page opened over Today (the summary, Settings, a trend), the "Saved:
+/// 37.1 °C" went with it and was a new live region there, read out where
+/// nothing had been saved, and read once more when Today came back; under
+/// a sheet opened and cancelled, it was read again as Today came back.
+/// With a screen reader on, the snack bar stays until it is closed
+/// (WCAG 2.2.1), so this was met whenever a person moved on. Its words
+/// stay drawn; its button and close stay reachable.
+class _SaidHereOnly extends StatefulWidget {
+  const _SaidHereOnly({required this.shown, required this.child});
+
+  final _Shown shown;
+  final Widget child;
+
+  @override
+  State<_SaidHereOnly> createState() => _SaidHereOnlyState();
+}
+
+/// Where a snack bar was shown, and whether that page has been covered
+/// since: shared by every copy of the snack bar (each page's Scaffold
+/// builds its own, and Today builds a new one when it comes back).
+class _Shown {
+  _Shown(this.route);
+
+  /// The page that showed the snack bar.
+  final ModalRoute<Object?>? route;
+  bool covered = false;
+}
+
+class _SaidHereOnlyState extends State<_SaidHereOnly> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (!identical(ModalRoute.of(context), widget.shown.route) || !current) {
+      widget.shown.covered = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ExcludeSemantics(excluding: widget.shown.covered, child: widget.child);
+}
+
 /// One kind, one purpose: the value (or the two blood pressure numbers),
 /// Save, and under "More details" the time and a note.
 class _EntrySheet extends StatefulWidget {
@@ -451,7 +505,16 @@ class _EntrySheet extends StatefulWidget {
   State<_EntrySheet> createState() => _EntrySheetState();
 }
 
-class _EntrySheetState extends State<_EntrySheet> {
+class _EntrySheetState extends State<_EntrySheet> with ClearsWhenCovered {
+  /// "See over time" or "About" opened over the sheet: its last refusal or
+  /// field error goes first, or it was read out again when that page
+  /// closed (U058). The sheet is the only thing built again.
+  @override
+  void onCovered() {
+    _errorCode = null;
+    _errorField = null;
+  }
+
   final _value = TextEditingController();
   final _systolic = TextEditingController();
   final _diastolic = TextEditingController();

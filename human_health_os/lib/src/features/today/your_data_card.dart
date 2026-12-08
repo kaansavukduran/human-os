@@ -9,7 +9,8 @@ import '../../core/redact.dart' show errorCode;
 import '../../data/crypto/recovery_key.dart' show RecoveryKeyFormatError;
 import '../../data/local/vault_envelope.dart' show KeyKind;
 import '../../l10n/strings.dart';
-import '../../presentation/widgets/sheet_parts.dart' show InViewWhenShown;
+import '../../presentation/widgets/sheet_parts.dart'
+    show ClearsWhenCovered, InViewWhenShown;
 import '../../presentation/widgets/status_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
@@ -37,7 +38,19 @@ class YourDataCard extends StatefulWidget {
   State<YourDataCard> createState() => _YourDataCardState();
 }
 
-class _YourDataCardState extends State<YourDataCard> {
+class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
+  /// Anything opened over Today (a page such as the summary, Genetics,
+  /// Settings or the measurement import; a sheet; a dialog): the card's
+  /// last answer goes first, or it was read out again when Today came back
+  /// ("Saved to …" or a refusal, after nothing but Back; U058). U056
+  /// cleared it before the card's own dialogs only. "Save a copy" goes with
+  /// it: its words say the copy is not encrypted.
+  @override
+  void onCovered() {
+    _message = null;
+    _copyable = null;
+  }
+
   List<SavedFile> _backups = const [];
 
   /// True while the encrypted vault holds no records: the import entry

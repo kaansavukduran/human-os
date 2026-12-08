@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
@@ -25,36 +26,42 @@ class MedicationsScreen extends StatefulWidget {
   State<MedicationsScreen> createState() => _MedicationsScreenState();
 }
 
-class _MedicationsScreenState extends State<MedicationsScreen>
-    with ClearsWhenCovered {
+/// The last refused pause, stop or resume: the item it was about, its
+/// words, how many have been refused so far (each brings the line into
+/// view again, [InViewWhenShown.attempt]), and whether an identical repeat
+/// is said again ([InViewWhenShown.sayAgain]).
+typedef _Refused = ({String item, String words, int attempt, bool sayAgain});
+
+class _MedicationsScreenState extends State<MedicationsScreen> {
   /// A sheet over the page (a dose, a plan, an item) or "Stop this plan?":
   /// the plan's last answer goes first, or it was read out again when the
-  /// sheet was cancelled (U057).
-  @override
-  void onCovered() => _refusal = _refusedItem = null;
+  /// sheet was cancelled (U057). Only the answer's line listens, so a cover
+  /// builds that line alone, not the page and every item card (U058).
+  void _onCovered() => _refused.value = null;
 
   HeartbeatService get _svc => widget.services.heartbeat;
   String get _me => widget.services.self.id;
 
   bool _busy = false;
 
-  /// The last refused pause, stop or resume: the item it was about, its
-  /// words, and how many have been refused so far (each brings the line
-  /// into view again, [InViewWhenShown.attempt]).
-  String? _refusedItem;
-  String? _refusal;
+  /// The last refused pause, stop or resume, said under its item's plan.
+  ///
+  /// A stop's is not said again (U056). Its answer comes while the "Stop
+  /// this plan?" dialog still hides the page from screen readers (it is
+  /// closing), so the line is a new node when the page comes back and its
+  /// live region reads it out; said again as well, an identical repeat was
+  /// heard twice where the platform takes announcements. A pause or resume
+  /// has no dialog: an identical repeat that comes before the next frame is
+  /// said again once ([InViewWhenShown.attempt]); one that takes frames is
+  /// a new line (the last answer goes when the change is pressed).
+  final _refused = ValueNotifier<_Refused?>(null);
   int _refusals = 0;
 
-  /// Whether the last refused change was a stop (U056). Its answer comes
-  /// while the "Stop this plan?" dialog still hides the page from screen
-  /// readers (it is closing), so the line is a new node when the page comes
-  /// back and its live region reads it out; said again as well, an
-  /// identical repeat was heard twice where the platform takes
-  /// announcements. A pause or resume has no dialog: an identical repeat
-  /// that comes before the next frame is said again once
-  /// ([InViewWhenShown.attempt]); one that takes frames is a new line (the
-  /// last answer goes when the change is pressed).
-  bool _refusedStop = false;
+  @override
+  void dispose() {
+    _refused.dispose();
+    super.dispose();
+  }
 
   /// One change at a time; a refused change (a double tap on an older view,
   /// an item gone) is said in words on a line under that item's plan
@@ -72,7 +79,7 @@ class _MedicationsScreenState extends State<MedicationsScreen>
     // dialog (U056 review): "Stop this plan?" hides the page from screen
     // readers, and a line still there when it closes (cancelled, or the
     // stop's answer still on its way) is a new node read out again.
-    if (_refusal != null) setState(() => _refusal = _refusedItem = null);
+    _refused.value = null;
     // Stopping is asked once more (it can be undone by "Follow the plan
     // again", but it should not happen by a stray click).
     if (state == PlanState.stopped) {
@@ -113,12 +120,12 @@ class _MedicationsScreenState extends State<MedicationsScreen>
       // saved" when the outcome is unknown, "nothing was written" when
       // refused; never "saved".
       if (mounted) {
-        setState(() {
-          _refusals++;
-          _refusedItem = itemRootId;
-          _refusal = s.saveError(e);
-          _refusedStop = state == PlanState.stopped;
-        });
+        _refused.value = (
+          item: itemRootId,
+          words: s.saveError(e),
+          attempt: ++_refusals,
+          sayAgain: state != PlanState.stopped,
+        );
       }
     } finally {
       _busy = false;
@@ -129,40 +136,41 @@ class _MedicationsScreenState extends State<MedicationsScreen>
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return RecordAreaScreen<MedicationView>(
-      key: const ValueKey('screen-medications'),
-      area: DestinationId.medications,
-      id: 'meds',
-      title: s.medsTitle,
-      what: s.medsIntro,
-      addLabel: s.medsAdd,
-      emptyText: s.medsNone,
-      load: () => _svc.medications(_me),
-      // A card keeps its state when an item is added above it (Q017).
-      entryKey: (m) => m.rootId,
-      addSheet: (_) => _AddItemSheet(svc: _svc, me: _me),
-      rowBuilder: (context, m, area) => _ItemCard(
-        view: m,
-        refusal: _refusedItem == m.rootId ? _refusal : null,
-        refusals: _refusals,
-        sayAgain: !_refusedStop,
-        onPlan: () => area.openSheet(
-          (_) => _PlanSheet(
-            svc: _svc,
-            me: _me,
-            itemRootId: m.rootId,
-            change: m.plan != null,
+    return ClearOnCover(
+      onCovered: _onCovered,
+      child: RecordAreaScreen<MedicationView>(
+        key: const ValueKey('screen-medications'),
+        area: DestinationId.medications,
+        id: 'meds',
+        title: s.medsTitle,
+        what: s.medsIntro,
+        addLabel: s.medsAdd,
+        emptyText: s.medsNone,
+        load: () => _svc.medications(_me),
+        // A card keeps its state when an item is added above it (Q017).
+        entryKey: (m) => m.rootId,
+        addSheet: (_) => _AddItemSheet(svc: _svc, me: _me),
+        rowBuilder: (context, m, area) => _ItemCard(
+          view: m,
+          refused: _refused,
+          onPlan: () => area.openSheet(
+            (_) => _PlanSheet(
+              svc: _svc,
+              me: _me,
+              itemRootId: m.rootId,
+              change: m.plan != null,
+            ),
           ),
-        ),
-        onDose: (status) => area.openSheet(
-          (_) => _DoseSheet(
-            svc: _svc,
-            me: _me,
-            itemRootId: m.rootId,
-            status: status,
+          onDose: (status) => area.openSheet(
+            (_) => _DoseSheet(
+              svc: _svc,
+              me: _me,
+              itemRootId: m.rootId,
+              status: status,
+            ),
           ),
+          onState: (state) => _setState(context, area, m.rootId, state),
         ),
-        onState: (state) => _setState(context, area, m.rootId, state),
       ),
     );
   }
@@ -176,9 +184,7 @@ class _MedicationsScreenState extends State<MedicationsScreen>
 class _ItemCard extends StatelessWidget {
   const _ItemCard({
     required this.view,
-    this.refusal,
-    this.refusals = 0,
-    this.sayAgain = true,
+    required this.refused,
     required this.onPlan,
     required this.onDose,
     required this.onState,
@@ -186,16 +192,9 @@ class _ItemCard extends StatelessWidget {
 
   final MedicationView view;
 
-  /// The answer to this item's last pause, stop or resume when it was not
-  /// saved, said under the plan's actions.
-  final String? refusal;
-
-  /// Refused changes so far ([InViewWhenShown.attempt]).
-  final int refusals;
-
-  /// False when the answer came behind the stop's dialog
-  /// ([InViewWhenShown.sayAgain]).
-  final bool sayAgain;
+  /// The last pause, stop or resume that was not saved; said under the
+  /// plan's actions of the item it was about.
+  final ValueListenable<_Refused?> refused;
   final VoidCallback onPlan;
   final ValueChanged<IntakeStatus> onDose;
   final ValueChanged<PlanState> onState;
@@ -343,21 +342,26 @@ class _ItemCard extends StatelessWidget {
               ],
             ),
             // A pause, stop or resume that was not saved: brought into view
-            // and read out, wrapped in full, until the next change.
-            if (refusal != null)
-              InViewWhenShown(
-                message: refusal!,
-                attempt: refusals,
-                sayAgain: sayAgain,
-                child: Semantics(
-                  key: const ValueKey('meds-state-error'),
-                  liveRegion: true,
-                  child: Text(
-                    refusal!,
-                    style: text.bodySmall?.copyWith(color: scheme.error),
-                  ),
-                ),
-              ),
+            // and read out, wrapped in full, until the next change. Its own
+            // listener: the line changes, the card is not built again.
+            ValueListenableBuilder<_Refused?>(
+              valueListenable: refused,
+              builder: (context, r, _) => r == null || r.item != view.rootId
+                  ? const SizedBox.shrink()
+                  : InViewWhenShown(
+                      message: r.words,
+                      attempt: r.attempt,
+                      sayAgain: r.sayAgain,
+                      child: Semantics(
+                        key: const ValueKey('meds-state-error'),
+                        liveRegion: true,
+                        child: Text(
+                          r.words,
+                          style: text.bodySmall?.copyWith(color: scheme.error),
+                        ),
+                      ),
+                    ),
+            ),
           ],
         ),
       ),

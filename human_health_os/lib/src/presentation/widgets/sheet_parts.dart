@@ -816,3 +816,30 @@ mixin ClearsWhenCovered<T extends StatefulWidget> on State<T> {
     _covered = covered;
   }
 }
+
+/// [ClearsWhenCovered] around a part of a page that it does not rebuild
+/// (U058): [onCovered] runs when something covers the route, and only this
+/// widget builds again, returning the same [child]. The lines it clears
+/// listen below it (a `ValueListenableBuilder`), so they alone are built
+/// again; a whole page or card with the mixin was built again, every row
+/// in it, on each cover and uncover (the Medications page, the weight
+/// card).
+class ClearOnCover extends StatefulWidget {
+  const ClearOnCover({super.key, required this.onCovered, required this.child});
+
+  /// Drops the last answer; it may only change listenables listened to
+  /// under [child] (it runs while this widget builds).
+  final VoidCallback onCovered;
+  final Widget child;
+
+  @override
+  State<ClearOnCover> createState() => _ClearOnCoverState();
+}
+
+class _ClearOnCoverState extends State<ClearOnCover> with ClearsWhenCovered {
+  @override
+  void onCovered() => widget.onCovered();
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

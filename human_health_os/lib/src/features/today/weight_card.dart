@@ -8,7 +8,7 @@ import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/number_pad.dart';
 import '../../presentation/widgets/read_failed_note.dart';
 import '../../presentation/widgets/sheet_parts.dart'
-    show ClearsWhenCovered, FieldRefusal;
+    show ClearOnCover, FieldRefusal;
 import '../../presentation/widgets/whole_label_field.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../trends/trend_screen.dart';
@@ -35,17 +35,21 @@ class WeightCard extends StatefulWidget {
   State<WeightCard> createState() => _WeightCardState();
 }
 
-class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
+/// The answer to the last Save that was not a save: its code, and whether
+/// it is the store's answer rather than about what was typed (U054): the
+/// store's is said as a [FieldRefusal], brought into view and said again.
+typedef _Refused = ({String code, bool isSave});
+
+class _WeightCardState extends State<WeightCard> {
   /// A sheet opened from Today (a measurement, a night, a check-in) or a
   /// page over it: the card's last refusal goes first, or it was read out
   /// again when the sheet closed (U057). Its "Saved" too (U057 review):
   /// heard again after "See over time" and back, it said a save that had
-  /// not happened.
-  @override
-  void onCovered() {
-    _errorCode = null;
-    _errorIsSave = false;
-    _justSaved = false;
+  /// not happened. Only the field and the "Saved" line listen, so a cover
+  /// builds them alone, not the card and its history (U058).
+  void _onCovered() {
+    _refused.value = null;
+    _justSaved.value = false;
   }
 
   final _controller = TextEditingController();
@@ -56,11 +60,7 @@ class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
       (AppearanceScope.watch(context, AppearanceAspect.pad)?.padOpen ?? false);
   List<HealthRecord> _weights = const [];
   List<TimelineEntry> _entries = const [];
-  String? _errorCode;
-
-  /// The error is the store's answer, not about what was typed (U054): it
-  /// is said as a [FieldRefusal], brought into view and said again.
-  bool _errorIsSave = false;
+  final _refused = ValueNotifier<_Refused?>(null);
 
   /// Answers to Save that were not a save so far ([FieldRefusal.attempt]).
   int _refusals = 0;
@@ -69,7 +69,7 @@ class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
   final _fieldKey = GlobalKey(debugLabel: 'weight-field');
 
   bool _busy = false;
-  bool _justSaved = false;
+  final _justSaved = ValueNotifier<bool>(false);
   bool _readFailed = false;
 
   HeartbeatService get _svc => widget.services.heartbeat;
@@ -83,6 +83,8 @@ class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
   @override
   void dispose() {
     _controller.dispose();
+    _refused.dispose();
+    _justSaved.dispose();
     super.dispose();
   }
 
@@ -108,12 +110,18 @@ class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
     _reload();
   }
 
+  /// A Save that was not a save; nothing is shown once the card is gone
+  /// (the app locked while the save hung).
+  void _refuse(String code, {required bool isSave}) {
+    _refusals++;
+    if (mounted) _refused.value = (code: code, isSave: isSave);
+  }
+
   Future<void> _save() async {
     setState(() {
       _busy = true;
-      _errorCode = null;
-      _errorIsSave = false;
-      _justSaved = false;
+      _refused.value = null;
+      _justSaved.value = false;
     });
     try {
       await _svc.recordWeightKg(
@@ -121,29 +129,21 @@ class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
         input: _controller.text,
       );
       _controller.clear();
-      _justSaved = true;
+      if (mounted) _justSaved.value = true;
       await _reload();
     } on InputError catch (e) {
-      _refusals++;
-      _errorCode = e.code;
+      _refuse(e.code, isSave: false);
     } on RecordValidationError catch (e) {
-      _refusals++;
-      _errorCode = e.code;
+      _refuse(e.code, isSave: false);
     } on StorageWriteRefused catch (e) {
-      _refusals++;
-      _errorCode = e.code;
-      _errorIsSave = true;
+      _refuse(e.code, isSave: true);
     } on StorageNotResponding catch (e) {
       // S003: the disk did not answer in time; never "not saved".
-      _refusals++;
-      _errorCode = e.code;
-      _errorIsSave = true;
+      _refuse(e.code, isSave: true);
     } catch (_) {
       // Storage/IO failure: say it was not saved (audit UX-2). Nothing is
       // shown as latest, because memory is only updated after a write.
-      _refusals++;
-      _errorCode = 'SAVE_FAILED';
-      _errorIsSave = true;
+      _refuse('SAVE_FAILED', isSave: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -203,268 +203,283 @@ class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
       detail: services.storageDetail,
       profile: s.profileName(services.config.profile),
     );
-    return Card(
-      semanticContainer: false,
-      key: const ValueKey('weight-card'),
-      child: Padding(
-        padding: const EdgeInsets.all(Space.card),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(s.weightTitle, style: text.titleMedium),
-            ),
-            const SizedBox(height: Space.m),
-            if (_readFailed)
-              ReadFailedNote(id: 'weight', onRetry: _retry)
-            else if (conflict)
-              Text(
-                s.versionsDisagree,
-                key: const ValueKey('weight-conflict'),
-                style: text.titleMedium,
-              )
-            else if (latest == null)
-              LayoutBuilder(
-                // When the card is narrow in text of the chosen size, the text
-                // keeps the whole width (R008).
-                builder: (context, box) => Row(
-                  children: [
-                    if (box.maxWidth /
-                            (MediaQuery.textScalerOf(context).scale(14) / 14) >=
-                        240) ...[
-                      const AionFigure(height: 64),
-                      const SizedBox(width: 12),
+    return ClearOnCover(
+      onCovered: _onCovered,
+      child: Card(
+        semanticContainer: false,
+        key: const ValueKey('weight-card'),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.card),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(s.weightTitle, style: text.titleMedium),
+              ),
+              const SizedBox(height: Space.m),
+              if (_readFailed)
+                ReadFailedNote(id: 'weight', onRetry: _retry)
+              else if (conflict)
+                Text(
+                  s.versionsDisagree,
+                  key: const ValueKey('weight-conflict'),
+                  style: text.titleMedium,
+                )
+              else if (latest == null)
+                LayoutBuilder(
+                  // When the card is narrow in text of the chosen size, the text
+                  // keeps the whole width (R008).
+                  builder: (context, box) => Row(
+                    children: [
+                      if (box.maxWidth /
+                              (MediaQuery.textScalerOf(context).scale(14) /
+                                  14) >=
+                          240) ...[
+                        const AionFigure(height: 64),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(
+                          s.noWeightYet,
+                          key: const ValueKey('weight-empty'),
+                          style: text.bodyMedium,
+                        ),
+                      ),
                     ],
-                    Expanded(
-                      child: Text(
-                        s.noWeightYet,
-                        key: const ValueKey('weight-empty'),
-                        style: text.bodyMedium,
+                  ),
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(s.latest, style: text.bodyMedium),
+                    const SizedBox(width: 12),
+                    // Scales down instead of overflowing on narrow phones at
+                    // large text sizes (audit UX-7).
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          _value(s, latest),
+                          key: const ValueKey('weight-latest'),
+                          style: text.titleLarge?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              )
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              const SizedBox(height: 12),
+              // The field and Save share a row only when the field keeps its
+              // whole label at the person's text size; otherwise the field
+              // takes the full width and Save sits under it, so the label is
+              // never cut ("Ağırlı" at 320 dp, 2× text, Turkish: U035).
+              LayoutBuilder(
+                builder: (context, box) {
+                  final field = ValueListenableBuilder<_Refused?>(
+                    valueListenable: _refused,
+                    builder: (context, refused, _) {
+                      final error = refused == null
+                          ? null
+                          : s.inputError(refused.code);
+                      // The store's answer: a line of its own right under the
+                      // field, where and as its error was drawn (U054 review).
+                      final refusal = refused?.isSave ?? false ? error : null;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          WholeLabelField(
+                            key: _fieldKey,
+                            label: s.weightField,
+                            field: (labelText) => Semantics(
+                              // Said with the field when it takes focus; not a
+                              // live region.
+                              hint: refusal,
+                              child: TextField(
+                                key: const ValueKey('weight-input'),
+                                controller: _controller,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _busy ? null : _save(),
+                                decoration: InputDecoration(
+                                  labelText: labelText,
+                                  border: const OutlineInputBorder(),
+                                  errorText: refusal == null ? error : null,
+                                  error: refusal == null
+                                      ? null
+                                      : FieldRefusal.outline,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (refusal != null)
+                            FieldRefusal(
+                              refusal,
+                              attempt: _refusals,
+                              field: _fieldKey,
+                              textKey: const ValueKey('weight-error'),
+                            ),
+                        ],
+                      );
+                    },
+                  );
+                  final save = FilledButton(
+                    key: const ValueKey('weight-save'),
+                    onPressed: _busy ? null : _save,
+                    child: Text(s.save),
+                  );
+                  if (!fieldAndButtonFit(
+                    context,
+                    label: s.weightField,
+                    button: s.save,
+                    width: box.maxWidth,
+                  )) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [field, const SizedBox(height: 8), save],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: field),
+                      const SizedBox(width: 12),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: save,
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: Space.xs),
+              // Save is the card's one primary action; the two quiet links
+              // share one row when they fit (U036).
+              Wrap(
+                spacing: Space.s,
                 children: [
-                  Text(s.latest, style: text.bodyMedium),
-                  const SizedBox(width: 12),
-                  // Scales down instead of overflowing on narrow phones at
-                  // large text sizes (audit UX-7).
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _value(s, latest),
-                        key: const ValueKey('weight-latest'),
-                        style: text.titleLarge?.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                  TextButton.icon(
+                    key: const ValueKey('weight-trend'),
+                    icon: const Icon(Icons.show_chart_outlined),
+                    label: WholeWordText(s.seeOverTime),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TrendScreen(
+                          services: widget.services,
+                          kind: RecordKind.bodyWeight,
                         ),
                       ),
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('weight-pad-toggle'),
+                    onPressed: () => setState(() => _padChoice = !_pad),
+                    child: WholeWordText(
+                      _pad ? s.numberPadHide : s.numberPadShow,
                     ),
                   ),
                 ],
               ),
-            const SizedBox(height: 12),
-            // The field and Save share a row only when the field keeps its
-            // whole label at the person's text size; otherwise the field
-            // takes the full width and Save sits under it, so the label is
-            // never cut ("Ağırlı" at 320 dp, 2× text, Turkish: U035).
-            LayoutBuilder(
-              builder: (context, box) {
-                final error = _errorCode == null
-                    ? null
-                    : s.inputError(_errorCode!);
-                // The store's answer: a line of its own right under the
-                // field, where and as its error was drawn (U054 review).
-                final refusal = _errorIsSave ? error : null;
-                final field = Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    WholeLabelField(
-                      key: _fieldKey,
-                      label: s.weightField,
-                      field: (labelText) => Semantics(
-                        // Said with the field when it takes focus; not a
-                        // live region.
-                        hint: refusal,
-                        child: TextField(
-                          key: const ValueKey('weight-input'),
-                          controller: _controller,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _busy ? null : _save(),
-                          decoration: InputDecoration(
-                            labelText: labelText,
-                            border: const OutlineInputBorder(),
-                            errorText: refusal == null ? error : null,
-                            error: refusal == null
-                                ? null
-                                : FieldRefusal.outline,
+              if (_pad)
+                NumberPad(
+                  key: const ValueKey('weight-pad'),
+                  keyPrefix: 'wpad',
+                  target: () => _controller,
+                  onChanged: () => setState(() {}),
+                ),
+              ValueListenableBuilder<bool>(
+                valueListenable: _justSaved,
+                builder: (context, saved, _) => !saved
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            s.saved,
+                            key: const ValueKey('weight-saved'),
+                            style: text.bodyMedium,
                           ),
                         ),
                       ),
-                    ),
-                    if (refusal != null)
-                      FieldRefusal(
-                        refusal,
-                        attempt: _refusals,
-                        field: _fieldKey,
-                        textKey: const ValueKey('weight-error'),
-                      ),
-                  ],
-                );
-                final save = FilledButton(
-                  key: const ValueKey('weight-save'),
-                  onPressed: _busy ? null : _save,
-                  child: Text(s.save),
-                );
-                if (!fieldAndButtonFit(
-                  context,
-                  label: s.weightField,
-                  button: s.save,
-                  width: box.maxWidth,
-                )) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [field, const SizedBox(height: 8), save],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: field),
-                    const SizedBox(width: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: save,
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: Space.xs),
-            // Save is the card's one primary action; the two quiet links
-            // share one row when they fit (U036).
-            Wrap(
-              spacing: Space.s,
-              children: [
-                TextButton.icon(
-                  key: const ValueKey('weight-trend'),
-                  icon: const Icon(Icons.show_chart_outlined),
-                  label: WholeWordText(s.seeOverTime),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => TrendScreen(
-                        services: widget.services,
-                        kind: RecordKind.bodyWeight,
-                      ),
-                    ),
-                  ),
-                ),
-                TextButton(
-                  key: const ValueKey('weight-pad-toggle'),
-                  onPressed: () => setState(() => _padChoice = !_pad),
-                  child: WholeWordText(
-                    _pad ? s.numberPadHide : s.numberPadShow,
-                  ),
-                ),
-              ],
-            ),
-            if (_pad)
-              NumberPad(
-                key: const ValueKey('weight-pad'),
-                keyPrefix: 'wpad',
-                target: () => _controller,
-                onChanged: () => setState(() {}),
               ),
-            if (_justSaved) ...[
-              const SizedBox(height: 6),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  s.saved,
-                  key: const ValueKey('weight-saved'),
+              if (_weights.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Semantics(
+                  header: true,
+                  child: Text(s.history, style: text.titleMedium),
+                ),
+                const SizedBox(height: 4),
+                for (final w in _weights.take(10))
+                  Padding(
+                    key: ValueKey('weight-row-${w.id}'),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(_meta(s, w), style: text.bodyMedium),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _value(s, w),
+                          style: text.bodyMedium?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              // Where the data lives is said last: the person's number first.
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  StatusChip(
+                    key: const ValueKey('storage-chip'),
+                    label: s.storageLabel(
+                      storage.durability.name,
+                      storage.encrypted,
+                    ),
+                    tone: storage.encrypted ? StatusTone.ok : StatusTone.info,
+                  ),
+                ],
+              ),
+              if (notice != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  notice,
+                  key: const ValueKey('storage-notice'),
                   style: text.bodyMedium,
                 ),
-              ),
-            ],
-            if (_weights.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Semantics(
-                header: true,
-                child: Text(s.history, style: text.titleMedium),
-              ),
-              const SizedBox(height: 4),
-              for (final w in _weights.take(10))
-                Padding(
-                  key: ValueKey('weight-row-${w.id}'),
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(_meta(s, w), style: text.bodyMedium),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _value(s, w),
-                        style: text.bodyMedium?.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-            // Where the data lives is said last: the person's number first.
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                StatusChip(
-                  key: const ValueKey('storage-chip'),
-                  label: s.storageLabel(
-                    storage.durability.name,
-                    storage.encrypted,
-                  ),
-                  tone: storage.encrypted ? StatusTone.ok : StatusTone.info,
+              ],
+              for (final n in services.storageNotes) ...[
+                const SizedBox(height: 8),
+                Text(
+                  s.storageNote(n),
+                  key: ValueKey('storage-note-${n.kind.name}'),
+                  style: text.bodyMedium,
                 ),
               ],
-            ),
-            if (notice != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                notice,
-                key: const ValueKey('storage-notice'),
-                style: text.bodyMedium,
-              ),
-            ],
-            for (final n in services.storageNotes) ...[
-              const SizedBox(height: 8),
-              Text(
-                s.storageNote(n),
-                key: ValueKey('storage-note-${n.kind.name}'),
-                style: text.bodyMedium,
-              ),
-            ],
-            for (final w in services.loadWarnings) ...[
-              const SizedBox(height: 8),
-              Text(
-                s.loadWarning(w),
-                key: ValueKey('load-warning-${w.line}'),
-                style: text.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
+              for (final w in services.loadWarnings) ...[
+                const SizedBox(height: 8),
+                Text(
+                  s.loadWarning(w),
+                  key: ValueKey('load-warning-${w.line}'),
+                  style: text.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

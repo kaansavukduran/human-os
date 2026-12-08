@@ -215,15 +215,8 @@ class _LabForm {
 String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-class _LabsScreenState extends State<LabsScreen> with ClearsWhenCovered {
+class _LabsScreenState extends State<LabsScreen> {
   final _form = _LabForm();
-
-  /// A glossary term on the page or a group's page over it: "Saved" goes
-  /// first, or it was read out again when the cover closed, as if
-  /// something had just been saved (U057 review). Its listener is a
-  /// descendant, so it rebuilds in this build.
-  @override
-  void onCovered() => _saved.value = false;
 
   /// "Saved" under the Add button. A notifier, so opening or closing the
   /// sheet repaints that line alone, never the list of results.
@@ -360,22 +353,7 @@ class _LabsScreenState extends State<LabsScreen> with ClearsWhenCovered {
         // the first step, under the sentence that says what to type;
         // otherwise here, above the list.
         if (!empty) Align(alignment: Alignment.centerLeft, child: add),
-        ValueListenableBuilder<bool>(
-          valueListenable: _saved,
-          builder: (context, saved, _) => !saved
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      s.saved,
-                      key: const ValueKey('lab-saved'),
-                      style: text.bodySmall,
-                    ),
-                  ),
-                ),
-        ),
+        _SavedLine(saved: _saved),
         const SizedBox(height: 16),
         if (!_readFailed && _loaded && _groups.isNotEmpty) ...[
           Semantics(
@@ -428,6 +406,48 @@ class _LabsScreenState extends State<LabsScreen> with ClearsWhenCovered {
 /// The add or correct form in a bottom sheet: fields scroll, Save and
 /// Cancel stay in view (SheetFrame), and a refused save moves focus to the
 /// field it is about (FieldFocus).
+/// "Saved" under the Add button. It goes when anything covers the page (a
+/// glossary term, a group's page, a sheet), or it was read out again when
+/// the cover closed, as if something had just been saved (U057 review).
+/// Its own widget, so a cover rebuilds this line alone, never the list of
+/// results (U031).
+class _SavedLine extends StatefulWidget {
+  const _SavedLine({required this.saved});
+
+  final ValueNotifier<bool> saved;
+
+  @override
+  State<_SavedLine> createState() => _SavedLineState();
+}
+
+class _SavedLineState extends State<_SavedLine> with ClearsWhenCovered {
+  /// The listener is below this widget, so it rebuilds in this build.
+  @override
+  void onCovered() => widget.saved.value = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final text = Theme.of(context).textTheme;
+    return ValueListenableBuilder<bool>(
+      valueListenable: widget.saved,
+      builder: (context, saved, _) => !saved
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  s.saved,
+                  key: const ValueKey('lab-saved'),
+                  style: text.bodySmall,
+                ),
+              ),
+            ),
+    );
+  }
+}
+
 class _LabSheet extends StatefulWidget {
   const _LabSheet({required this.svc, required this.me, required this.form});
 

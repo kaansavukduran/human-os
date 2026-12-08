@@ -160,16 +160,18 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: _SaidHereOnly(
-          shown: here,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // The value is read back with its unit (D-048): "Saved: 5,4
-              // mmol/L", so a unit chosen out of sight is seen at once; a
-              // screen reader hears the unit in words.
-              Semantics(
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // The value is read back with its unit (D-048): "Saved: 5,4
+            // mmol/L", so a unit chosen out of sight is seen at once; a
+            // screen reader hears the unit in words. Only the words are
+            // left out once the page has been covered: the button stays
+            // pressable by a screen reader (U058 review).
+            _SaidHereOnly(
+              shown: here,
+              child: Semantics(
                 liveRegion: true,
                 label: checkpoint == null
                     ? s.savedValue(spokenMeasurement(s, saved))
@@ -189,23 +191,23 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
                   ),
                 ),
               ),
-              // Under the text, not beside it, so the words wrap at large
-              // text on a narrow phone instead of overflowing.
-              if (go != null)
-                TextButton(
-                  key: const ValueKey('measure-show-timeline'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: actionColor,
-                    padding: EdgeInsets.zero,
-                  ),
-                  onPressed: () {
-                    messenger.hideCurrentSnackBar();
-                    go(DestinationId.timeline);
-                  },
-                  child: Text(s.showOnTimeline),
+            ),
+            // Under the text, not beside it, so the words wrap at large
+            // text on a narrow phone instead of overflowing.
+            if (go != null)
+              TextButton(
+                key: const ValueKey('measure-show-timeline'),
+                style: TextButton.styleFrom(
+                  foregroundColor: actionColor,
+                  padding: EdgeInsets.zero,
                 ),
-            ],
-          ),
+                onPressed: () {
+                  messenger.hideCurrentSnackBar();
+                  go(DestinationId.timeline);
+                },
+                child: Text(s.showOnTimeline),
+              ),
+          ],
         ),
         // Long enough to reach the action; it closes on its own, unless
         // navigation is accessible and there is a button to reach.
@@ -456,7 +458,8 @@ class _Tile extends StatelessWidget {
 /// a sheet opened and cancelled, it was read again as Today came back.
 /// With a screen reader on, the snack bar stays until it is closed
 /// (WCAG 2.2.1), so this was met whenever a person moved on. Its words
-/// stay drawn; its button and close stay reachable.
+/// stay drawn. It wraps the words only: the snack bar's button and close
+/// stay reachable by a screen reader (U058 review).
 class _SaidHereOnly extends StatefulWidget {
   const _SaidHereOnly({required this.shown, required this.child});
 

@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U061",
+    "contract": "v0.32",
+    "run_id": "U061@v0.32",
+    "slice": "Backup list speed and labels: a backup's label from its first 16 KiB read off the UI thread (whole head checked as UTF-8 and JSON), kinds cached in memory across rebuilds and refreshed when content changes, a readable non-backup labelled Not a backup; copy refusal still checks the whole file",
+    "goal": "Backup list speed and labels: a backup's label from its first 16 KiB read off the UI thread (whole head checked as UTF-8 and JSON), kinds cached in memory across rebuilds and refreshed when content changes, a readable non-backup labelled Not a backup; copy refusal still checks the whole file",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "8f588f4",
+    "app_revision": null,
+    "started_at": "2026-12-08T21:50:22Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs",
+      "reports"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 6459b59 fd29cae 1ab3e35 3a7af10 "
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U060"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

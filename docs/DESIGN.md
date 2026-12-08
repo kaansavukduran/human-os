@@ -617,7 +617,7 @@ Not covered: the build banner's expand toggle (outside the walked pages; its nod
 
 ## U060
 
-The restore's answer kept from Check, each listed backup labelled plain or encrypted. Widget tests: `test/widget/u060_your_data_after_restore_test.dart` (14 cases); the f005, M002, Q018, Q019 and U056–U059 Your data card tests and walks. EN and TR at 1280x2600. What a screen reader is handed is the U053 `Ear`; real screen readers were NOT run. Data is SYNTHETIC.
+The restore's answer kept from Check, each listed backup labelled plain or encrypted. Widget tests: `test/widget/u060_your_data_after_restore_test.dart` (14 cases); the f005, M002, Q018, Q019 and U056–U059 Your data card tests and walks. EN and TR at 1280x2600. Full suite (UTC): 2762 passed, 1 skipped; `flutter analyze` clean. What a screen reader is handed is the U053 `Ear`; real screen readers were NOT run. Data is SYNTHETIC.
 
 | # | Point | Choice |
 |---|---|---|

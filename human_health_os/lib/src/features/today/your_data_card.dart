@@ -10,7 +10,7 @@ import '../../data/crypto/recovery_key.dart' show RecoveryKeyFormatError;
 import '../../data/local/vault_envelope.dart' show KeyKind;
 import '../../l10n/strings.dart';
 import '../../presentation/widgets/sheet_parts.dart'
-    show ClearsWhenCovered, InViewWhenShown;
+    show ClearOnCover, InViewWhenShown;
 import '../../presentation/widgets/status_chip.dart';
 import '../../presentation/widgets/whole_label_field.dart';
 import '../../presentation/widgets/whole_words.dart';
@@ -38,28 +38,38 @@ class YourDataCard extends StatefulWidget {
   State<YourDataCard> createState() => _YourDataCardState();
 }
 
-class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
+class _YourDataCardState extends State<YourDataCard> {
   /// Anything opened over Today (a page such as the summary, Genetics,
   /// Settings or the measurement import; a sheet; a dialog): the card's
   /// last answer goes first, or it was read out again when Today came back
   /// ("Saved to …" or a refusal, after nothing but Back; U058). U056
   /// cleared it before the card's own dialogs only. "Save a copy" goes with
-  /// it: its words say the copy is not encrypted.
+  /// it: its words say the copy is not encrypted (each listed backup keeps
+  /// its own, U059).
   ///
   /// After a restore ran, its answer stays (U058 review): it is the only
   /// place that says where the previous data file was kept, or that the
   /// previous file is back, and nothing else can be done on the card until
   /// a restart. It stays drawn and readable but is no longer a live
   /// region, so it is not read out again when Today comes back.
-  @override
-  void onCovered() {
+  ///
+  /// Runs inside [ClearOnCover] (U059): only the answer's lines, which
+  /// listen to [_line], are built again; the card, its buttons and its
+  /// backup rows are not.
+  void _onCovered() {
+    if (_message == null && _copyable == null) return;
     _copyable = null;
     if (_restored && _message != null) {
       _quietAnswer = _answers;
-      return;
+    } else {
+      _message = null;
     }
-    _message = null;
+    _line.value++;
   }
+
+  /// Ticks when [_onCovered] changed the answer: the answer's lines alone
+  /// build again.
+  final _line = ValueNotifier<int>(0);
 
   /// The answer ([_answers]) that stays after a cover without being read
   /// out again; a later answer is a live region again.
@@ -116,6 +126,7 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
   void dispose() {
     widget.services.checkpointSaved?.removeListener(_reload);
     widget.services.recordsAppended?.removeListener(_recheckEmpty);
+    _line.dispose();
     super.dispose();
   }
 
@@ -950,59 +961,70 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
         ),
       ),
     ],
-    if (_restored && _message == null) ...[
-      const SizedBox(height: 8),
-      Text(
-        _files?.restoresChosenFile ?? false
-            ? s.restartToUseBrowser
-            : s.restartToUse,
-        key: const ValueKey('restart-to-use'),
-        style: text.bodyMedium,
-      ),
-    ],
-    if (_message != null) ...[
-      const SizedBox(height: 8),
-      // Brought into view; the same words again said once more (U056).
-      InViewWhenShown(
-        message: _message!,
-        attempt: _answers,
-        sayAgain: !_afterDialog,
-        child: Semantics(
-          liveRegion: _answers != _quietAnswer,
-          child: Text(
-            _message!,
-            key: const ValueKey('data-message'),
-            style: text.bodyMedium?.copyWith(
-              color: _messageIsError
-                  ? Theme.of(context).colorScheme.error
-                  : null,
+    // The answer's lines (U059): built again alone when a cover clears
+    // them ([_onCovered]), not with the card.
+    ValueListenableBuilder<int>(
+      valueListenable: _line,
+      builder: (context, _, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_restored && _message == null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _files?.restoresChosenFile ?? false
+                  ? s.restartToUseBrowser
+                  : s.restartToUse,
+              key: const ValueKey('restart-to-use'),
+              style: text.bodyMedium,
             ),
-          ),
-        ),
+          ],
+          if (_message != null) ...[
+            const SizedBox(height: 8),
+            // Brought into view; the same words again said once more (U056).
+            InViewWhenShown(
+              message: _message!,
+              attempt: _answers,
+              sayAgain: !_afterDialog,
+              child: Semantics(
+                liveRegion: _answers != _quietAnswer,
+                child: Text(
+                  _message!,
+                  key: const ValueKey('data-message'),
+                  style: text.bodyMedium?.copyWith(
+                    color: _messageIsError
+                        ? Theme.of(context).colorScheme.error
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          // In the browser, once a restore ran (finished or not), a reload is the
+          // only way on: offered as an action, whatever the message says (R018).
+          if (_restored &&
+              (_files?.restoresChosenFile ?? false) &&
+              _s.reloadPage != null) ...[
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('reload-page'),
+              onPressed: _s.reloadPage,
+              icon: const Icon(Icons.refresh),
+              label: WholeWordText(s.reloadPage),
+            ),
+          ],
+          if (_message != null && _copyable != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('data-save-copy'),
+              onPressed: _busy ? null : () => _saveCopy(s),
+              icon: const Icon(Icons.save_alt),
+              label: WholeWordText(s.saveCopy),
+            ),
+          ],
+        ],
       ),
-    ],
-    // In the browser, once a restore ran (finished or not), a reload is the
-    // only way on: offered as an action, whatever the message says (R018).
-    if (_restored &&
-        (_files?.restoresChosenFile ?? false) &&
-        _s.reloadPage != null) ...[
-      const SizedBox(height: 8),
-      FilledButton.tonalIcon(
-        key: const ValueKey('reload-page'),
-        onPressed: _s.reloadPage,
-        icon: const Icon(Icons.refresh),
-        label: WholeWordText(s.reloadPage),
-      ),
-    ],
-    if (_message != null && _copyable != null) ...[
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        key: const ValueKey('data-save-copy'),
-        onPressed: _busy ? null : () => _saveCopy(s),
-        icon: const Icon(Icons.save_alt),
-        label: WholeWordText(s.saveCopy),
-      ),
-    ],
+    ),
   ];
 
   /// Import measurements from a file (I001): offered wherever this
@@ -1042,11 +1064,16 @@ class _YourDataCardState extends State<YourDataCard> with ClearsWhenCovered {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final text = Theme.of(context).textTheme;
+    // A cover clears the answer and builds its lines alone (U059).
+    return ClearOnCover(onCovered: _onCovered, child: _card(s, text));
+  }
+
+  Widget _card(S s, TextTheme text) {
+    // Where a saved file can be copied out (phones, M002).
+    final copies = saveCopyFor(_s) != null;
     final files = _files;
     final canWrite = files != null && _s.makeBackup != null && !_restored;
     final encrypted = _s.storage.encrypted;
-    // Where a saved file can be copied out (phones, M002).
-    final copies = saveCopyFor(_s) != null;
     return Card(
       semanticContainer: false,
       key: const ValueKey('your-data-card'),

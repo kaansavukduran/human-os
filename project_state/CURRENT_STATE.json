@@ -3,9 +3,47 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U057",
+    "contract": "v0.32",
+    "run_id": "U057@v0.32",
+    "slice": "Bottom sheets and dialogs: a line under a sheet, dialog or glossary sheet goes when covered (refusals and Saved), Timeline change answer on its own line; 2x semantics walk over every sheet and dialog EN/TR; Start-a-new-vault clear test",
+    "goal": "Bottom sheets and dialogs: a line under a sheet, dialog or glossary sheet goes when covered (refusals and Saved), Timeline change answer on its own line; 2x semantics walk over every sheet and dialog EN/TR; Start-a-new-vault clear test",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "86c1153",
+    "app_revision": null,
+    "started_at": "2026-12-08T14:58:42Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 83a88b0 a680f30 e89adac 517a743 301fd1a 40ea7a4"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "Q019"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

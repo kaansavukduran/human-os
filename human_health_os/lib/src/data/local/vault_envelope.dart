@@ -34,7 +34,8 @@ import 'log_repository.dart'
         FirstLineReplaceable,
         LogSink,
         SizedLogStore,
-        StaleTempStore;
+        StaleTempStore,
+        VerifiedReplaceable;
 import 'vault_lock.dart' show HeldVaultLock;
 
 export 'log_repository.dart' show encryptionEnvelopeV1;
@@ -83,6 +84,40 @@ class VaultEnvelopeError implements Exception, CodedError {
 
   @override
   String toString() => 'VaultEnvelopeError($code)';
+}
+
+/// A data-key rotation refused before anything was written (S002, G-33).
+class KeyRotationRefused implements Exception, CodedError {
+  const KeyRotationRefused(this.code);
+
+  /// `KEY_ROTATION_RUNNING` (another rotation of this vault has not ended)
+  /// · `VAULT_NOT_WHOLE` (an entry cannot be read or is missing: it cannot
+  /// be sealed again without being lost) · `KEY_ROTATION_UNSUPPORTED` (the
+  /// store cannot replace the file in one step) · `ROTATION_NOT_VERIFIED`
+  /// (the new file, read back, did not give the same entries; it was not
+  /// put in place).
+  @override
+  final String code;
+
+  @override
+  String toString() => 'KeyRotationRefused($code)';
+}
+
+/// Where a data-key rotation is (S002); tests stop there to stand in for a
+/// crash ([EncryptedLogSink.rotateDataKey]).
+enum KeyRotationStep {
+  /// The current passphrase was checked and the new file is sealed in
+  /// memory; nothing is written yet.
+  beforeWrite,
+
+  /// The new file is written beside the log, not yet read back.
+  afterWrite,
+
+  /// The new file was read back and checked; the log is not replaced yet.
+  afterVerify,
+
+  /// The new file replaced the log.
+  afterRename,
 }
 
 Uint8List _utf8(String s) => Uint8List.fromList(utf8.encode(s));
@@ -426,6 +461,10 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
 
   bool get isClosed => _closed;
 
+  /// True when every byte of the data key in memory is zero (tests: the
+  /// app lock, and a data-key rotation that ends after it, keep no key).
+  bool get keyWiped => _dataKey.every((b) => b == 0);
+
   /// The data key, while this sink is open.
   Uint8List get _key {
     if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
@@ -574,8 +613,13 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   }
 
   /// The stored envelope and what it holds, read once (a backup must
-  /// describe exactly the bytes it copies).
+  /// describe exactly the bytes it copies). Waits while a data-key rotation
+  /// puts its file in place (S002), so the file and the key it is opened
+  /// with always belong together.
   Future<({String raw, OpenedEnvelope opened})> readBoth() async {
+    for (var s = _switching; s != null; s = _switching) {
+      await s.future;
+    }
     final text = await raw.read();
     if (text == null) throw const VaultEnvelopeError('NO_VAULT');
     return (raw: text, opened: open(text));
@@ -666,8 +710,11 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     return out.toString();
   }
 
-  String _sealLine(String id, int seq, String line) {
-    final s = seal(_key, _utf8(line), _entryAad(id, seq));
+  String _sealLine(String id, int seq, String line) =>
+      _sealWith(_key, id, seq, line);
+
+  static String _sealWith(Uint8List key, String id, int seq, String line) {
+    final s = seal(key, _utf8(line), _entryAad(id, seq));
     return jsonEncode({
       's': seq,
       'n': base64Encode(s.nonce),
@@ -872,6 +919,236 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       // Whatever happened, the next append reads the file again (its size
       // and next sequence number) before it numbers a line.
       _stale = true;
+    }
+  }
+
+  /// Checks [current] against the passphrase slot stored in the file now:
+  /// it must give this session's key (S002, before a new recovery key is
+  /// shown). Writes nothing. Throws as [replacePassphrase] does before it
+  /// writes.
+  Future<void> checkPassphrase(
+    String current, {
+    KeyWork keyWork = _keyWorkInline,
+  }) async {
+    if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
+    final text = await raw.read();
+    if (text == null || text.trim().isEmpty) {
+      throw const StorageWriteRefused('VAULT_MISSING');
+    }
+    final EnvelopeHeader stored;
+    try {
+      stored = EnvelopeHeader.parse(_firstLine(text));
+    } on Object {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    if (stored.vaultId != vaultId) {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    final slot = stored.slot(KeyKind.passphrase);
+    if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
+    final opened = await keyWork(() => slot.unwrap(current, vaultId, _derive));
+    try {
+      if (!_sameBytes(opened, _key)) {
+        throw const StorageWriteRefused('VAULT_CHANGED');
+      }
+    } finally {
+      opened.fillRange(0, opened.length, 0);
+    }
+  }
+
+  /// Set while a data-key rotation writes and replaces the stored file
+  /// (S002); [readBoth] waits for it.
+  Completer<void>? _switching;
+
+  /// Seals every entry of this open vault again under a new random data key
+  /// (S002, G-33 second slice). [current] must open the passphrase slot
+  /// stored in the file now and give this session's key (as in
+  /// [replacePassphrase]); the new key is then wrapped under [current]
+  /// (the passphrase does not change) and under [recoveryKey], a new
+  /// recovery key the person has just written down and confirmed: the old
+  /// recovery slot wraps the old key and cannot be rewrapped without the
+  /// old recovery key, which the app never keeps.
+  ///
+  /// Every entry is opened with the old key and sealed again with the new
+  /// one under its own sequence number; the vault id stays. The new file is
+  /// written beside the log, read back from the disk and checked (both new
+  /// slots open to the new key; every entry opens to exactly the text it
+  /// held before, none missing), and only then put in place by one rename,
+  /// while the log still holds exactly the text that was read. A crash at
+  /// any step leaves the old file (old key: the passphrase and the old
+  /// recovery key open it) or the new one (the passphrase and the new
+  /// recovery key), never neither; a leftover new file is a temporary file
+  /// of the log, removed when the vault opens. Nothing is ever written in
+  /// plaintext. Once the file is replaced, this session's key becomes the
+  /// new one; the old one is overwritten with zeros.
+  ///
+  /// Refused, with nothing written: [CryptoFailure] `NOT_AUTHENTIC` (wrong
+  /// [current]); [RecoveryKeyFormatError]; [VaultEnvelopeError]
+  /// `NO_SUCH_KEY`; [StorageWriteRefused] `VAULT_CHANGED`, `VAULT_MISSING`
+  /// or `VAULT_LOCKED`; [KeyRotationRefused] `VAULT_NOT_WHOLE`,
+  /// `KEY_ROTATION_UNSUPPORTED` or `ROTATION_NOT_VERIFIED`. Runs inside the
+  /// repository's write queue ([EncryptedVault.rotateKeyOf]).
+  ///
+  /// [at] is called at each [KeyRotationStep]; tests stop there to stand in
+  /// for a crash.
+  Future<void> rotateDataKey({
+    required String current,
+    required String recoveryKey,
+    required KdfParams Function() newKdf,
+    KeyWork keyWork = _keyWorkInline,
+    Future<void> Function(KeyRotationStep step)? at,
+  }) async {
+    if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
+    final store = switch (raw) {
+      final VerifiedReplaceable s => s,
+      _ => throw const KeyRotationRefused('KEY_ROTATION_UNSUPPORTED'),
+    };
+    final recovery = canonicalSecret(KeyKind.recovery, recoveryKey);
+    final text = await raw.read();
+    if (text == null || text.trim().isEmpty) {
+      throw const StorageWriteRefused('VAULT_MISSING');
+    }
+    final EnvelopeHeader stored;
+    try {
+      stored = EnvelopeHeader.parse(_firstLine(text));
+    } on Object {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    if (stored.vaultId != vaultId) {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    final slot = stored.slot(KeyKind.passphrase);
+    if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
+    final opened = await keyWork(() => slot.unwrap(current, vaultId, _derive));
+    try {
+      if (!_sameBytes(opened, _key)) {
+        throw const StorageWriteRefused('VAULT_CHANGED');
+      }
+    } finally {
+      opened.fillRange(0, opened.length, 0);
+    }
+    // Opening and sealing are processor work, never a wait for the disk.
+    final before = await keyWork(
+      () async => openEnvelopeText(text, _key, vaultId),
+    );
+    if (before.unknown > 0) throw const KeyRotationRefused('VAULT_NOT_WHOLE');
+    final entries = _entriesOf(before.inner);
+    final fresh = randomBytes(32);
+    final switching = _switching = Completer<void>();
+    try {
+      final header = EnvelopeHeader(
+        vaultId: vaultId,
+        slots: [
+          await keyWork(
+            () => KeySlot.wrap(
+              KeyKind.passphrase,
+              current,
+              fresh,
+              vaultId,
+              derive: _derive,
+              kdf: newKdf(),
+            ),
+          ),
+          await keyWork(
+            () => KeySlot.wrap(
+              KeyKind.recovery,
+              recovery,
+              fresh,
+              vaultId,
+              derive: _derive,
+              kdf: newKdf(),
+            ),
+          ),
+        ],
+      );
+      final next = await keyWork(() async {
+        final out = StringBuffer('${header.encode()}\n');
+        for (var i = 0; i < entries.length; i++) {
+          out.writeln(_sealWith(fresh, vaultId, i, entries[i]));
+        }
+        return out.toString();
+      });
+      await at?.call(KeyRotationStep.beforeWrite);
+      await _rawWrite(
+        () => store.replaceVerified(
+          expected: text,
+          text: next,
+          verify: (staged) async {
+            await at?.call(KeyRotationStep.afterWrite);
+            await keyWork(
+              () => _checkRotated(staged, fresh, current, recovery, entries),
+            );
+            await at?.call(KeyRotationStep.afterVerify);
+          },
+          onReplaced: () {
+            // A sink closed meanwhile (the app lock) keeps no key at all.
+            if (_closed) return;
+            _dataKey.setAll(0, fresh);
+            _header = header;
+            _nextSeq = entries.length;
+          },
+        ),
+      );
+      await at?.call(KeyRotationStep.afterRename);
+    } finally {
+      fresh.fillRange(0, fresh.length, 0);
+      // The next append reads the file again (its size and next number).
+      _stale = true;
+      _switching = null;
+      switching.complete();
+    }
+  }
+
+  /// The logical lines of [inner], without the final newline.
+  static List<String> _entriesOf(String inner) {
+    final lines = inner.split('\n');
+    if (lines.isNotEmpty && lines.last.isEmpty) lines.removeLast();
+    return lines;
+  }
+
+  /// Throws `ROTATION_NOT_VERIFIED` unless [staged] (the new file as read
+  /// back from the disk) is this vault with both slots opening to [fresh]
+  /// and exactly [entries], in order, none unreadable or missing.
+  Future<void> _checkRotated(
+    String staged,
+    Uint8List fresh,
+    String current,
+    String recovery,
+    List<String> entries,
+  ) async {
+    const notVerified = KeyRotationRefused('ROTATION_NOT_VERIFIED');
+    final EnvelopeHeader header;
+    try {
+      header = EnvelopeHeader.parse(_firstLine(staged));
+    } on Object {
+      throw notVerified;
+    }
+    if (header.vaultId != vaultId) throw notVerified;
+    for (final (kind, secret) in [
+      (KeyKind.passphrase, current),
+      (KeyKind.recovery, recovery),
+    ]) {
+      final slot = header.slot(kind);
+      if (slot == null) throw notVerified;
+      final Uint8List key;
+      try {
+        key = await slot.unwrap(secret, vaultId, _derive);
+      } on Object {
+        throw notVerified;
+      }
+      final same = _sameBytes(key, fresh);
+      key.fillRange(0, key.length, 0);
+      if (!same) throw notVerified;
+    }
+    final opened = openEnvelopeText(staged, fresh, vaultId);
+    final got = _entriesOf(opened.inner);
+    if (opened.unknown != 0 ||
+        opened.nextSeq != entries.length ||
+        got.length != entries.length) {
+      throw notVerified;
+    }
+    for (var i = 0; i < got.length; i++) {
+      if (got[i] != entries[i]) throw notVerified;
     }
   }
 

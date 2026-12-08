@@ -35,7 +35,8 @@ class FileLogSink
         BatchLogSink,
         FirstLineReplaceable,
         SizedLogStore,
-        StaleTempStore {
+        StaleTempStore,
+        VerifiedReplaceable {
   FileLogSink(
     this.file, {
     Future<void> Function(File tmp, String to)? rename,
@@ -214,6 +215,69 @@ class FileLogSink
       throw const StorageWriteRefused('VAULT_WRITE_FAILED');
     }
     await syncParentOf(file, _syncDirectory, wait: syncWait);
+  }
+
+  /// Replaces the whole log after a check of the staged copy (S002 data-key
+  /// rotation, G-33). [text] goes to a temporary file of this write's own
+  /// ([_newTemp], with a flush); that file is read back from the disk and
+  /// handed to [verify]; then, only if the log still holds exactly
+  /// [expected] (compared as the log reads), one rename puts the new file
+  /// in place and the folder is synced. [onReplaced] runs right after the
+  /// rename, before the sync. Until the rename the log is never touched, so
+  /// a crash at any step leaves the old log or the new one, whole; a
+  /// leftover temporary file is removed when the log opens
+  /// ([removeStaleTemps]). A failure before the rename removes the
+  /// temporary file: a log that disappeared is `VAULT_MISSING`, one that
+  /// changed `VAULT_CHANGED`, a refused or failed write
+  /// `VAULT_WRITE_FAILED`; an error thrown by [verify] is passed on as it
+  /// is. A rename reported as failed whose temporary file is gone while the
+  /// log now reads as [text] counts as done (as in [appendLines]).
+  @override
+  Future<void> replaceVerified({
+    required String expected,
+    required String text,
+    required Future<void> Function(String staged) verify,
+    void Function()? onReplaced,
+  }) async {
+    if (!await file.exists()) throw const StorageWriteRefused('VAULT_MISSING');
+    File? tmp;
+    var renaming = false;
+    try {
+      try {
+        tmp = await _writeTemp(utf8.encode(text));
+      } on FileSystemException {
+        throw const StorageWriteRefused('VAULT_WRITE_FAILED');
+      }
+      // What the disk holds, not what was handed to it.
+      await verify(decodeLogBytes(await tmp.readAsBytes()));
+      if (!await file.exists()) {
+        throw const StorageWriteRefused('VAULT_MISSING');
+      }
+      if (decodeLogBytes(await file.readAsBytes()) != expected) {
+        throw const StorageWriteRefused('VAULT_CHANGED');
+      }
+      renaming = true;
+      await _rename(tmp, file.path);
+    } catch (e) {
+      if (renaming && !await _exists(tmp!) && await _reads(file, text)) {
+        onReplaced?.call();
+        await syncParentOf(file, _syncDirectory, wait: syncWait);
+        return;
+      }
+      if (tmp != null) await _deleteQuietly(tmp);
+      if (renaming) throw const StorageWriteRefused('VAULT_WRITE_FAILED');
+      rethrow;
+    }
+    onReplaced?.call();
+    await syncParentOf(file, _syncDirectory, wait: syncWait);
+  }
+
+  static Future<bool> _reads(File f, String text) async {
+    try {
+      return decodeLogBytes(await f.readAsBytes()) == text;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// True when the log still holds exactly [bytes].

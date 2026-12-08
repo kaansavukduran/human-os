@@ -63,6 +63,7 @@ class OpenedVault {
     this.files,
     this.preferences,
     this.changePassphrase,
+    this.rotateKey,
   });
 
   final LogRepository repository;
@@ -78,6 +79,29 @@ class OpenedVault {
   /// Changes the passphrase while the vault is open (S001); see
   /// [EncryptedVault.changePassphraseOf].
   final PassphraseChanger? changePassphrase;
+
+  /// Seals every entry again under a new data key (S002); see
+  /// [EncryptedVault.rotateKeyOf]. Null where the store cannot replace the
+  /// file in one step.
+  final KeyRotation? rotateKey;
+}
+
+/// A data-key rotation of an open vault (S002, G-33 second slice).
+class KeyRotation {
+  const KeyRotation({required this.check, required this.rotate});
+
+  /// Checks the current passphrase against the stored passphrase slot,
+  /// after the writes in flight; writes nothing. Lets the screen say "wrong
+  /// passphrase" before it shows a new recovery key.
+  final Future<void> Function(String current) check;
+
+  /// Checks [current] again and seals every entry under a new data key,
+  /// wrapped under [current] and the new [recoveryKey].
+  final Future<void> Function({
+    required String current,
+    required String recoveryKey,
+  })
+  rotate;
 }
 
 /// Changes the passphrase of an open vault: [current] is checked against
@@ -316,6 +340,60 @@ class EncryptedVault {
       files: filesFor?.call(sink),
       preferences: preferencesFor?.call(sink),
       changePassphrase: changePassphraseOf(repository, sink),
+      rotateKey: raw is VerifiedReplaceable
+          ? rotateKeyOf(repository, sink, preferencesFor?.call(sink))
+          : null,
+    );
+  }
+
+  /// How the data key of the open vault ([repository] over [sink]) is
+  /// rotated (S002, G-33 second slice, D-062): after the record writes in
+  /// flight and before later ones ([LogRepository.exclusive]); refused once
+  /// the session stopped writing (restore, import switch, app lock), and
+  /// with `KEY_ROTATION_RUNNING` while another rotation of this session has
+  /// not ended (never queued behind it). The passphrase stays; the recovery
+  /// key is the new one the person confirmed. The display preferences
+  /// sealed beside the vault ([preferences]) are sealed again under the new
+  /// key once the vault file is replaced; a failure there keeps the
+  /// rotation (the preferences then read as unusable and fall back to the
+  /// defaults, as for any unusable file).
+  KeyRotation rotateKeyOf(
+    LogRepository repository,
+    EncryptedLogSink sink, [
+    SealedAppearanceStore? preferences,
+  ]) {
+    var running = false;
+    return KeyRotation(
+      check: (current) => repository.exclusive(
+        () => sink.checkPassphrase(
+          current,
+          keyWork: repository.outsideDiskBounds,
+        ),
+      ),
+      rotate: ({required String current, required String recoveryKey}) async {
+        if (running) throw const KeyRotationRefused('KEY_ROTATION_RUNNING');
+        running = true;
+        try {
+          await repository.exclusive(() async {
+            final kept = await preferences?.openStored();
+            await sink.rotateDataKey(
+              current: current,
+              recoveryKey: recoveryKey,
+              newKdf: newKdf,
+              keyWork: repository.outsideDiskBounds,
+            );
+            if (kept != null) {
+              try {
+                await preferences!.storeSealed(kept);
+              } catch (_) {
+                // The vault is rotated; preferences fall back to defaults.
+              }
+            }
+          });
+        } finally {
+          running = false;
+        }
+      },
     );
   }
 

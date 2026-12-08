@@ -52,6 +52,22 @@ abstract interface class FirstLineReplaceable {
   Future<void> replaceFirstLine(String line);
 }
 
+/// A store whose whole content can be replaced by a new text in one atomic
+/// step after the staged copy, as stored, was checked (S002 data-key
+/// rotation, G-33): the new text goes to a temporary file of its own, is
+/// read back and handed to `verify`, and replaces the log in one rename
+/// only when `verify` returned and the log still holds exactly `expected`.
+/// When it throws [StorageWriteRefused] the log is unchanged and the
+/// staged copy was removed (where it could be).
+abstract interface class VerifiedReplaceable {
+  Future<void> replaceVerified({
+    required String expected,
+    required String text,
+    required Future<void> Function(String staged) verify,
+    void Function()? onReplaced,
+  });
+}
+
 /// A store that can remove temporary files earlier writes left beside it
 /// (S003, I003 review F-3). Called when the log is opened; never throws.
 abstract interface class StaleTempStore {
@@ -600,7 +616,12 @@ class LogRepository implements HealthRepository {
 
 /// Memory-only sink (tests and platforms without a persistent adapter yet).
 class MemoryLogSink
-    implements LogSink, BatchLogSink, FirstLineReplaceable, SizedLogStore {
+    implements
+        LogSink,
+        BatchLogSink,
+        FirstLineReplaceable,
+        SizedLogStore,
+        VerifiedReplaceable {
   /// Exposed for tests that simulate restarts or crashes.
   String? text;
 
@@ -629,6 +650,23 @@ class MemoryLogSink
     final t = text ?? '';
     final cut = t.indexOf('\n');
     text = cut < 0 ? '$line\n' : '$line${t.substring(cut)}';
+  }
+
+  /// One assignment: memory has no half-written state (S002 rotation).
+  @override
+  Future<void> replaceVerified({
+    required String expected,
+    required String text,
+    required Future<void> Function(String staged) verify,
+    void Function()? onReplaced,
+  }) async {
+    if (this.text == null) throw const StorageWriteRefused('VAULT_MISSING');
+    await verify(text);
+    if (this.text != expected) {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    this.text = text;
+    onReplaced?.call();
   }
 }
 

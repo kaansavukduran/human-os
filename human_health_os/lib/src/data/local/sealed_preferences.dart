@@ -60,6 +60,22 @@ class SealedAppearanceStore implements AppearanceStore {
     }
   }
 
+  /// The stored preferences opened with the vault's key now, or null when
+  /// none are stored or they cannot be read (S002: kept in memory across a
+  /// data-key rotation). Never throws.
+  Future<String?> openStored() async {
+    try {
+      final text = await read();
+      if (text == null || text.isEmpty) return null;
+      return sink.openPreferences(text);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Seals [json] under the vault's key now and stores it (S002).
+  Future<void> storeSealed(String json) => write(sink.sealPreferences(json));
+
   @override
   Future<void> save(AppearanceSettings settings) =>
       write(sink.sealPreferences(jsonEncode(settings.toJson())));

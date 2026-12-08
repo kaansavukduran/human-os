@@ -421,6 +421,9 @@ void main() {
       ..files['backup/b.hhosbackup.json'] = bundle
       ..times['backup/b.hhosbackup.json'] = DateTime.utc(2026, 10, 7);
     await start(tester, sink: MemoryLogSink(), files: files);
+    // The list read each backup's manifest for its label (U060); the
+    // restore's own reads count from here.
+    files.reads = 0;
     await tapKey(tester, 'restore-b.hhosbackup.json');
     await tapKey(tester, 'confirm-restore');
     expect(

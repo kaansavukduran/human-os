@@ -3526,6 +3526,40 @@ class S {
     'This backup is not encrypted, so this build does not copy it out. Nothing was copied.',
     'Bu yedek şifreli değil; bu sürüm onu dışarı kopyalamaz. Hiçbir şey kopyalanmadı.',
   );
+
+  /// A listed backup whose manifest could not be read, asked to be copied
+  /// out of an encrypted build (U060): its kind is not guessed.
+  String get copyRefusedKindUnknown => _t(
+    'This backup could not be read, so it is not known whether it is encrypted. This build does not copy it out. Nothing was copied.',
+    'Bu yedek okunamadı; bu yüzden şifreli olup olmadığı bilinmiyor. Bu sürüm onu dışarı kopyalamaz. Hiçbir şey kopyalanmadı.',
+  );
+
+  // Each listed backup, from its manifest (U060).
+  String get backupKindEncrypted => _t('Encrypted', 'Şifreli');
+  String get backupKindPlain => _t('Not encrypted', 'Şifreli değil');
+  String get backupKindUnknown => _t(
+    'Could not be read: not known whether encrypted',
+    'Okunamadı: şifreli olup olmadığı bilinmiyor',
+  );
+
+  /// Above the list in a development build, about the rows marked
+  /// [backupKindPlain] only (U060).
+  String get backupsPlainWarning => _t(
+    'A backup marked "Not encrypted" is not encrypted, and neither is its copy: anyone who can open the place you choose can read it.',
+    '"Şifreli değil" diye işaretli bir yedek şifreli değildir, kopyası da değildir: seçtiğin yeri açabilen herkes onu okuyabilir.',
+  );
+
+  /// About the rows marked [backupKindUnknown] (U060).
+  String get backupsUnknownWarning => _t(
+    'For a backup marked "Could not be read", it is not known whether its copy would be encrypted.',
+    '"Okunamadı" diye işaretli bir yedeğin kopyasının şifreli olup olmayacağı bilinmiyor.',
+  );
+
+  /// After a restore, under "Backups on this device" (U060).
+  String get backupsOffAfterRestore => _t(
+    'Until you close and reopen Human OS, the buttons for these backups stay off, so nothing here replaces what the restore said about your data file.',
+    'Human OS\'u kapatıp yeniden açana kadar bu yedeklerin düğmeleri kapalı kalır; böylece geri yüklemenin veri dosyan hakkında söyledikleri burada başka bir şeyle değişmez.',
+  );
   String get saveCopy => _t(
     'Save a copy where I can find it',
     'Bulabileceğim bir yere kopyasını kaydet',

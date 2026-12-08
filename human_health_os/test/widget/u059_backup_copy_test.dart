@@ -174,9 +174,10 @@ void main() {
       await settingsAndBack(tester);
       expect(byKey('data-message'), findsNothing, reason: 'the answer went');
       expect(byKey('data-save-copy'), findsNothing, reason: 'with its copy');
+      // Since U060 the warning names the rows marked not encrypted only.
       expect(
         tester.widget<Text>(byKey('backups-copy-warning')).data,
-        s.copyNotEncrypted,
+        s.backupsPlainWarning,
       );
       final button = byKey('copy-$backup');
       expect(

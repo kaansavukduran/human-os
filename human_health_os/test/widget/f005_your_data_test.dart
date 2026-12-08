@@ -13,6 +13,7 @@ import 'package:human_health_os/src/config/app_config.dart';
 import 'package:human_health_os/src/core/capabilities.dart';
 import 'package:human_health_os/src/data/backup/backup_bundle.dart';
 import 'package:human_health_os/src/data/backup/data_files.dart';
+import 'package:human_health_os/src/data/backup/backup_head.dart';
 import 'package:human_health_os/src/data/local/log_repository.dart';
 import 'package:human_health_os/src/domain/ports/health_repository.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
@@ -39,6 +40,10 @@ class NoRestoreFiles extends MemoryDataFiles {
 class UnreadableBackups extends MemoryDataFiles {
   @override
   Future<String> read(SavedFile file) async =>
+      throw const FileSystemException('permission denied');
+
+  @override
+  Future<BackupHead> readHead(SavedFile file) async =>
       throw const FileSystemException('permission denied');
 }
 

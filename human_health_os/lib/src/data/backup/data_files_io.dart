@@ -4,10 +4,13 @@ library;
 
 import 'dart:async' show FutureOr;
 import 'dart:io';
+import 'dart:isolate' show Isolate;
+import 'dart:typed_data' show Uint8List;
 
 import '../local/directory_sync_io.dart';
 import '../local/vault_log.dart' show decodeLogBytes;
 import 'backup_bundle.dart';
+import 'backup_head.dart';
 import 'data_files.dart';
 
 class FileDataFiles implements DataFiles {
@@ -104,6 +107,14 @@ class FileDataFiles implements DataFiles {
 
   @override
   Future<String> read(SavedFile file) => File(file.id).readAsString();
+
+  /// Read in an isolate of its own (U061): the UI isolate neither waits on
+  /// the file nor hashes its bytes.
+  @override
+  Future<BackupHead> readHead(SavedFile file) {
+    final path = file.id;
+    return Isolate.run(() => readHeadSync(path), debugName: 'backup head');
+  }
 
   @override
   Future<RestoreOutcome> restore(
@@ -248,5 +259,28 @@ class FileDataFiles implements DataFiles {
     } catch (_) {
       // A leftover copy stays; it is never the only copy of anything.
     }
+  }
+}
+
+/// At most [limit] bytes from the start of the file at [path] (U061);
+/// throws when it cannot be opened or read.
+BackupHead readHeadSync(String path, {int limit = backupHeadLimit}) {
+  final f = File(path).openSync();
+  try {
+    final length = f.lengthSync();
+    final want = length < limit ? length : limit;
+    final buf = Uint8List(want);
+    var got = 0;
+    while (got < want) {
+      final n = f.readIntoSync(buf, got, want);
+      if (n == 0) break;
+      got += n;
+    }
+    final bytes = got == want ? buf : Uint8List.sublistView(buf, 0, got);
+    // Whole only when nothing follows (a file that grew meanwhile is not).
+    final whole = got == length && f.readSync(1).isEmpty;
+    return BackupHead(bytes, whole: whole);
+  } finally {
+    f.closeSync();
   }
 }

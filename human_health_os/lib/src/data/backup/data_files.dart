@@ -10,6 +10,7 @@ import '../local/log_repository.dart' show MemoryLogSink;
 import '../local/vault_envelope.dart' show OpenedEnvelope;
 import '../local/vault_log.dart' show VaultFormatError;
 import 'backup_bundle.dart';
+import 'backup_head.dart';
 
 enum DataFileKind { backup, export }
 
@@ -167,6 +168,12 @@ abstract interface class DataFiles {
 
   Future<String> read(SavedFile file);
 
+  /// The first bytes of a listed backup, at most [backupHeadLimit], for its
+  /// label (U061): the list never reads a whole backup. Read off the UI
+  /// isolate where the platform allows (desktop and phones). Throws when
+  /// the file cannot be read.
+  Future<BackupHead> readHead(SavedFile file);
+
   /// The last steps of the restore gate (§36.3): write the staged payload
   /// beside the vault, verify the written copy, keep the old vault, switch.
   /// Refuses (`RESTORE_TARGET_HAS_RECORDS`) when the live vault holds
@@ -279,8 +286,28 @@ class MemoryDataFiles implements DataFiles {
         ),
   ]..sort(newestBackupFirst);
 
+  /// Whole reads ([read]) so far: tests.
+  int wholeReads = 0;
+
+  /// Bytes read by [readHead] so far, per file id: tests.
+  final Map<String, int> headBytesRead = {};
+
   @override
-  Future<String> read(SavedFile file) async => files[file.id]!;
+  Future<String> read(SavedFile file) async {
+    wholeReads++;
+    return files[file.id]!;
+  }
+
+  @override
+  Future<BackupHead> readHead(SavedFile file) async {
+    final head = headOfText(files[file.id]!);
+    headBytesRead.update(
+      file.id,
+      (n) => n + head.bytes.length,
+      ifAbsent: () => head.bytes.length,
+    );
+    return head;
+  }
 
   @override
   Future<RestoreOutcome> restore(
@@ -348,6 +375,10 @@ class SessionDataFiles implements DataFiles {
 
   @override
   Future<String> read(SavedFile file) =>
+      throw StateError('This build lists no backups');
+
+  @override
+  Future<BackupHead> readHead(SavedFile file) =>
       throw StateError('This build lists no backups');
 
   @override

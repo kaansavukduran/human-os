@@ -8,6 +8,7 @@ import 'dart:async' show FutureOr;
 import 'dart:js_interop';
 
 import 'backup_bundle.dart';
+import 'backup_head.dart' show BackupHead;
 import 'data_files.dart';
 
 extension type _BlobOptions._(JSObject _) implements JSObject {
@@ -106,6 +107,10 @@ class BrowserDataFiles implements DataFiles {
 
   @override
   Future<String> read(SavedFile file) =>
+      throw UnsupportedError('The browser lists no backups; choose a file');
+
+  @override
+  Future<BackupHead> readHead(SavedFile file) =>
       throw UnsupportedError('The browser lists no backups; choose a file');
 
   @override

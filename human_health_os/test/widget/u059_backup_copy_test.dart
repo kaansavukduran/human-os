@@ -19,6 +19,7 @@ import 'package:human_health_os/src/app/human_os_app.dart';
 import 'package:human_health_os/src/data/backup/backup_bundle.dart';
 import 'package:human_health_os/src/core/capabilities.dart';
 import 'package:human_health_os/src/data/backup/data_files.dart';
+import 'package:human_health_os/src/data/backup/backup_head.dart';
 import 'package:human_health_os/src/data/local/encrypted_vault.dart';
 import 'package:human_health_os/src/data/local/log_repository.dart';
 import 'package:human_health_os/src/data/local/vault_envelope.dart';
@@ -44,6 +45,12 @@ class UnreadableFiles extends MemoryDataFiles {
   Future<String> read(SavedFile file) async {
     if (unreadable) throw const FileSystemException('read refused');
     return super.read(file);
+  }
+
+  @override
+  Future<BackupHead> readHead(SavedFile file) async {
+    if (unreadable) throw const FileSystemException('read refused');
+    return super.readHead(file);
   }
 }
 

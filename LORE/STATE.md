@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-08 · U057@v0.32 closed (lines under sheets and dialogs clear when covered, Saved included; every sheet and dialog walked at 2x; new-vault clear tested); 14 gates PASS (EV-*-F007-2130…2146).
+- CONFIRMED · 2026-12-08 · U058@v0.32 closed (lines under pushed pages clear; stricter control check found and fixed unpressable accent swatches and number pad keys; narrower rebuild on cover); 14 gates PASS (EV-*-F007-2147…2160).
 
 ## Next step
-- PLANNED · U058@v0.32: covered lines on pushed pages, stricter control check, narrower rebuild on cover.
+- PLANNED · U059@v0.32: walk check holes (gesture controls, toggles in tiles), Save a copy per backup, Your data card rebuild.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

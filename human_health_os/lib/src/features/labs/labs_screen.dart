@@ -215,8 +215,15 @@ class _LabForm {
 String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-class _LabsScreenState extends State<LabsScreen> {
+class _LabsScreenState extends State<LabsScreen> with ClearsWhenCovered {
   final _form = _LabForm();
+
+  /// A glossary term on the page or a group's page over it: "Saved" goes
+  /// first, or it was read out again when the cover closed, as if
+  /// something had just been saved (U057 review). Its listener is a
+  /// descendant, so it rebuilds in this build.
+  @override
+  void onCovered() => _saved.value = false;
 
   /// "Saved" under the Add button. A notifier, so opening or closing the
   /// sheet repaints that line alone, never the list of results.

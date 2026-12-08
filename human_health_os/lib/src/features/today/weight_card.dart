@@ -38,11 +38,14 @@ class WeightCard extends StatefulWidget {
 class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
   /// A sheet opened from Today (a measurement, a night, a check-in) or a
   /// page over it: the card's last refusal goes first, or it was read out
-  /// again when the sheet closed (U057).
+  /// again when the sheet closed (U057). Its "Saved" too (U057 review):
+  /// heard again after "See over time" and back, it said a save that had
+  /// not happened.
   @override
   void onCovered() {
     _errorCode = null;
     _errorIsSave = false;
+    _justSaved = false;
   }
 
   final _controller = TextEditingController();

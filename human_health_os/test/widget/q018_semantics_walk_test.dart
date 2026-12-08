@@ -21,7 +21,19 @@
 // Q019: each page must also hold at least its floor (`floors`): distinct
 // tappable controls checked, labelled semantics nodes and headings seen on
 // the way down, so a page that lost its controls or came up empty fails
-// instead of passing with nothing to check. Synthetic data only.
+// instead of passing with nothing to check.
+//
+// U059: the control check also sees a bare `GestureDetector` with a tap
+// or long press (not part of an ink response, a toggle or a text field):
+// its node must carry its action and be its own, not the node of a
+// control around it or beside it (merged into one node). A checkbox,
+// switch or radio read as a tile around it must have its state said by
+// that node. Proved by mutation (a gesture row left out of semantics, the
+// same beside a button in one merged node, a switch under
+// `ExcludeSemantics` in a pressable `ListTile`: each fails here and passed
+// the U058 check). Synthetic data only.
+import 'dart:ui' show CheckedState, Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,10 +111,55 @@ Future<void> seed(AppServices s) async {
 /// field.
 bool _tappable(Widget w) =>
     (w is InkResponse && (w.onTap != null || w.onLongPress != null)) ||
-    w is Checkbox ||
-    w is Switch ||
-    w is Radio ||
+    _toggle(w) ||
     w is EditableText;
+
+/// A checkbox, switch or radio.
+bool _toggle(Widget w) => w is Checkbox || w is Switch || w is Radio;
+
+/// A bare gesture control (U059): a `GestureDetector` with a tap or a long
+/// press of its own. It has no semantics of its own when it is left out
+/// (`excludeFromSemantics`, `ExcludeSemantics`); before U059 the walk never
+/// looked at it.
+bool _gesture(Widget w) =>
+    w is GestureDetector && (w.onTap != null || w.onLongPress != null);
+
+/// The controls the walk checks under [scroller]: every [_tappable] one,
+/// and every bare [_gesture] control that is not part of one (inside it, as
+/// an ink response's own detector, or around it, as a chip's taller
+/// target: the control's node is checked for both).
+List<Element> _controls(Finder scroller) {
+  final controls = find
+      .descendant(of: scroller, matching: find.byWidgetPredicate(_tappable))
+      .evaluate()
+      .toList();
+  final around = <Element>{};
+  for (final c in controls) {
+    c.visitAncestorElements((a) {
+      if (_gesture(a.widget)) around.add(a);
+      return true;
+    });
+  }
+  bool partOfControl(Element g) {
+    var inside = false;
+    g.visitAncestorElements((a) {
+      if (_tappable(a.widget)) {
+        inside = true;
+        return false;
+      }
+      return true;
+    });
+    return inside || around.contains(g);
+  }
+
+  return [
+    ...controls,
+    ...find
+        .descendant(of: scroller, matching: find.byWidgetPredicate(_gesture))
+        .evaluate()
+        .where((g) => !partOfControl(g)),
+  ];
+}
 
 /// The semantics node a screen reader gives [o]: the nearest node of [o]
 /// or above it (as `tester.getSemantics`), or the node it is merged into
@@ -139,10 +196,35 @@ bool _pressable(Widget w, SemanticsData data) {
       (w is Checkbox && w.onChanged == null)) {
     return true;
   }
-  if (w is InkResponse && w.onTap == null) {
+  if ((w is InkResponse && w.onTap == null) ||
+      (w is GestureDetector && w.onTap == null)) {
     return data.hasAction(SemanticsAction.longPress);
   }
   return data.hasAction(SemanticsAction.tap);
+}
+
+/// Whether [data] says the state of the toggle [w] (U059): checked or not
+/// for a checkbox or a radio, on or off for a switch. A toggle left out of
+/// the semantics tree inside a pressable tile was read as the tile, which
+/// can be pressed but does not say what the toggle is; one merged into its
+/// list tile (`CheckboxListTile`, `SwitchListTile`) gives the tile its
+/// state.
+bool _saysState(Widget w, SemanticsData data) => w is Switch
+    ? data.flagsCollection.isToggled != Tristate.none
+    : data.flagsCollection.isChecked != CheckedState.none;
+
+/// Whether one of [a] and [b] is inside the other.
+bool _within(Element a, Element b) {
+  bool under(Element x, Element y) {
+    var found = false;
+    x.visitAncestorElements((p) {
+      found = identical(p, y);
+      return !found;
+    });
+    return found;
+  }
+
+  return under(a, b) || under(b, a);
 }
 
 /// A name for [e] in a failure: its nearest string key and its first text.
@@ -190,15 +272,14 @@ List<(String, String)> faults(
   bool Function(Element e)? skip,
 }) {
   final found = <(String, String)>[];
-  final controls = find
-      .descendant(of: scroller, matching: find.byWidgetPredicate(_tappable))
-      .evaluate()
-      .toList();
+  final controls = _controls(scroller);
   // Each control's own render object, to tell a node of the control from
   // one of a control around it (U058).
   final boxes = <RenderObject, Element>{
     for (final c in controls) ?c.renderObject: c,
   };
+  // The first non-toggle control read as each node (U059).
+  final nodes = <SemanticsNode, Element>{};
   for (final e in controls) {
     if (skip != null && skip(e)) continue;
     final o = e.renderObject;
@@ -235,7 +316,16 @@ List<(String, String)> faults(
       ));
       continue;
     }
-    if (e.widget is! Checkbox && e.widget is! Switch && e.widget is! Radio) {
+    // U059: a toggle inside a control around it (a list tile) may be read
+    // as that control only if the node says the toggle's state.
+    if (_toggle(e.widget) && !_saysState(e.widget, node.getSemanticsData())) {
+      found.add((
+        '$name: its state is not said (read as a node around it)',
+        'drawn $drawn, node "${node.getSemanticsData().label}"',
+      ));
+      continue;
+    }
+    if (!_toggle(e.widget)) {
       Element? around;
       for (
         var p = identical(o, holder) ? null : o.parent;
@@ -252,6 +342,18 @@ List<(String, String)> faults(
         ));
         continue;
       }
+      // U059: nor the node of a control beside it (a bare gesture control
+      // left out, merged into the node of a button next to it): its tap
+      // has no node of its own.
+      final other = nodes[node];
+      if (other != null && other != e && !_within(e, other)) {
+        found.add((
+          '$name: read only as the control beside it',
+          'beside ${_describe(other)}',
+        ));
+        continue;
+      }
+      nodes[node] ??= e;
     }
     final said = semanticsRect(node);
     if (said.top > drawn.top + 1 ||

@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U058",
+    "contract": "v0.32",
+    "run_id": "U058@v0.32",
+    "slice": "Covered lines and walk strength: lines under a pushed page clear when covered (Your data card, measurement sheet, Saved snack bar heard only on its own page, its button kept reachable, restore answer kept); stricter Q018 control check with exact dialog counts (accent swatches and number pad keys now pressable by a screen reader); cover rebuilds only the line on Medications and the weight card",
+    "goal": "Covered lines and walk strength: lines under a pushed page clear when covered (Your data card, measurement sheet, Saved snack bar heard only on its own page, its button kept reachable, restore answer kept); stricter Q018 control check with exact dialog counts (accent swatches and number pad keys now pressable by a screen reader); cover rebuilds only the line on Medications and the weight card",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "8e0305c",
+    "app_revision": null,
+    "started_at": "2026-12-08T17:12:27Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs",
+      "reports"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 0fd6240 facf9b3 87550bd 2ffc61e a3927be 88d49e3 98196f9 "
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U057"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

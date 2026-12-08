@@ -789,3 +789,30 @@ class FieldError extends StatelessWidget {
     );
   }
 }
+
+/// A page or sheet whose last answer goes when something is opened over it
+/// (U057): a bottom sheet, a dialog or the glossary's short sheet. While
+/// covered, the route under it is out of the semantics tree; when the cover
+/// goes, every line on it is a new node, and a live region still there was
+/// read out again as if it were a new answer (a refusal heard again after a
+/// sheet was only cancelled). U056 cleared a line before each
+/// dialog-confirmed action; this clears it before anything covers it, so
+/// any later answer is a new line, read once.
+///
+/// [onCovered] runs when the route stops being the current one, from
+/// [didChangeDependencies] (a build follows: it changes fields only, no
+/// `setState`).
+mixin ClearsWhenCovered<T extends StatefulWidget> on State<T> {
+  bool _covered = false;
+
+  /// Drops the last answer (its words, its field) from the state.
+  void onCovered();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (covered && !_covered) onCovered();
+    _covered = covered;
+  }
+}

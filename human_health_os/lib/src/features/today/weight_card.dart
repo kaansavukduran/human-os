@@ -7,7 +7,8 @@ import '../../app/appearance_scope.dart';
 import '../../presentation/theme/spacing.dart';
 import '../../presentation/widgets/number_pad.dart';
 import '../../presentation/widgets/read_failed_note.dart';
-import '../../presentation/widgets/sheet_parts.dart' show FieldRefusal;
+import '../../presentation/widgets/sheet_parts.dart'
+    show ClearsWhenCovered, FieldRefusal;
 import '../../presentation/widgets/whole_label_field.dart';
 import '../timeline/timeline_screen.dart' show fmtWhen;
 import '../trends/trend_screen.dart';
@@ -34,7 +35,16 @@ class WeightCard extends StatefulWidget {
   State<WeightCard> createState() => _WeightCardState();
 }
 
-class _WeightCardState extends State<WeightCard> {
+class _WeightCardState extends State<WeightCard> with ClearsWhenCovered {
+  /// A sheet opened from Today (a measurement, a night, a check-in) or a
+  /// page over it: the card's last refusal goes first, or it was read out
+  /// again when the sheet closed (U057).
+  @override
+  void onCovered() {
+    _errorCode = null;
+    _errorIsSave = false;
+  }
+
   final _controller = TextEditingController();
   bool? _padChoice;
 

@@ -432,8 +432,18 @@ class _LabSheet extends StatefulWidget {
   State<_LabSheet> createState() => _LabSheetState();
 }
 
-class _LabSheetState extends State<_LabSheet> {
+class _LabSheetState extends State<_LabSheet> with ClearsWhenCovered {
   final _focus = FieldFocus();
+
+  /// The glossary's short sheet ("What is a reference interval?") covers
+  /// this one; the last answer goes first, or it was read out again when
+  /// the glossary closed (U057).
+  @override
+  void onCovered() {
+    _errorCode = null;
+    _errorField = null;
+  }
+
   String? _errorCode;
 
   /// The field the error is about; its words show right under it (U037).

@@ -304,18 +304,16 @@ void main() {
     // built afresh when scrolled back to. Its refusal line was then "shown"
     // again and pulled the page to itself: scrolling toward the item above
     // it jumped the page down to the line, and "I took it" on the new item
-    // could not be reached.
+    // could not be reached. U057: a sheet opened over the page now clears
+    // the line (`ClearsWhenCovered`), so the items above it are added
+    // before the refusal; the line is still built afresh when scrolled
+    // back to from the top.
     testWidgets(
       'a refusal line built again by a lazy list does not move the page '
       '(${lang.name}, 2x)',
       (tester) async {
         final rig = await startRig(tester, choice, textScale: 2);
         await seed(tester, plan: true);
-        rig.slots.fill();
-        await tapPrefix(tester, 'meds-pause-');
-        await frames(tester, 700);
-        expect(byKey('meds-state-error'), findsOneWidget);
-        rig.slots.quota = null;
         ScrollableState listOf() => tester.state<ScrollableState>(
           find
               .descendant(
@@ -331,6 +329,11 @@ void main() {
           await tester.enterText(byKey('meds-name'), name);
           await tapKey(tester, 'meds-item-save');
         }
+        rig.slots.fill();
+        await tapPrefix(tester, 'meds-pause-');
+        await frames(tester, 700);
+        expect(byKey('meds-state-error'), findsOneWidget);
+        rig.slots.quota = null;
         final list = listOf();
         final line = find.byKey(
           const ValueKey('meds-state-error'),

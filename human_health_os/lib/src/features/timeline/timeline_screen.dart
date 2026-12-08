@@ -354,7 +354,13 @@ class _EntryDetail extends StatefulWidget {
   State<_EntryDetail> createState() => _EntryDetailState();
 }
 
-class _EntryDetailState extends State<_EntryDetail> {
+class _EntryDetailState extends State<_EntryDetail> with ClearsWhenCovered {
+  /// "Entered in error" or "Delete" asks in a dialog over this sheet: the
+  /// last answer goes first (U056), a correction's too (U057: another
+  /// version's change can be asked while one is being corrected).
+  @override
+  void onCovered() => _errorCode = null;
+
   final _controller = TextEditingController();
   final _systolic = TextEditingController();
   final _diastolic = TextEditingController();
@@ -804,6 +810,16 @@ class _EntryDetailState extends State<_EntryDetail> {
       ),
     );
     if (ok != true) return;
+    // Another version changed while one is being corrected (versions that
+    // disagree): the correction ends, as with Cancel, so the change's
+    // answer is said on its own line, not under the correction's field
+    // as if the correction had been refused (U057).
+    if (_correcting != null) {
+      setState(() {
+        _correcting = null;
+        _errorField = null;
+      });
+    }
     await _run(
       () => widget.svc.amend(
         profileId: widget.profileId,

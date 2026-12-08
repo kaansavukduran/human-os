@@ -25,7 +25,14 @@ class MedicationsScreen extends StatefulWidget {
   State<MedicationsScreen> createState() => _MedicationsScreenState();
 }
 
-class _MedicationsScreenState extends State<MedicationsScreen> {
+class _MedicationsScreenState extends State<MedicationsScreen>
+    with ClearsWhenCovered {
+  /// A sheet over the page (a dose, a plan, an item) or "Stop this plan?":
+  /// the plan's last answer goes first, or it was read out again when the
+  /// sheet was cancelled (U057).
+  @override
+  void onCovered() => _refusal = _refusedItem = null;
+
   HeartbeatService get _svc => widget.services.heartbeat;
   String get _me => widget.services.self.id;
 

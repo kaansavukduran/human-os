@@ -220,11 +220,19 @@ void main() {
 
     test('50 large backups: each head is at most backupHeadLimit bytes, read '
         'in an isolate of its own while this isolate keeps running', () async {
-      const each = 256 * 1024 * 1024; // sparse: little real disk use
+      // Sparse where the file system makes it so (Linux): little real disk
+      // use. NTFS (the Windows CI job) and others may allocate every byte
+      // a truncate extends, so there each file is far smaller, still 256
+      // heads long (U061 review).
+      final each = Platform.isLinux ? 256 * 1024 * 1024 : 4 * 1024 * 1024;
       final backups = Directory('${dir.path}/backups')..createSync();
+      // JSON whitespace past the head: the zeros the truncate adds come
+      // after it, so each head is the start of one JSON document (a head
+      // that reaches the zeros already breaks JSON: not a backup).
+      final pad = ' ' * (2 * backupHeadLimit);
       final heads = {
-        'plain': utf8.encode(plainBundle()),
-        'enc': utf8.encode(encryptedBundle()),
+        'plain': utf8.encode(plainBundle() + pad),
+        'enc': utf8.encode(encryptedBundle() + pad),
       };
       for (var i = 0; i < 50; i++) {
         final kind = i.isEven ? 'plain' : 'enc';
@@ -271,8 +279,8 @@ void main() {
           reason: e.key,
         );
       }
-      // 50 heads, not 12.5 GiB: a whole read of these files would take far
-      // longer than this bound.
+      // 50 heads, not 12.5 GiB (on Linux): the bytes read are the proof;
+      // the bound only catches a far slower read.
       expect(clock.elapsed, lessThan(const Duration(seconds: 20)));
       expect(ticks, greaterThan(0), reason: 'this isolate was not held');
     });

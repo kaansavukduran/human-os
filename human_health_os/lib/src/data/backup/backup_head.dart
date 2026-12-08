@@ -99,8 +99,11 @@ BackupKind _kindOfManifest(Map<Object?, Object?> m) {
 /// as [backupKindOfText]. Otherwise only the first key of the document is
 /// looked at: `manifest` with a complete object gives its kind; any other
 /// first key, or a manifest cut off by the head's end, is unknown. Text
-/// that already breaks JSON within the head is not a backup; bytes that are
-/// not UTF-8 are unknown (the whole read would fail: "could not be read").
+/// that already breaks JSON anywhere within the head, also after the
+/// manifest, is not a backup; bytes that are not UTF-8 are unknown (the
+/// whole read would fail: "could not be read"). A later duplicate
+/// `manifest` key past the head cannot be seen: the label is the first
+/// manifest's claim.
 BackupKind backupKindOfHead(BackupHead head) {
   final b = head.bytes;
   if (head.whole) {
@@ -112,6 +115,12 @@ BackupKind backupKindOfHead(BackupHead head) {
     }
     return backupKindOfText(text);
   }
+  // Anywhere in the head, also after the manifest (U061 review): bytes
+  // that are not UTF-8 make the whole read fail, and text that already
+  // breaks JSON is not one document, so the restore refuses it whatever
+  // its manifest says.
+  final broken = _breakInHead(b);
+  if (broken != null) return broken;
   var i = 0;
   // A byte order mark, as Dart's UTF-8 decoder drops it.
   if (b.length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) i = 3;
@@ -160,6 +169,31 @@ BackupKind backupKindOfHead(BackupHead head) {
     return BackupKind.notABackup;
   }
   return m is Map ? _kindOfManifest(m) : BackupKind.notABackup;
+}
+
+/// [BackupKind.unknown] when [b] is not UTF-8 (a character cut by the
+/// head's end is not counted), [BackupKind.notABackup] when its text
+/// already breaks JSON, null when it can be the start of a JSON document.
+/// Neither decoder is closed: the rest of the file is not known.
+BackupKind? _breakInHead(Uint8List b) {
+  final text = StringBuffer();
+  try {
+    utf8.decoder
+        .startChunkedConversion(StringConversionSink.fromStringSink(text))
+        .add(b);
+  } on FormatException catch (_) {
+    return BackupKind.unknown;
+  }
+  try {
+    json.decoder
+        .startChunkedConversion(
+          ChunkedConversionSink<Object?>.withCallback((_) {}),
+        )
+        .add(text.toString());
+  } on FormatException catch (_) {
+    return BackupKind.notABackup;
+  }
+  return null;
 }
 
 const int _openBrace = 0x7B;

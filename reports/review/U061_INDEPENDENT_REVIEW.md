@@ -1,0 +1,33 @@
+# U061 independent review
+
+Range 8f588f4..1ab3e35 (a listed backup labelled from the first 16 KiB of its file, read in an isolate of its own; kinds kept per adapter; "Not a backup"). Reviewer: an independent agent in its own worktree.
+
+## Verdict
+APPROVE after one fix in `lib` (finding 1) and one test-hygiene fix (finding 2). Two low findings left open.
+
+## Claims checked
+- `DataFiles.readHead` returns at most `backupHeadLimit` (16 KiB). `FileDataFiles` reads it with `Isolate.run` (`readHeadSync`: one open, at most 16 KiB, `whole` only when nothing follows); the memory adapter encodes only the first characters; `SessionDataFiles` and `BrowserDataFiles` throw, as `read`. `dart:isolate` is reached only through `storage_io.dart` (conditional export), never on the web. True.
+- Only the first key is examined; a complete `manifest` object in the head gives the label; another first key, a manifest cut by the head's end, an unknown encryption are unknown. A file shorter than the head goes through `backupKindOfText` (whole JSON, as the restore). BOM: Dart's UTF-8 decoder drops one leading BOM (checked), and the scan skips it the same way. Braces, quotes and escapes in strings, nested objects, escaped keys (`"manifest"`), a `"manifest"` text inside a string value, a head cut inside an escape or a multi-byte character: all read as the whole parse reads them (new tests). True.
+- Not true as written: "text that breaks JSON within the head is not a backup". Only breaks before the end of the manifest were seen; see finding 1 (fixed).
+- `BackupKindCache`: one per adapter (`Expando`), memory only, keyed by id, modified time, size and SHA-256 of the head; `keepOnly` drops unlisted files; unknown not kept. Nothing is written. True.
+- Words: `backupKindNotABackup` ("Not a backup" / "Yedek değil"), `backupsNotABackupWarning`, `copyRefusedNotABackup`. Plain, no judgement, Turkish natural and in the app's informal form. True.
+- The encrypted build's copy refusal reads the whole file and checks it with `backupKindOfText`, never the label nor the head. True (code read; U060 review guard passes in the full suite).
+- Changed U060 tests still pin their behaviour: the non-backup text now expects "Not a backup" and its warning; the unreadable-disk path still expects "Could not be read" and `backupsUnknownWarning`; the encrypted unknown-kind refusal now uses a manifest with the backup format and an unknown encryption, so `copyRefusedKindUnknown` is still pinned, and `copyRefusedNotABackup` is pinned in the U061 widget test. The f005 and u059 fakes refuse `readHead` as well as `read`. Fine.
+- Revert: with `your_data_card.dart` put back to 8f588f4, 8 of 9 U061 widget cases fail (the words guard passes), as claimed.
+
+## Findings
+1. **Medium, fixed.** A confident label disagreed with the restore's whole parse when the head itself showed the file was broken after the manifest: `{"manifest": {…}} x …`, `, "payload" "…`, an invalid escape or control character in the payload, bytes that are not UTF-8 after the manifest, and a small backup followed by zeros. Such a file was labelled "Not encrypted" or "Encrypted" while the restore refuses it as unreadable; a wrong "Encrypted" in a development build hides the plain warning for that row. A random fuzz of the first 160 bytes found about 3.5 % of mutants with a confident label different from the whole parse. Fix (`backup_head.dart`, `_breakInHead`): the whole head is fed to a chunked UTF-8 decoder and a chunked JSON decoder, neither closed, so a character or escape cut by the head's end is not an error; bytes that are not UTF-8 give unknown, text that already breaks JSON gives "Not a backup", then the first-key scan runs as before. After the fix the fuzz finds no disagreement except breaks that only show at the file's end (an array or object left open before the payload), which no head can see. The U061 50-file test's own fixture was such a file (an encrypted bundle shorter than the head followed by the truncate's zeros) and was corrected to pad with JSON whitespace before the zeros.
+2. **Low, fixed (test only).** The 50-file test extended each file to 256 MiB with a truncate. That is sparse on Linux, but the Windows CI job runs `flutter test`, and NTFS allocates what a truncate extends unless the file is marked sparse: up to 12.5 GiB on a runner with little free disk. The files are now 256 MiB on Linux and 4 MiB elsewhere (still 256 heads long). Cleanup was already sound (`tearDown` deletes the temp directory, also on failure).
+3. **Low, open.** A later duplicate top-level `manifest` key past the head is not seen: the head labels the first manifest while `jsonDecode` (and so `stageRestore`) keeps the last. Only a file not written by this app can have one; the doc comment of `backupKindOfHead` now says so. Closing it needs either a whole read or a restore that refuses duplicate keys.
+4. **Low, open (test strength).** The 20 s bound and the 1 ms ticking timer do not prove the read is off the UI isolate: reads of sparse zeros are fast, and the timer ticks at every `await` between files even if the read were on the calling isolate. The bytes-read checks (at most `backupHeadLimit`, not whole) are the real proof; the `Isolate.run` call is seen in the code only. The bound is generous and not flaky.
+
+## Tests
+- New `test/data/u061_review_head_scan_test.dart` (8): text after the manifest that breaks JSON (both kinds, nine shapes); a small backup followed by zeros (and the same with whitespace: its kind); non-UTF-8 after the manifest (unknown); a head cut inside an escape or a multi-byte character after the manifest (kind kept) and inside the manifest (unknown); `manifest` in a string, escaped and look-alike keys, nested objects, duplicate keys inside the manifest; a seeded fuzz (20 000 mutants, over 1 000 checked) of head label against the whole parse. With `backup_head.dart` put back to 1ab3e35, 4 fail (the three break cases and the fuzz), and the U061 50-file test passes there only because its fixture hid the problem.
+- `test/data/u061_backup_head_test.dart`: the 50-file fixture padded with whitespace; 256 MiB files on Linux only.
+- `dart format` clean, `flutter analyze` clean.
+- Full suite (UTC) after this review's changes: 2792 passed, 1 skipped (the claimed 2784 plus the 8 new cases).
+
+## Not verified
+- Windows, macOS, phones and real file systems (sparse support, modified-time resolution); real screen readers.
+- That `Isolate.run` keeps the UI isolate free under load (finding 4).
+- The claimed 2784 passed at 1ab3e35 was not re-run separately; the suite was run after this review's changes.

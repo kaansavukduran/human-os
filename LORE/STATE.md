@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-08 · Q019@v0.32 closed (semantics walk floors on every page; genetics, import, vault gate and passphrase walked; Flutter stale-rect bug recorded); 14 gates PASS (EV-*-F007-2116…2129).
+- CONFIRMED · 2026-12-08 · U057@v0.32 closed (lines under sheets and dialogs clear when covered, Saved included; every sheet and dialog walked at 2x; new-vault clear tested); 14 gates PASS (EV-*-F007-2130…2146).
 
 ## Next step
-- PLANNED · U057@v0.32: bottom sheets and dialogs (stale line on open, 2x walk, new-vault clear test).
+- PLANNED · U058@v0.32: covered lines on pushed pages, stricter control check, narrower rebuild on cover.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

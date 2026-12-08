@@ -823,7 +823,16 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (stored.vaultId != vaultId) {
       throw const StorageWriteRefused('VAULT_CHANGED');
     }
-    _nextSeq = max(_nextSeq, openEnvelopeText(text, _key, vaultId).nextSeq);
+    final opened = openEnvelopeText(text, _key, vaultId);
+    // S005 review F-1: a file none of whose entries opens with this
+    // session's key was sealed under another one (a rotation in another
+    // window on a file system without locks, or one whose outcome this
+    // session does not know). A line sealed under this key would be
+    // unreadable there: refused, nothing written.
+    if (opened.nextSeq == 0 && opened.unreadable > 0) {
+      throw const StorageWriteRefused('VAULT_CHANGED');
+    }
+    _nextSeq = max(_nextSeq, opened.nextSeq);
     _header = stored;
     _size = size;
     _stale = false;
@@ -1069,26 +1078,41 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
         return out.toString();
       });
       await at?.call(KeyRotationStep.beforeWrite);
-      await _rawWrite(
-        () => store.replaceVerified(
-          expected: text,
-          text: next,
-          verify: (staged) async {
-            await at?.call(KeyRotationStep.afterWrite);
-            await keyWork(
-              () => _checkRotated(staged, fresh, current, recovery, entries),
-            );
-            await at?.call(KeyRotationStep.afterVerify);
-          },
-          onReplaced: () {
-            // A sink closed meanwhile (the app lock) keeps no key at all.
-            if (_closed) return;
-            _dataKey.setAll(0, fresh);
-            _header = header;
-            _nextSeq = entries.length;
-          },
-        ),
-      );
+      var replaced = false;
+      void adopt() {
+        replaced = true;
+        // A sink closed meanwhile (the app lock) keeps no key at all.
+        if (_closed) return;
+        _dataKey.setAll(0, fresh);
+        _header = header;
+        _nextSeq = entries.length;
+      }
+
+      try {
+        await _rawWrite(
+          () => store.replaceVerified(
+            expected: text,
+            text: next,
+            verify: (staged) async {
+              await at?.call(KeyRotationStep.afterWrite);
+              await keyWork(
+                () => _checkRotated(staged, fresh, current, recovery, entries),
+              );
+              await at?.call(KeyRotationStep.afterVerify);
+            },
+            onReplaced: adopt,
+          ),
+        );
+      } catch (_) {
+        // S005 review F-1: a write reported as failed may still have put the
+        // new file in place. Its first line (fresh salts and nonces) is
+        // unique to this rotation: when the log starts with it, the file
+        // that was checked is in place and the session takes the new key.
+        // Otherwise the error stands; a later append still refuses a file
+        // this session's key opens nothing of ([_syncIfStale]).
+        if (replaced || !await _storedHeaderIs(header.encode())) rethrow;
+        adopt();
+      }
       await at?.call(KeyRotationStep.afterRename);
     } finally {
       fresh.fillRange(0, fresh.length, 0);
@@ -1096,6 +1120,16 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       _stale = true;
       _switching = null;
       switching.complete();
+    }
+  }
+
+  /// True when the stored file starts with [line] (never throws).
+  Future<bool> _storedHeaderIs(String line) async {
+    try {
+      final text = await raw.read();
+      return text != null && text.trim().isNotEmpty && _firstLine(text) == line;
+    } on Object {
+      return false;
     }
   }
 

@@ -231,7 +231,10 @@ class FileLogSink
   /// changed `VAULT_CHANGED`, a refused or failed write
   /// `VAULT_WRITE_FAILED`; an error thrown by [verify] is passed on as it
   /// is. A rename reported as failed whose temporary file is gone while the
-  /// log now reads as [text] counts as done (as in [appendLines]).
+  /// log now reads as [text] counts as done (as in [appendLines]); one whose
+  /// temporary file is gone while the log reads otherwise has an outcome
+  /// that is not known: its error is passed on as it is, never as a
+  /// [StorageWriteRefused] (S005 review F-1).
   @override
   Future<void> replaceVerified({
     required String expected,
@@ -259,10 +262,16 @@ class FileLogSink
       renaming = true;
       await _rename(tmp, file.path);
     } catch (e) {
-      if (renaming && !await _exists(tmp!) && await _reads(file, text)) {
-        onReplaced?.call();
-        await syncParentOf(file, _syncDirectory, wait: syncWait);
-        return;
+      if (renaming && !await _exists(tmp!)) {
+        if (await _reads(file, text)) {
+          onReplaced?.call();
+          await syncParentOf(file, _syncDirectory, wait: syncWait);
+          return;
+        }
+        // S005 review F-1: the temporary file is gone, so the rename may
+        // have landed, but the log does not read as the new text: the
+        // outcome is not known. Never "refused, log unchanged".
+        rethrow;
       }
       if (tmp != null) await _deleteQuietly(tmp);
       if (renaming) throw const StorageWriteRefused('VAULT_WRITE_FAILED');

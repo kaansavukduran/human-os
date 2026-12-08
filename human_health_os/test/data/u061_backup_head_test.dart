@@ -18,6 +18,8 @@ import 'package:human_health_os/src/data/backup/backup_bundle.dart';
 import 'package:human_health_os/src/data/backup/backup_head.dart';
 import 'package:human_health_os/src/data/backup/data_files.dart';
 import 'package:human_health_os/src/data/backup/data_files_io.dart';
+import 'package:human_health_os/src/data/local/log_repository.dart'
+    show MemoryLogSink;
 
 final t0 = DateTime.utc(2026, 10, 7, 12);
 final vaultLog = File('test/fixtures/vault/v1_forge002.hhoslog.jsonl')
@@ -123,7 +125,6 @@ void main() {
     test('an encryption this app does not know is unknown', () {
       const m = '{"manifest": {"format": "hhos-backup", "encryption": "x"}';
       expect(kindOf('$m}', whole: true), BackupKind.unknown);
-      expect(kindOf('$m, "payload": "${'p' * backupHeadLimit}"}'), isNot(1));
       expect(
         kindOf('$m, "payload": "${'p' * backupHeadLimit}"}'),
         BackupKind.unknown,
@@ -297,7 +298,7 @@ void main() {
   test('the browser session adapter lists nothing and reads no head', () {
     expect(
       () =>
-          SessionDataFiles(throw UnimplementedError())
+          SessionDataFiles(MemoryLogSink())
               .readHead(SavedFile(id: 'x', name: 'x', bytes: 0, modified: t0)),
       throwsA(anything),
     );

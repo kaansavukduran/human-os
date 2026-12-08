@@ -3936,7 +3936,7 @@ class S {
   String get lockStayOpen => _t('Stay open', 'Açık kalsın');
 
   // Changing the passphrase while the vault is open (S001, G-33).
-  String get changePassSection => _t('Passphrase', 'Parola');
+  String get changePassSection => _t('Passphrase and key', 'Parola ve anahtar');
   String get changePassTitle => _t('Change passphrase', 'Parolayı değiştir');
   String get changePassEntryHint => _t(
     'You need the passphrase you use now. Your recovery key stays the same.',
@@ -3989,6 +3989,59 @@ class S {
     'Bu değişiklikten önce alınan kopyalar ve yedekler hâlâ eski parolayla açılır. Parolayı değiştirmek kayıtlarını yeni bir anahtarla baştan şifrelemez (tam bir yeniden şifreleme değildir) ve daha önce kaydedilen dosyaları değiştirmez.',
   );
   String get changePassDone => _t('Done', 'Tamam');
+
+  // Rotating the data key while the vault is open (S002, G-33).
+  String get rotateKeyTitle => _t('Rotate the key', 'Anahtarı yenile');
+  String get rotateKeyEntryHint => _t(
+    'Encrypts every record again with a new key and gives you a new recovery key. Backups and copies made before still open with the old passphrase and the old recovery key.',
+    'Her kaydı yeni bir anahtarla yeniden şifreler ve sana yeni bir kurtarma anahtarı verir. Daha önce alınan yedekler ve kopyalar eski parola ve eski kurtarma anahtarıyla açılmaya devam eder.',
+  );
+  String get rotateKeyIntro => _t(
+    'Every record in this vault is encrypted again with a new key. Your passphrase stays the same. You get a new recovery key, and the old one stops opening this vault. Backups and copies made before still open with the old passphrase and the old recovery key. Type the passphrase you use now to begin.',
+    'Bu kasadaki her kayıt yeni bir anahtarla yeniden şifrelenir. Parolan aynı kalır. Yeni bir kurtarma anahtarı alırsın; eskisi bu kasayı artık açmaz. Daha önce alınan yedekler ve kopyalar eski parola ve eski kurtarma anahtarıyla açılmaya devam eder. Başlamak için şu an kullandığın parolayı yaz.',
+  );
+  String get rotateKeyChecking =>
+      _t('Checking the passphrase…', 'Parola kontrol ediliyor…');
+  String get rotateKeyNewTitle =>
+      _t('Your new recovery key', 'Yeni kurtarma anahtarın');
+  String get rotateKeyNewBody => _t(
+    'Once the key is rotated, this is the only other way into the vault if you forget the passphrase. Write it down and keep it somewhere safe, away from this device. It is shown only now. Anyone who has it can open your vault. Keep your old recovery key too: backups made before still need it.',
+    'Anahtar yenilendikten sonra, parolayı unutursan kasaya girmenin tek diğer yolu budur. Bir yere yaz ve bu cihazdan uzakta, güvenli bir yerde sakla. Yalnız şimdi gösteriliyor. Ona sahip olan herkes kasanı açabilir. Eski kurtarma anahtarını da sakla: daha önce alınan yedekler hâlâ ona ihtiyaç duyar.',
+  );
+  String get rotateKeyButton => _t('Rotate the key', 'Anahtarı yenile');
+  String get rotateKeyPreparing => _t(
+    'Preparing the new key… This takes a moment.',
+    'Yeni anahtar hazırlanıyor… Bu biraz sürer.',
+  );
+  String get rotateKeyWorking =>
+      _t('Encrypting every record again…', 'Her kayıt yeniden şifreleniyor…');
+  String rotateKeyRefused(String code) => switch (code) {
+    'VAULT_NOT_WHOLE' => _t(
+      'Some entries of this vault cannot be read, so they cannot be encrypted again without being lost. Nothing was changed. Your records, the passphrase and the old recovery key stay as they are.\n${technicalDetail(code)}',
+      'Bu kasadaki bazı girdiler okunamıyor; kaybolmadan yeniden şifrelenemezler. Hiçbir şey değişmedi. Kayıtların, parolan ve eski kurtarma anahtarın olduğu gibi kalır.\n${technicalDetail(code)}',
+    ),
+    'KEY_ROTATION_RUNNING' => _t(
+      'The key is already being rotated. Wait until it ends.\n${technicalDetail(code)}',
+      'Anahtar zaten yenileniyor. Bitmesini bekle.\n${technicalDetail(code)}',
+    ),
+    _ => _t(
+      'The key cannot be rotated in this session. Nothing was changed: the old recovery key still opens this vault.\n${technicalDetail(code)}',
+      'Anahtar bu oturumda yenilenemiyor. Hiçbir şey değişmedi: eski kurtarma anahtarın bu kasayı hâlâ açar.\n${technicalDetail(code)}',
+    ),
+  };
+  String rotateKeyFailed(String code) => _t(
+    'It is not known whether the key was rotated. No record was lost, and your passphrase opens the vault either way. If the new recovery key does not open it, the old one does: keep both.\n${technicalDetail(code)}',
+    'Anahtarın yenilenip yenilenmediği bilinmiyor. Hiçbir kayıt kaybolmadı; kasa her iki durumda da parolanla açılır. Yeni kurtarma anahtarı açmazsa eskisi açar: ikisini de sakla.\n${technicalDetail(code)}',
+  );
+  String get rotateKeyDoneTitle => _t('Key rotated', 'Anahtar yenilendi');
+  String get rotateKeyDoneBody => _t(
+    'Every record is now encrypted with the new key. The vault opens with the same passphrase and with the new recovery key; the old recovery key no longer opens it.',
+    'Her kayıt artık yeni anahtarla şifreli. Kasa aynı parolayla ve yeni kurtarma anahtarıyla açılır; eski kurtarma anahtarı artık açmaz.',
+  );
+  String get rotateKeyOlderCopies => _t(
+    'Backups and copies made before still open with the old passphrase and the old recovery key. Rotating the key does not change files saved earlier.',
+    'Daha önce alınan yedekler ve kopyalar hâlâ eski parola ve eski kurtarma anahtarıyla açılır. Anahtarı yenilemek daha önce kaydedilen dosyaları değiştirmez.',
+  );
   String get appLockedNotice => _t(
     'Human OS locked itself. Every saved record is kept; text you had not saved was cleared.',
     'Human OS kendini kilitledi. Kaydedilen her kayıt korunuyor; kaydetmediğin yazılar silindi.',

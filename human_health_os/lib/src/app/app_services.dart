@@ -9,7 +9,7 @@ import '../config/app_config.dart';
 import '../data/backup/backup_bundle.dart' show StagedRestore;
 import '../data/backup/data_files.dart';
 import '../data/backup/dev_import.dart' show ImportPlan, StagedImport;
-import '../data/local/encrypted_vault.dart' show PassphraseChanger;
+import '../data/local/encrypted_vault.dart' show KeyRotation, PassphraseChanger;
 import '../data/local/vault_envelope.dart' show KeyDeriver, deriveInline;
 import '../core/capabilities.dart';
 import '../domain/ports/health_repository.dart';
@@ -49,6 +49,7 @@ class AppServices {
     this.planDevelopmentImport,
     this.stageDevelopmentImport,
     this.changePassphrase,
+    this.rotateKey,
     this.writeWatch,
   });
 
@@ -157,6 +158,13 @@ class AppServices {
   /// builds (memory only, G-32). Settings shows "Change passphrase" only
   /// when it is set.
   final PassphraseChanger? changePassphrase;
+
+  /// Rotates the data key of the open encrypted vault (S002, G-33 second
+  /// slice): every entry sealed again under a new key, with a new recovery
+  /// key. Null wherever [changePassphrase] is, and where the store cannot
+  /// replace the vault file in one step. Settings shows "Rotate the key"
+  /// only when it is set.
+  final KeyRotation? rotateKey;
 
   /// Whether a save waits longer than usual for the disk or did not finish
   /// in time (S003, S002 review R-6); the app shows it above every page.

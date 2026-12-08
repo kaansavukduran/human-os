@@ -18,6 +18,7 @@ import '../../presentation/widgets/whole_label_field.dart';
 import '../onboarding/first_run_screen.dart';
 import 'about_screen.dart';
 import 'change_passphrase_screen.dart';
+import 'rotate_key_screen.dart';
 import '../../presentation/widgets/text_icon.dart';
 import '../../presentation/widgets/whole_chip.dart';
 import '../../presentation/widgets/whole_words.dart';
@@ -441,21 +442,44 @@ class SettingsScreen extends StatelessWidget {
               if (services?.changePassphrase case final change?)
                 section(
                   s.changePassSection,
-                  ListTile(
-                    key: const ValueKey('settings-change-passphrase'),
-                    contentPadding: EdgeInsets.zero,
-                    minTileHeight: 48,
-                    title: WholeWordText(s.changePassTitle),
-                    subtitle: WholeWordText(s.changePassEntryHint),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ChangePassphraseScreen(
-                          change: change,
-                          watch: services?.writeWatch,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ListTile(
+                        key: const ValueKey('settings-change-passphrase'),
+                        contentPadding: EdgeInsets.zero,
+                        minTileHeight: 48,
+                        title: WholeWordText(s.changePassTitle),
+                        subtitle: WholeWordText(s.changePassEntryHint),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ChangePassphraseScreen(
+                              change: change,
+                              watch: services?.writeWatch,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      // S002: every record sealed again under a new key.
+                      if (services?.rotateKey case final rotation?)
+                        ListTile(
+                          key: const ValueKey('settings-rotate-key'),
+                          contentPadding: EdgeInsets.zero,
+                          minTileHeight: 48,
+                          title: WholeWordText(s.rotateKeyTitle),
+                          subtitle: WholeWordText(s.rotateKeyEntryHint),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => RotateKeyScreen(
+                                rotation: rotation,
+                                watch: services?.writeWatch,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               section(

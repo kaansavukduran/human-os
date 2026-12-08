@@ -114,6 +114,7 @@ Future<AppStartup> startApp(
         derive: choice.derive,
         preferences: opened.preferences,
         changePassphrase: opened.changePassphrase,
+        rotateKey: opened.rotateKey,
       ),
       memoryOnly: (reason, {detail}) async {
         final repo = inMemoryRepository();
@@ -209,6 +210,7 @@ Future<AppServices> servicesFor(
   SealedAppearanceStore? preferences,
   Clock clock = const SystemClock(),
   PassphraseChanger? changePassphrase,
+  KeyRotation? rotateKey,
 }) async {
   final heartbeat = HeartbeatService(repo, clock: clock);
   final self = await heartbeat.ensureSelfProfile();
@@ -324,6 +326,9 @@ Future<AppServices> servicesFor(
     // Only for the encrypted vault this repository writes through.
     changePassphrase: repo is LogRepository && repo.sink is EncryptedLogSink
         ? changePassphrase
+        : null,
+    rotateKey: repo is LogRepository && repo.sink is EncryptedLogSink
+        ? rotateKey
         : null,
     writeWatch: repo is LogRepository ? repo.writeWatch : null,
   );

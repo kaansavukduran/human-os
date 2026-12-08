@@ -3,9 +3,48 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "U059",
+    "contract": "v0.32",
+    "run_id": "U059@v0.32",
+    "slice": "Walk check holes and backup copies: control check sees bare gesture controls and toggles hidden in tiles; Save a copy per listed backup on phones (an encrypted build refuses to copy a plain backup out); Your data card rebuilds only its answer on cover",
+    "goal": "Walk check holes and backup copies: control check sees bare gesture controls and toggles hidden in tiles; Save a copy per listed backup on phones (an encrypted build refuses to copy a plain backup out); Your data card rebuilds only its answer on cover",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "aeade8b",
+    "app_revision": null,
+    "started_at": "2026-12-08T18:50:11Z",
+    "finished_at": null,
+    "scope": [
+      "human_health_os",
+      "docs",
+      "reports"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 9272f3c 4e94dab 05aa549 3325e47 787e374 03785ee b4563ee "
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "U058"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

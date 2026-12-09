@@ -181,3 +181,18 @@ Uint8List openSealed(
     throw const CryptoFailure('NOT_AUTHENTIC');
   }
 }
+
+/// HKDF with SHA-256 (RFC 5869): [length] bytes derived from [ikm] for the
+/// purpose named in [info], without a salt (S007: a subkey of the data key
+/// that never seals anything, kept apart from it by [info]).
+Uint8List hkdfSha256(Uint8List ikm, Uint8List info, {int length = 32}) {
+  final h = HKDFKeyDerivator(SHA256Digest())
+    ..init(HkdfParameters(ikm, length, null, info));
+  return h.process(Uint8List(0));
+}
+
+/// HMAC-SHA-256 (RFC 2104) of [data] under [key].
+Uint8List hmacSha256(Uint8List key, Uint8List data) {
+  final m = HMac(SHA256Digest(), 64)..init(KeyParameter(key));
+  return m.process(data);
+}

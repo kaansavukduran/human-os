@@ -60,7 +60,7 @@ Every notice about how long unsaved entries last now says **"until Human OS clos
 
 ## Checks
 
-`dart format` (no changes), `flutter analyze` (no issues), full `TZ=UTC flutter test -j 4`: see the result line below. Commits: b8212cb (gate), 8ea4fb8 (smoke), 8521a84 (wording), plus the docs/report commit.
+`dart format` (no changes), `flutter analyze` (no issues), full `TZ=UTC flutter test -j 4` at 8521a84 (code unchanged since): 2943 passed, 1 skipped, none failed. The smoke was run again on a release build of 9f395da: PASS (same steps as above). Commits: b8212cb (gate), 8ea4fb8 (smoke), 8521a84 (wording), 9f395da (D-064, DATA, this report as WIP), then this report finished.
 
 ## Not verified / left
 

@@ -142,6 +142,7 @@ void main() {
         s.settingsAccent,
         s.settingsTextSize,
         s.settingsFont,
+        s.settingsMotionAndAion,
         s.settingsUnits,
         s.settingsDates,
         s.settingsSpacing,

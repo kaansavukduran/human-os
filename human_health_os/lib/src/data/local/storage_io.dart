@@ -51,26 +51,44 @@ bool _isTempNameOf(File target, String name) {
       RegExp(r'^\.[0-9a-f]{16}\.tmp$').hasMatch(name.substring(base.length));
 }
 
-/// Removes every temporary file of [target] in its folder ([_isTempNameOf]).
-/// One that cannot be removed stays; never throws. Synchronous: the app's
-/// own folder holds a handful of files, and a listing stream would keep
-/// the first preferences read waiting on more event-loop turns than the
-/// read itself.
-Future<void> _removeTempsOf(File target) async {
+/// Removes every temporary file of [target] in its folder ([_isTempNameOf])
+/// except those in [live] (this store's own writes in flight, checked at
+/// the moment of each delete). One that cannot be removed stays; never
+/// throws.
+///
+/// Off the UI isolate (S007, S006 review F-4): the folder is listed in a
+/// short-lived background isolate ([Isolate.run]), so a large or slow
+/// folder (`HHOS_DATA_DIR` on a network share) never holds the screen.
+/// Where no isolate can be started, it is listed here.
+Future<void> _removeTempsOf(File target, Set<String> live) async {
+  List<String> found;
+  try {
+    found = await Isolate.run(() => _tempsOf(target));
+  } catch (_) {
+    found = _tempsOf(target);
+  }
+  for (final path in found) {
+    if (live.contains(path)) continue;
+    try {
+      await File(path).delete();
+    } catch (_) {
+      // Left: never read or renamed; tried again at the next open.
+    }
+  }
+}
+
+/// The paths of [target]'s temporary files in its folder; none when the
+/// folder cannot be listed.
+List<String> _tempsOf(File target) {
   try {
     final dir = target.parent;
-    if (!dir.existsSync()) return;
-    for (final e in dir.listSync(followLinks: false)) {
-      if (e is File && _isTempNameOf(target, e.uri.pathSegments.last)) {
-        try {
-          e.deleteSync();
-        } catch (_) {
-          // Left: never read or renamed; tried again at the next open.
-        }
-      }
-    }
+    if (!dir.existsSync()) return const [];
+    return [
+      for (final e in dir.listSync(followLinks: false))
+        if (e is File && _isTempNameOf(target, e.uri.pathSegments.last)) e.path,
+    ];
   } catch (_) {
-    // Left: never read or renamed.
+    return const [];
   }
 }
 
@@ -549,7 +567,7 @@ DataDirectory resolveDataDirectory({
 /// share one, so neither renames a file the other is still writing or has
 /// already moved. A leftover (a crash, a delete that failed) holds only
 /// sealed text, is never read, and is removed when the vault next opens
-/// ([SealedAppearanceStore.removeStaleTemps]), as is `<vault>.prefs.tmp`
+/// ([SealedAppearanceStore.tidy]), as is `<vault>.prefs.tmp`
 /// from builds before S006.
 SealedAppearanceStore sealedPreferencesBeside(
   File vault,
@@ -557,11 +575,15 @@ SealedAppearanceStore sealedPreferencesBeside(
   DirectorySync directorySync = syncDirectory,
 }) {
   final file = File('${vault.path}.prefs');
+  // This store's temporary files while their write runs: the leftover
+  // cleanup, which runs beside the writes (S007), never removes one.
+  final live = <String>{};
   return SealedAppearanceStore(
     sink: sink,
     read: () async => await file.exists() ? await file.readAsString() : null,
     write: (text) async {
       final tmp = _newTempBeside(file);
+      live.add(tmp.path);
       var made = false;
       try {
         await tmp.create(exclusive: true);
@@ -577,10 +599,12 @@ SealedAppearanceStore sealedPreferencesBeside(
           }
         }
         rethrow;
+      } finally {
+        live.remove(tmp.path);
       }
       await syncParentOf(file, directorySync);
     },
-    removeTemps: () => _removeTempsOf(file),
+    removeTemps: () => _removeTempsOf(file, live),
   );
 }
 

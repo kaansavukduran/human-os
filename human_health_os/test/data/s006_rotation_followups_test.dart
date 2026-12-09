@@ -175,9 +175,12 @@ void main() {
           .create(passphrase: pass, recoveryKey: newRecoveryKey());
       final a = sealedPreferencesBeside(file, o.sink);
       final b = sealedPreferencesBeside(file, o.sink);
-      // Each store has read once (its leftover clean-up is done).
+      // Each store has read once and its leftover clean-up is done (S007:
+      // the clean-up runs beside the reads; [tidy] is its end).
       await a.load();
       await b.load();
+      await a.tidy();
+      await b.tidy();
       final writes = [
         for (var i = 0; i < 24; i++)
           (i.isEven ? a : b).save(
@@ -250,8 +253,9 @@ void main() {
         ..writeAsStringSync('not ours');
 
       final again = await vault.unlock(pass);
-      // The first read of the session's store (its adoption right after
-      // the unlock) removes them first.
+      // The vault starts the clean-up while it opens (S007: in the
+      // background, listed off the UI isolate); [tidy] is its end.
+      await again.preferences!.tidy();
       expect((await again.preferences!.load()).language, LanguageChoice.tr);
       for (final f in leftovers) {
         expect(f.existsSync(), isFalse, reason: f.path);

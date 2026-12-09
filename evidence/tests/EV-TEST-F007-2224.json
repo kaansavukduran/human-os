@@ -1,0 +1,55 @@
+{
+  "receipt_schema": 2,
+  "evidence_id": "EV-TEST-F007-2224",
+  "kind": "TEST",
+  "forge_id": "S005@v0.32",
+  "source_revision": "da0a4fe58fcfda74f808080bf16f45b70940b509",
+  "working_tree_dirty": false,
+  "dirty_source_paths": [],
+  "command": "env TZ=America/New_York flutter test",
+  "argv": [
+    "env",
+    "TZ=America/New_York",
+    "flutter",
+    "test"
+  ],
+  "cwd": "human_health_os",
+  "started_at": "2026-12-09T00:04:43.422Z",
+  "finished_at": "2026-12-09T00:22:52.283Z",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "result": "PASS",
+  "tool_versions": {
+    "flutter": "3.47.6",
+    "dart": "3.13.5",
+    "flutter_engine": "692136cb6582dbfc5af3fb33c2515a069f2f66d0",
+    "node": "v22.23.5",
+    "python": "Python 3.13.18"
+  },
+  "host": "Linux 6.18.44-fc-v1401 x86_64",
+  "summary": "18:05 +2827: All tests passed!",
+  "log_sha256": "7f5f6e24d6b0ca6b1da99de60a584ef433a18d1822a6d8a0700e30f1aa119ded",
+  "log_lines": 3307,
+  "log_tail": [
+    "18:04 +2816: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "18:04 +2817: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "18:04 +2818: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "18:04 +2819: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: only core/redact.dart writes to the console",
+    "18:04 +2820: /home/user/human-os/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: line cap while reading a line with no line break is never held longer than the cap, and is skipped",
+    "18:04 +2821: /home/user/human-os/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: line cap while reading a line with no line break is never held longer than the cap, and is skipped",
+    "18:04 +2822: /home/user/human-os/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: line cap while reading a line with no line break is never held longer than the cap, and is skipped",
+    "18:04 +2823: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: framework and uncaught errors are reported redacted",
+    "18:04 +2824: /home/user/human-os/human_health_os/test/domain/u049_clinvar_cut_file_test.dart: line cap while reading a ClinVar file with one overlong row: the row is skipped, the rest is read",
+    "18:04 +2825: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: vault, records, wrong keys, tampering, backups and refused restores print nothing sensitive",
+    "18:04 +2826: /home/user/human-os/human_health_os/test/security/no_sensitive_logs_test.dart: a failing vault store: the gate and the log show only the error type",
+    "18:05 +2827: All tests passed!"
+  ],
+  "lockfile_sha256": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+  "lockfiles": {
+    "human_health_os/pubspec.lock": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+    "pnpm-lock.yaml": "ba397984506f24683f99799a41b2bb013e79b93647676ca0e82de32318734454"
+  },
+  "covers": [
+    "human_health_os"
+  ]
+}

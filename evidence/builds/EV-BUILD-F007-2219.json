@@ -1,0 +1,80 @@
+{
+  "receipt_schema": 2,
+  "evidence_id": "EV-BUILD-F007-2219",
+  "kind": "BUILD",
+  "forge_id": "S005@v0.32",
+  "source_revision": "da0a4fe58fcfda74f808080bf16f45b70940b509",
+  "working_tree_dirty": false,
+  "dirty_source_paths": [],
+  "command": "flutter build web --release --no-web-resources-cdn --dart-define=APP_ENV=development --dart-define=APP_VERSION=0.1.0+1 --dart-define=SOURCE_REVISION=da0a4fe58fcfda74f808080bf16f45b70940b509",
+  "argv": [
+    "flutter",
+    "build",
+    "web",
+    "--release",
+    "--no-web-resources-cdn",
+    "--dart-define=APP_ENV=development",
+    "--dart-define=APP_VERSION=0.1.0+1",
+    "--dart-define=SOURCE_REVISION=da0a4fe58fcfda74f808080bf16f45b70940b509"
+  ],
+  "cwd": "human_health_os",
+  "started_at": "2026-12-08T23:56:48.351Z",
+  "finished_at": "2026-12-08T23:57:31.265Z",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "result": "PASS",
+  "tool_versions": {
+    "flutter": "3.47.6",
+    "dart": "3.13.5",
+    "flutter_engine": "692136cb6582dbfc5af3fb33c2515a069f2f66d0",
+    "node": "v22.23.5",
+    "python": "Python 3.13.18"
+  },
+  "host": "Linux 6.18.44-fc-v1401 x86_64",
+  "summary": null,
+  "log_sha256": "bb7293acc1c8a903a21f31a296e791352925d99bff85a0156d6bded76155fe62",
+  "log_lines": 35,
+  "log_tail": [
+    "  windows_file_picker 2.0.1 (2.1.0 available)",
+    "  xml 7.0.1 (7.2.0 available)",
+    "Got dependencies!",
+    "19 packages have newer versions incompatible with dependency constraints.",
+    "Try `flutter pub outdated` for more information.",
+    "Compiling lib/main.dart for the Web...                          ",
+    "Wasm dry run succeeded. Consider building and testing your application with the `--wasm` flag. See docs for more info: https://docs.flutter.dev/platform-integration/web/wasm",
+    "Use --no-wasm-dry-run to disable these warnings.",
+    "Expected to find fonts for (MaterialIcons, packages/cupertino_icons/CupertinoIcons), but found (MaterialIcons). This usually means you are referring to font families in an IconData class but not including them in the assets section of your ",
+    "Font asset \"MaterialIcons-Regular.otf\" was tree-shaken, reducing it from 1645184 to 14788 bytes (99.1% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.",
+    "Compiling lib/main.dart for the Web...                             42.4s",
+    "\u2713 Built build/web"
+  ],
+  "lockfile_sha256": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+  "lockfiles": {
+    "human_health_os/pubspec.lock": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+    "pnpm-lock.yaml": "ba397984506f24683f99799a41b2bb013e79b93647676ca0e82de32318734454"
+  },
+  "covers": [
+    "human_health_os"
+  ],
+  "target": "web",
+  "arch": "javascript",
+  "profile": "development",
+  "signing": "NOT_APPLICABLE",
+  "smoke_evidence": "EV-RUNTIME-F007-2220",
+  "artifacts": [
+    {
+      "path": "/home/user/human-os/human_health_os/build/web",
+      "type": "directory",
+      "files": 46,
+      "bytes": 44419096,
+      "sha256": "7d771e0e7ca575f3b118cfe2ac80793dfb3deeeb1cbf4e59c9fd2ecb450cc9db",
+      "digest_method": "sha256 of sorted '<relpath> <sha256>' lines"
+    },
+    {
+      "path": "/home/user/human-os/human_health_os/build/web/main.dart.js",
+      "type": "file",
+      "bytes": 4054080,
+      "sha256": "af08603c551ef9e64533b6e123fd9b2ffc31957ec6d07736994b1d77e7b32eb9"
+    }
+  ]
+}

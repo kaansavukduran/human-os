@@ -200,6 +200,70 @@ CHOOSE_TR = [
 ]
 
 
+# What changed in a version, in plain words (EN, TR). Shown in the note of
+# every preview build whose version starts with that key ("0.3.0-dev.12"
+# -> "0.3.0"); a version without an entry gets no such section.
+WHATS_NEW = {
+    "0.3.0": ([
+        "## What's new in 0.3.0",
+        "",
+        "- **A new key for your vault.** In the encrypted build: Settings > "
+        "Passphrase and key > Rotate the key. You type your passphrase and "
+        "get a new recovery key, shown once: write it down. Every record is "
+        "then encrypted again with a new key. Your passphrase stays the "
+        "same. Backups and copies made before still open with the old "
+        "passphrase and the old recovery key.",
+        "- **The list of keys is checked as a whole.** The start of the "
+        "vault file lists what can open it: your passphrase and your "
+        "recovery key. If that list was changed outside Human OS, the app "
+        "does not open the vault and changes nothing. With your recovery "
+        "key you can choose \"Rebuild the key list and open\". A vault from "
+        "an earlier version gets this check the first time you open it "
+        "with your passphrase; app versions from before this change then "
+        "say the vault is from a newer version and change nothing.",
+        "- **Screen readers.** A message under a sheet or dialog is not "
+        "read again when the sheet or dialog closes. Colour choices in "
+        "Settings and the number pad keys can now be pressed with a screen "
+        "reader.",
+        "- **Backups.** Each listed backup says whether it is encrypted, not "
+        "encrypted, or could not be read. On phones, each backup has \"Save "
+        "a copy where I can find it\". The encrypted build does not copy "
+        "out a backup that is not encrypted.",
+    ], [
+        "## 0.3.0 sürümünde yeni olanlar",
+        "",
+        "- **Kasan için yeni bir anahtar.** Şifreli sürümde: Ayarlar > "
+        "Parola ve anahtar > Anahtarı yenile. Parolanı yazarsın ve bir kez "
+        "gösterilen yeni bir kurtarma anahtarı alırsın: onu yaz. Sonra her "
+        "kayıt yeni bir anahtarla yeniden şifrelenir. Parolan aynı kalır. "
+        "Önceden alınan yedekler ve kopyalar eski parola ve eski kurtarma "
+        "anahtarıyla açılmaya devam eder.",
+        "- **Anahtar listesi bir bütün olarak denetlenir.** Kasa dosyasının "
+        "başı onu neyin açabileceğini listeler: parolan ve kurtarma "
+        "anahtarın. Bu liste Human OS dışında değiştirildiyse uygulama "
+        "kasayı açmaz ve hiçbir şeyi değiştirmez. Kurtarma anahtarınla "
+        "\"Anahtar listesini yeniden kur ve aç\"ı seçebilirsin. Önceki bir "
+        "sürümden kalan kasa, parolanla ilk açtığında bu denetimi kazanır; "
+        "bu değişiklikten önceki uygulama sürümleri ondan sonra kasanın daha "
+        "yeni bir sürümden olduğunu söyler ve hiçbir şeyi değiştirmez.",
+        "- **Ekran okuyucular.** Bir sayfa ya da pencerenin altında kalan "
+        "mesaj, sayfa ya da pencere kapanınca yeniden okunmaz. Ayarlardaki "
+        "renk seçimlerine ve sayı tuşlarına artık ekran okuyucuyla "
+        "basılabilir.",
+        "- **Yedekler.** Listedeki her yedek şifreli mi, şifreli değil mi, "
+        "yoksa okunamadı mı söyler. Telefonlarda her yedeğin \"Bulabileceğim "
+        "bir yere kopyasını kaydet\" düğmesi vardır. Şifreli sürüm şifreli "
+        "olmayan bir yedeği dışarı kopyalamaz.",
+    ]),
+}
+
+
+def whats_new(version: str, lang: int) -> list[str]:
+    base = version.split("-", 1)[0].split("~", 1)[0]
+    entry = WHATS_NEW.get(base)
+    return entry[lang] + [""] if entry else []
+
+
 def build(files: list[Path], version: str, revision: str,
           results: dict[str, str], run_url: str) -> str:
     by_key: dict[str, list[str]] = {}
@@ -237,6 +301,7 @@ def build(files: list[Path], version: str, revision: str,
           "macOS (Gatekeeper) yayıncının bilinmediği uyarısını gösterir. "
           "Buradaki hiçbir şey klinik karar için değildir.",
           ""]
+    L += whats_new(version, 0)
     L += CHOOSE_EN
     L += ["", "### Encrypted build: for your own records", ""]
     L += listing(ENC, 0)
@@ -245,6 +310,7 @@ def build(files: list[Path], version: str, revision: str,
     for en, _, why_en, _ in NOT_BUILT:
         L.append(f"- {en}: {why_en}.")
     L += [""]
+    L += whats_new(version, 1)
     L += CHOOSE_TR
     L += ["", "### Şifreli sürüm: kendi kayıtların için", ""]
     L += listing(ENC, 1)

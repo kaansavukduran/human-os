@@ -341,7 +341,7 @@ void main() {
       await pumpApp(tester, size: desktopTall);
       expect(find.byKey(const ValueKey('weight-empty')), findsOneWidget);
       expect(
-        find.textContaining('Not saved: kept only until the app closes'),
+        find.textContaining('Not saved: kept only until Human OS closes'),
         findsOneWidget,
       );
       // The capability list lives in Settings → About (U032).

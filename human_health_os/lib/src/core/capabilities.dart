@@ -194,17 +194,17 @@ Capability _storageCapability(
     ),
     StorageReason.platformNotBuilt => cap(
       CapabilityStatus.notImplemented,
-      'Not saved on this platform yet: entries last only until the app closes.',
+      'Not saved on this platform yet: entries last only until Human OS closes.',
     ),
     StorageReason.saving || null =>
       mobile
           ? cap(
               CapabilityStatus.notImplemented,
-              'Not saved on this platform yet: entries last only until the app closes.',
+              'Not saved on this platform yet: entries last only until Human OS closes.',
             )
           : cap(
               CapabilityStatus.off,
-              'Not saved right now: entries last only until the app closes.',
+              'Not saved right now: entries last only until Human OS closes.',
             ),
   };
 }

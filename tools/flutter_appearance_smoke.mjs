@@ -38,7 +38,7 @@ try {
     const heading = page.getByRole('heading', { name: tr ? 'Ayarlar' : 'Settings', exact: true }).first();
     await heading.waitFor();
     await page.waitForTimeout(400);
-    check(`${locale}: session persistence explained`, await page.getByText(tr ? /uygulama kapanana kadar/ : /until the app is closed/).first().isVisible());
+    check(`${locale}: session persistence explained`, await page.getByText(tr ? /Human OS kapanana kadar/ : /until Human OS closes/).first().isVisible());
     const reveal = async locator => {
       for (let i = 0; i < 35; i++) {
         const b = await locator.count() ? await locator.boundingBox().catch(() => null) : null;

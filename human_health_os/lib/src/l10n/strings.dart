@@ -522,28 +522,28 @@ class S {
   }) => switch (reason) {
     null || StorageReason.saving => null,
     StorageReason.profilePolicy => _t(
-      'This $profile browser build does not save health data: it never stores them unencrypted, and encrypted browser storage is not built yet. Entries last until the page closes.',
-      'Bu $profile tarayıcı sürümü sağlık verisi kaydetmez: onları asla şifresiz saklamaz ve şifreli tarayıcı depolaması henüz hazır değil. Yazdıkların sayfa kapanana kadar kalır.',
+      'This $profile browser build does not save health data: it never stores them unencrypted, and encrypted browser storage is not built yet. Entries last until Human OS closes.',
+      'Bu $profile tarayıcı sürümü sağlık verisi kaydetmez: onları asla şifresiz saklamaz ve şifreli tarayıcı depolaması henüz hazır değil. Yazdıkların Human OS kapanana kadar kalır.',
     ),
     StorageReason.sessionOnly when detail == 'LOCKED_VAULT_KEPT' => _t(
-      'Your encrypted vault stays locked and untouched. Nothing from this session is saved; entries last until the app closes.',
-      'Şifreli kasan kilitli ve dokunulmamış olarak kalıyor. Bu oturumda hiçbir şey kaydedilmez; yazdıkların uygulama kapanana kadar kalır.',
+      'Your encrypted vault stays locked and untouched. Nothing from this session is saved; entries last until Human OS closes.',
+      'Şifreli kasan kilitli ve dokunulmamış olarak kalıyor. Bu oturumda hiçbir şey kaydedilmez; yazdıkların Human OS kapanana kadar kalır.',
     ),
     StorageReason.sessionOnly => _t(
-      'You chose not to save anything in this session; entries last until the app closes.',
-      'Bu oturumda hiçbir şey kaydetmemeyi seçtin; yazdıkların uygulama kapanana kadar kalır.',
+      'You chose not to save anything in this session; entries last until Human OS closes.',
+      'Bu oturumda hiçbir şey kaydetmemeyi seçtin; yazdıkların Human OS kapanana kadar kalır.',
     ),
     StorageReason.platformNotBuilt => _t(
-      'Saving on this platform is not built yet. Entries are kept only until the app closes.',
-      'Bu platformda kayıt henüz hazır değil. Yazdıkların yalnız uygulama kapanana kadar tutulur.',
+      'Saving on this platform is not built yet. Entries are kept only until Human OS closes.',
+      'Bu platformda kayıt henüz hazır değil. Yazdıkların yalnız Human OS kapanana kadar tutulur.',
     ),
     StorageReason.dataDirInvalid => _t(
-      '${detail ?? 'The data folder setting'} must be an absolute folder path. Nothing is saved until it is fixed; entries last until the app closes.',
-      '${detail ?? 'Veri klasörü ayarı'} mutlak bir klasör yolu olmalı. Düzeltilene kadar hiçbir şey kaydedilmez; yazdıkların uygulama kapanana kadar kalır.',
+      '${detail ?? 'The data folder setting'} must be an absolute folder path. Nothing is saved until it is fixed; entries last until Human OS closes.',
+      '${detail ?? 'Veri klasörü ayarı'} mutlak bir klasör yolu olmalı. Düzeltilene kadar hiçbir şey kaydedilmez; yazdıkların Human OS kapanana kadar kalır.',
     ),
     StorageReason.browserBlocked => _t(
-      'This browser blocks local storage. Entries are kept only until the page closes.',
-      'Bu tarayıcı yerel depolamayı engelliyor. Yazdıkların yalnız sayfa kapanana kadar tutulur.',
+      'This browser blocks local storage. Entries are kept only until Human OS closes.',
+      'Bu tarayıcı yerel depolamayı engelliyor. Yazdıkların yalnız Human OS kapanana kadar tutulur.',
     ),
     StorageReason.vaultUnreadable
         when detail == 'VAULT_NEWER' ||
@@ -682,9 +682,9 @@ class S {
     'Not saved: the saved data could not be opened and was left untouched.':
         'Saklanmaz: kayıtlı veri açılamadı ve olduğu gibi bırakıldı.',
     'Saved data is shown read-only: its format needs an upgrade, which comes with backups in a later version.': 'Kayıtlı veri yalnız okunur gösterilir: biçiminin yükseltilmesi gerekiyor; bu, ileriki bir sürümde yedeklerle gelecek.',
-    'Not saved on this platform yet: entries last only until the app closes.': 'Bu platformda henüz saklanmaz: yazdıkların yalnız uygulama kapanana kadar kalır.',
-    'Not saved right now: entries last only until the app closes.':
-        'Şu an saklanmaz: yazdıkların yalnız uygulama kapanana kadar kalır.',
+    'Not saved on this platform yet: entries last only until Human OS closes.': 'Bu platformda henüz saklanmaz: yazdıkların yalnız Human OS kapanana kadar kalır.',
+    'Not saved right now: entries last only until Human OS closes.':
+        'Şu an saklanmaz: yazdıkların yalnız Human OS kapanana kadar kalır.',
   };
   String get saveCorrection => _t('Save correction', 'Düzeltmeyi kaydet');
 
@@ -1940,12 +1940,12 @@ class S {
     'Değişiklikler hemen uygulanır ve bu cihazda saklanır.',
   );
   String get settingsSessionOnly => _t(
-    'Changes apply at once. This build keeps them until the app is closed.',
-    'Değişiklikler hemen uygulanır. Bu sürüm onları uygulama kapanana kadar tutar.',
+    'Changes apply at once. This build keeps them until Human OS closes.',
+    'Değişiklikler hemen uygulanır. Bu sürüm onları Human OS kapanana kadar tutar.',
   );
   String get settingsSaveFailed => _t(
-    'The change applies now but could not be saved; it lasts until the app is closed.',
-    'Değişiklik şimdi uygulandı ama kaydedilemedi; uygulama kapanana kadar geçerli.',
+    'The change applies now but could not be saved; it lasts until Human OS closes.',
+    'Değişiklik şimdi uygulandı ama kaydedilemedi; Human OS kapanana kadar geçerli.',
   );
   String get howToTitle =>
       _t('How to use Human OS', 'Human OS nasıl kullanılır');
@@ -2816,9 +2816,9 @@ class S {
         )
       : d.durability == StorageDurability.memoryOnly
       ? _t(
-          'This build keeps entries only until the app closes: added '
+          'This build keeps entries only until Human OS closes: added '
               'measurements are not saved.',
-          'Bu sürüm yazdıklarını yalnız uygulama kapanana kadar tutar: '
+          'Bu sürüm yazdıklarını yalnız Human OS kapanana kadar tutar: '
               'eklenen ölçümler saklanmaz.',
         )
       : _t(
@@ -4274,8 +4274,8 @@ class S {
             ) +
             enc,
       _ => _t(
-        'Not saved: kept only until the app closes',
-        'Kaydedilmiyor: yalnız uygulama kapanana kadar',
+        'Not saved: kept only until Human OS closes',
+        'Kaydedilmiyor: yalnız Human OS kapanana kadar',
       ),
     };
   }

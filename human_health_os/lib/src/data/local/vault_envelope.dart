@@ -1,4 +1,4 @@
-/// Encrypted vault envelope `hhos-vault-enc` v1 (ladder F006, D-016).
+/// Encrypted vault envelope `hhos-vault-enc` v1 (F006, D-016), v2 (D-064).
 ///
 /// The logical vault log (vault_log.dart, format 1) does not change: each
 /// of its lines, header included, is sealed on its own and stored as one

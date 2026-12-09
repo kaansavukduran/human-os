@@ -1,20 +1,20 @@
-# STATE: where are we now? (2026-11-25)
+# STATE: where are we now? (2026-12-09)
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- PROPOSED · 2026-12-09 · S007@v0.32 built, not yet gated: key slots authenticated as a set (G-39, D-064: envelope version 2, line-1 MAC; older vaults gain it at unlock; no downgrade; recovery rebuilds a changed list only when asked) and S006 review items.
-- CONFIRMED · 2026-12-09 · S008@v0.32 closed (passphrase slot rebound with v2 AAD at first unlock, stripped line 1 no longer opens; clearer KEY_SLOTS_CHANGED words); 14 gates PASS (EV-*-F007-2256…2269).
-- PROPOSED · 2026-12-09 · S008@v0.32 built, not yet gated: the migration write rewraps the opening slot with the v2 associated data (no second key derivation; a recovery rewraps the recovery slot), so a stripped line 1 no longer opens with the passphrase in a fresh session (D-064, G-39 narrowed); KEY_SLOTS_CHANGED says what helps in each place (S007 review F-2).
+- CONFIRMED · 2026-12-09 · S008@v0.32 closed: 14 gates PASS (EV-*-F007-2256…2269). S005–S008 gave data-key rotation (D-062, D-063) and envelope `hhos-vault-enc` v2 with a key-slot set MAC (D-064); passphrase slot rebound at first unlock, a line 1 stripped of its MAC no longer opens with the passphrase.
+- PROPOSED · 2026-12-09 · L002@v0.32 built, not yet gated: LORE synced to D-064 (D-041…D-054 moved to `decisions/04`), version 0.3.0+3, 0.3.0 release notes (EN/TR), Pages deploy cause recorded (G-79).
 
 ## Next step
-- PLANNED · L002@v0.32: LORE sync after S005–S008, version 0.3.0+3, release notes.
+- PLANNED · close L002 (gates, CURRENT_STATE.json, FORGE_LOG.md), then the owner picks the next Forge.
 
 ## Open questions for the owner
-- PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).
+- CONFIRMED · 2026-12-09 · GitHub Pages: `deploy` fails on every main push, `build` passes; GitHub says "Branch main is not allowed to deploy to github-pages due to environment protection rules" (default branch is the development branch). Owner only: allow `main` under Settings > Environments > github-pages (G-79, [OPS.md](OPS.md)).
 - CONFIRMED · 2026-11-25 · `docs/lore/` (fictional Aion lore, D-051) stays (owner).
 - CONFIRMED · 2026-11-25 · LORE adopted; CLAUDE.md and AGENTS.md are the short routers (owner).
 - PROPOSED · Decision source of truth: full text stays in `project_state/DECISIONS.md`, LORE holds 5-line summaries with the same id (see [GENERATE.md](GENERATE.md)). Confirm or pick one.
 - CONFIRMED · 2026-11-25 · The private backup-folder id is no longer kept in the repository (owner).
+- PROPOSED · `CURRENT_STATE.json` `product_version` still reads `0.1.0+1`; the pubspec is `0.3.0+3` since L002 (to be set at L002 close).
 - UNKNOWN · Dates of D-003…D-007 and D-022 are not written in the source.
 - UNKNOWN · Live Linux app id: D-012 target `com.humanos.HumanHealthOS` vs `org.humanhealthos.HumanHealthOS(.Encrypted)` named in D-049.
 - UNKNOWN · Duplicate ids: D-029 (two entries, here D-029a/D-029b); G-70 and G-71 (two rows each in KNOWN_GAPS).
@@ -27,7 +27,7 @@
 - G-27 lab interpretation engine exists in Dart but is not wired into the app.
 - G-76 (narrowed) development records under another SELF profile are refused, not merged; other-platform file choosers NOT_RUN.
 - G-31 no import of external formats (CSV, FHIR, documents).
-- G-33 closed by S005 (D-062): passphrase change (D-055) and data-key rotation with a new recovery key, both while unlocked; copies made before keep the old key.
+- G-39 (narrowed by S007, S008): a whole older line 1 of the same data key put back as it was opens with that copy's passphrase; after a passphrase migration the recovery slot stays unbound until a recovery or rotation (a stripped line 1 opens with the recovery key only as a recovery); vaults not yet unlocked by an S008 app keep the S007 remainder. A rotation ends it. G-33 is closed (D-055, D-062).
 - G-35 removal of the newest encrypted entries cannot be detected.
 - G-13 OS key stores as a convenience unlock are not built.
 - G-43 one canonical unit per kind; no conversion, no UCUM.

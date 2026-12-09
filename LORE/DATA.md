@@ -54,16 +54,19 @@ An app refuses a store holding a newer record schema (`RECORD_SCHEMA_NEWER`) and
 - Unknown non-empty `APP_ENV`, or a release build without it, falls back to staging (fail closed) and does not open a development vault.
 - Never write plaintext health data next to an executable.
 
-## Encrypted vault (D-016)
-Line 1: vault id + two wrapped copies of a random 256-bit data key (Argon2id from the passphrase; 160-bit recovery key shown once). Each log line sealed with ChaCha20-Poly1305 as `{"s":seq,"n":nonce,"c":sealed}`, vault id and sequence as associated data. Display preferences sealed beside it in `<vault>.prefs` (D-027).
+## Encrypted vault (D-016, D-064; code: `human_health_os/lib/src/data/local/vault_envelope.dart`)
+Line 1: vault id + two key slots (wrapped copies of a random 256-bit data key: Argon2id from the passphrase; 160-bit recovery key shown once). Each later line sealed with ChaCha20-Poly1305 as `{"s":seq,"n":nonce,"c":sealed}`, associated data `hhos-vault-enc/1|<vault id>|entry:<seq>`. Display preferences sealed beside it in `<vault>.prefs` (D-027).
 
 | Envelope | Line 1 | Decision |
 |---|---|---|
 | v1 | `format`, `envelope_version`, `vault_id`, `aead`, `keys` | D-016 |
-| v2 | + `mac`: HMAC-SHA-256 over version, vault id, cipher and every slot in order, key = HKDF-SHA-256(data key, own label); new slots bound to v2 in their associated data; entries unchanged | D-064 (S007) |
+| v2 (written since S007) | + `mac`: HMAC-SHA-256 over format, version, vault id, cipher, slot count and every slot in order (kind, six key-cost fields incl. salt, nonce, wrapped key), each field framed by its 4-byte length; key = HKDF-SHA-256(data key, label `hhos-vault-enc line-1 key-slot set MAC v2`), never used to seal | D-064 (S007, S008) |
 
-- A slot list the MAC does not prove is refused (`KEY_SLOTS_CHANGED`), nothing written; recovery rebuilds it only when the person chooses.
-- A v1 line 1 opens and gains the MAC right after unlock (`replaceFirstLine`, temp and rename); in the same write the passphrase slot is wrapped again bound to v2 with the wrapping key the unlock derived (same key cost and salt, new nonce; no second Argon2id), and a recovery does the same for the recovery slot (S008). A v2 line 1 that S007 migrated with unbound slots is written once more for this. Once a vault has the MAC, a line 1 without it is refused (v2-bound slots, open session): after S008 a stripped line 1, with or without its recovery slot, no longer opens with the passphrase in any session. After a passphrase migration the recovery slot stays unbound until a recovery or rotation; a recovery always sets a new passphrase and leaves only the two slots, both bound. A v1 list of unusual shape is never given the MAC at unlock nor sealed by a passphrase change ("Rotate the key" is the way on). Apps before S007 say "newer" for v2.
+- Slot associated data: v1 `hhos-vault-enc/1|<vault id>|key:<kind>`; marked (bound) `hhos-vault-enc/2|<vault id>|key:<kind>|in-mac-set`, which never opens as unbound. Entries and preferences keep their v1 associated data; no entry is re-sealed for v2.
+- Checked at unlock, recovery, passphrase check/change, rotation, every re-read of line 1 before an append, backup and backup restore. A removed, added, replaced, edited or reordered slot: `KEY_SLOTS_CHANGED` (`BACKUP_KEY_SLOTS_CHANGED`), key dropped, nothing written. Recovery rebuilds the list (new passphrase slot + the recovery slot) only on "Rebuild the key list and open".
+- Migration: a v1 line 1 opens with either secret (no lockout). Right after a passphrase unlock, before any record, one `replaceFirstLine` write (temp file, rename, folder sync) adds the MAC and rewraps the opening slot bound, with the wrapping key the unlock derived (same cost and salt, new nonce, no second Argon2id); a recovery rewraps the recovery slot. Only if line 1 is unchanged and has the usual shape (one passphrase + one recovery slot); a failed write keeps the vault open and the next unlock retries. A v2 line 1 migrated by S007 with unbound slots is written once more.
+- No downgrade: a line 1 without the MAC holding a bound slot is refused at unlock, recovery and restore; an open session that saw a proven MAC refuses any line 1 without it. Apps before S007 refuse v2 as `ENVELOPE_NEWER` and change nothing.
+- Remainder (G-39): a whole older line 1 of the same data key, put back as it was, opens with that copy's passphrase (as G-35); after a passphrase migration the recovery slot stays unbound until a recovery or rotation, so a stripped line 1 opens with the recovery key only as a recovery. A rotation (D-062) ends both.
 
 ## Backup, export, import
 - Backup: `hhos-backup` bundle = manifest (format, app version/revision, vault id, schema versions, counts, SHA-256) + log bytes; restore runs the staged gate `stageRestore` before any write (F005).

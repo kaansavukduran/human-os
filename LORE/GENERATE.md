@@ -28,7 +28,7 @@ LORE summarises; it never outranks `project_state/` or the code. If they disagre
 
 ## Update order (only what changed; one fact lives in one file)
 1. STATE.md: last verified step with date, next step, open questions. Remove what is done; no history here (it stays in git, `FORGE_LOG.md` and DECISIONS).
-2. DECISIONS.md, if a decision was taken: append at the end (new ids continue after D-051). Never delete; mark `SUPERSEDED` and add "Yerini alan: D-xxx" on the old entry, "Yerini aldığı: D-xxx" on the new one.
+2. DECISIONS.md, if a decision was taken: append at the end (new ids continue after the last one, D-064 at L002). Never delete; mark `SUPERSEDED` and add "Yerini alan: D-xxx" on the old entry, "Yerini aldığı: D-xxx" on the new one.
 3. ARCH / STACK / DATA / OPS, only if structure, versions, schemas or procedures changed.
 4. Read the file back and check line limits. If a write fails, say NOT_SAVED and give a pasteable block.
 

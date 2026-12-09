@@ -287,6 +287,10 @@ ThemeData buildHumanOsTheme(
     colorScheme: scheme,
     useMaterial3: true,
     visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
+    // Every icon button, checkbox and radio gets a 48 × 48 target on every
+    // platform (U062): Flutter's desktop default (shrink-wrapped, 40 × 40)
+    // also applied in a desktop browser and on Windows, macOS and Linux.
+    materialTapTargetSize: MaterialTapTargetSize.padded,
     scaffoldBackgroundColor: surface,
     textTheme: text,
     fontFamily: fontFamily,

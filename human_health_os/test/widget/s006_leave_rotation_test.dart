@@ -16,15 +16,13 @@ import 'package:human_health_os/src/data/local/sealed_preferences.dart';
 import 'package:human_health_os/src/domain/ports/storage_status.dart';
 import 'package:human_health_os/src/domain/settings/appearance.dart'
     show MemoryAppearanceStore;
-import 'package:human_health_os/src/features/vault/vault_gate_screen.dart';
 import 'package:human_health_os/src/navigation/app_shell.dart'
     show openSettingsOn;
 
 import 'f006_vault_gate_test.dart'
     show cheap, createThroughGate, pass, prod, settle;
 import 'f006s2_app_lock_test.dart' show LockDisk, closeApp;
-import 's001_change_passphrase_test.dart'
-    show openSettings, recoveryKey, reveal;
+import 's001_change_passphrase_test.dart' show openSettings, recoveryKey;
 import 's005_rotate_key_test.dart'
     show encrypted, fill, openRotate, press, shownKey;
 

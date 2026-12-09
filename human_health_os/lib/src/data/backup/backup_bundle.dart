@@ -379,8 +379,11 @@ void _checkContent(VaultState state, BackupManifest manifest) {
 /// ones the vault had when the backup was made) and checks its content:
 /// "backup created" is not "backup restorable" (§36.4). Writes nothing.
 /// Throws `BACKUP_KEY_WRONG`, `RECOVERY_KEY_FORMAT` (as
-/// RecoveryKeyFormatError), `VAULT_INCOMPATIBLE`, `VAULT_ID_MISMATCH` or
-/// `COUNT_MISMATCH`.
+/// RecoveryKeyFormatError), `BACKUP_KEY_SLOTS_CHANGED` (S007, G-39: the
+/// backup's line 1 does not prove its key slots as a set, so restoring it
+/// would put a changed slot list in place), `VAULT_INCOMPATIBLE`,
+/// `VAULT_ID_MISMATCH` or `COUNT_MISMATCH`. A backup of a vault from
+/// before S007 (no MAC) opens as before.
 Future<StagedRestore> unlockStagedRestore(
   StagedRestore staged,
   String secret, {
@@ -394,12 +397,22 @@ Future<StagedRestore> unlockStagedRestore(
     throw const BackupError('BACKUP_KEY_WRONG', 'The backup has no such key');
   }
   final Uint8List key;
+  final bool proven;
   try {
-    key = await slot.unwrap(secret, header.vaultId, derive);
+    final opened = await slot.openSlot(secret, header.vaultId, derive);
+    key = opened.key;
+    proven = header.proves(key, bound: opened.bound);
   } on CryptoFailure {
     throw const BackupError(
       'BACKUP_KEY_WRONG',
       'This passphrase or recovery key does not open the backup',
+    );
+  }
+  if (!proven) {
+    key.fillRange(0, key.length, 0);
+    throw const BackupError(
+      'BACKUP_KEY_SLOTS_CHANGED',
+      'The key slots of the backup were changed outside the app',
     );
   }
   final VaultState state;

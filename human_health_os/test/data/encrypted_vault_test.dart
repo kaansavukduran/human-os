@@ -317,6 +317,7 @@ void main() {
         'vault_id',
         'aead',
         'keys',
+        'mac', // S007: the key slots authenticated as a set
       });
       for (final slot in header['keys']! as List) {
         expect((slot as Map).keys.toSet(), {'kind', 'kdf', 'nonce', 'wrapped'});
@@ -470,7 +471,7 @@ void main() {
       }
 
       final cases = {
-        'ENVELOPE_NEWER': withHeader((h) => h['envelope_version'] = 2),
+        'ENVELOPE_NEWER': withHeader((h) => h['envelope_version'] = 3),
         'ENVELOPE_UNSUPPORTED': withHeader((h) => h['aead'] = 'aes-256-gcm'),
         'ENVELOPE_UNREADABLE': '{"format":"hhos-vault-enc"\n',
         'NOT_ENCRYPTED': File(
@@ -674,8 +675,10 @@ void main() {
       expect(ids.length, 5);
     });
 
-    test('a header without a passphrase slot: recovery adds one, and the new '
-        'passphrase opens the vault (review finding)', () async {
+    test('a header without a passphrase slot: recovery refuses to add one '
+        'back silently (S007, G-39); rebuilding the key list with the '
+        'person\'s say adds it, and the new passphrase opens the vault '
+        '(review finding)', () async {
       final raw = MemoryLogSink();
       final (me, key) = await seed(vaultOn(raw));
       final ls = raw.text!.split('\n');
@@ -690,8 +693,18 @@ void main() {
         vaultOn(raw).unlock(pass),
         envelopeError('NO_SUCH_KEY'),
       );
-      await vaultOn(raw)
-          .recover(recoveryKey: key, newPassphrase: 'a brand new passphrase');
+      final tampered = raw.text;
+      await expectLater(
+        vaultOn(raw)
+            .recover(recoveryKey: key, newPassphrase: 'a brand new passphrase'),
+        envelopeError('KEY_SLOTS_CHANGED'),
+      );
+      expect(raw.text, tampered, reason: 'nothing written on refusal');
+      await vaultOn(raw).recover(
+        recoveryKey: key,
+        newPassphrase: 'a brand new passphrase',
+        rebuildKeySlots: true,
+      );
       final o = await vaultOn(raw).unlock('a brand new passphrase');
       expect((await o.repository.records(me)).length, 3);
     });

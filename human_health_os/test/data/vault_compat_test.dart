@@ -70,6 +70,21 @@ final m002 = VaultMigration(
   },
 );
 
+/// S007 (D-064): opening a vault written before S007 adds the key-slot MAC
+/// to line 1 and changes nothing else: same id, same slots byte for byte,
+/// every entry byte for byte.
+void expectOnlyMacAdded(String after, String before) {
+  final a = after.split('\n'), b = before.split('\n');
+  expect(a.skip(1).toList(), b.skip(1).toList(), reason: 'entries untouched');
+  final h0 = (jsonDecode(b.first) as Map).cast<String, Object?>();
+  final h1 = (jsonDecode(a.first) as Map).cast<String, Object?>();
+  expect(h0['envelope_version'], 1);
+  expect(h1['envelope_version'], 2);
+  expect(h1['mac'], isA<String>());
+  expect(jsonEncode(h1['keys']), jsonEncode(h0['keys']));
+  expect(h1['vault_id'], h0['vault_id']);
+}
+
 void main() {
   late Directory tmp;
   setUp(() => tmp = Directory.systemTemp.createTempSync('hhos-compat-'));
@@ -540,7 +555,7 @@ void main() {
     });
 
     test('the vault behind it reads the same records as the plaintext '
-        'fixture, without warnings, and the file is not changed', () async {
+        'fixture, without warnings, and only line 1 gains the key-slot MAC (S007)', () async {
       final raw = MemoryLogSink()..text = file.readAsStringSync();
       final opened = await EncryptedVault(
         raw: raw,
@@ -555,7 +570,7 @@ void main() {
           for (final r in await opened.repository.records(p.id)) r.id,
       ];
       expect(ids, expected.order);
-      expect(raw.text, file.readAsStringSync());
+      expectOnlyMacAdded(raw.text!, file.readAsStringSync());
     });
 
     test('its keys use the production Argon2id cost', () {
@@ -643,37 +658,34 @@ void main() {
     final plain = File('test/fixtures/vault/v1_f007_schema4.hhoslog.jsonl')
         .readAsStringSync();
 
-    test(
-      'opens with its passphrase and its recovery key to exactly the '
-      'schema-4 log; the vault reads the same records; nothing changes',
-      () async {
-        for (final (secret, kind) in [
-          (passphrase, KeyKind.passphrase),
-          (recoveryKey, KeyKind.recovery),
-        ]) {
-          final raw = MemoryLogSink()..text = file.readAsStringSync();
-          final sink = await EncryptedLogSink.unlock(
-            raw,
-            secret,
-            kind: kind,
-            derive: deriveInline,
-          );
-          expect(await sink.read(), plain, reason: kind.name);
-        }
+    test('opens with its passphrase and its recovery key to exactly the '
+        'schema-4 log; the vault reads the same records; only line 1 gains the MAC (S007)', () async {
+      for (final (secret, kind) in [
+        (passphrase, KeyKind.passphrase),
+        (recoveryKey, KeyKind.recovery),
+      ]) {
         final raw = MemoryLogSink()..text = file.readAsStringSync();
-        final opened = await EncryptedVault(
-          raw: raw,
-          location: 'fixture',
-        ).unlock(passphrase);
-        expect(opened.report.warnings, isEmpty);
-        final ids = [
-          for (final p in await opened.repository.profiles())
-            for (final r in await opened.repository.records(p.id)) r.id,
-        ];
-        expect(ids, parseVaultLog(plain).order);
-        expect(raw.text, file.readAsStringSync());
-      },
-    );
+        final sink = await EncryptedLogSink.unlock(
+          raw,
+          secret,
+          kind: kind,
+          derive: deriveInline,
+        );
+        expect(await sink.read(), plain, reason: kind.name);
+      }
+      final raw = MemoryLogSink()..text = file.readAsStringSync();
+      final opened = await EncryptedVault(
+        raw: raw,
+        location: 'fixture',
+      ).unlock(passphrase);
+      expect(opened.report.warnings, isEmpty);
+      final ids = [
+        for (final p in await opened.repository.profiles())
+          for (final r in await opened.repository.records(p.id)) r.id,
+      ];
+      expect(ids, parseVaultLog(plain).order);
+      expectOnlyMacAdded(raw.text!, file.readAsStringSync());
+    });
   });
 
   group('fixture v1_f007s2_schema5 (record schema 5: more measurements)', () {
@@ -741,33 +753,36 @@ void main() {
       }
     });
 
-    test('the encrypted twin opens to exactly this log with its passphrase '
-        'and its recovery key', () async {
-      const passphrase = 'fixture passphrase F006 (synthetic)';
-      const recoveryKey = 'K7QM-2XRA-PLMN-B3DE-ZZ4H-QW5T-RT6Y-HJ7U';
-      final file = File('test/fixtures/vault/enc_v1_f007s2.hhosvault');
-      for (final (secret, kind) in [
-        (passphrase, KeyKind.passphrase),
-        (recoveryKey, KeyKind.recovery),
-      ]) {
+    test(
+      'the encrypted twin opens to exactly this log with its passphrase '
+      'and its recovery key; opening adds only the line-1 MAC (S007)',
+      () async {
+        const passphrase = 'fixture passphrase F006 (synthetic)';
+        const recoveryKey = 'K7QM-2XRA-PLMN-B3DE-ZZ4H-QW5T-RT6Y-HJ7U';
+        final file = File('test/fixtures/vault/enc_v1_f007s2.hhosvault');
+        for (final (secret, kind) in [
+          (passphrase, KeyKind.passphrase),
+          (recoveryKey, KeyKind.recovery),
+        ]) {
+          final raw = MemoryLogSink()..text = file.readAsStringSync();
+          final sink = await EncryptedLogSink.unlock(
+            raw,
+            secret,
+            kind: kind,
+            derive: deriveInline,
+          );
+          expect(await sink.read(), text, reason: kind.name);
+        }
         final raw = MemoryLogSink()..text = file.readAsStringSync();
-        final sink = await EncryptedLogSink.unlock(
-          raw,
-          secret,
-          kind: kind,
-          derive: deriveInline,
-        );
-        expect(await sink.read(), text, reason: kind.name);
-      }
-      final raw = MemoryLogSink()..text = file.readAsStringSync();
-      final before = raw.text;
-      final opened = await EncryptedVault(
-        raw: raw,
-        location: 'fixture',
-      ).unlock(passphrase);
-      expect(opened.report.warnings, isEmpty);
-      expect(raw.text, before, reason: 'opening writes nothing');
-    });
+        final before = raw.text;
+        final opened = await EncryptedVault(
+          raw: raw,
+          location: 'fixture',
+        ).unlock(passphrase);
+        expect(opened.report.warnings, isEmpty);
+        expectOnlyMacAdded(raw.text!, before!);
+      },
+    );
 
     test('a store newer than this app (schema 15) is refused whole', () {
       final lines = text.trimRight().split('\n');

@@ -10,6 +10,11 @@
 /// - WRONG_PASSPHRASE: [CryptoFailure] `NOT_AUTHENTIC`; nothing changes;
 /// - RECOVERY: the recovery key opens it and a new passphrase replaces the
 ///   old one ([recover]);
+/// - KEY_SLOTS_CHANGED (S007, G-39): line 1's key slots are not proven as
+///   a set (a slot removed, put back from an older copy, edited or
+///   reordered, or the MAC dropped): the passphrase does not open it; the
+///   recovery key opens it only when the person chooses to rebuild the
+///   slot list ([recover] with `rebuildKeySlots`);
 /// - KEY_LOST (declared by the user): the vault cannot be decrypted by
 ///   anyone; it is never opened, reset or deleted. [setAside] moves it
 ///   under a new name before a new vault is created;
@@ -130,6 +135,21 @@ const int minPassphraseLength = 12;
 
 bool passphraseLongEnough(String p) => p.runes.length >= minPassphraseLength;
 
+/// How long a data-key rotation waits for a display-preference save still
+/// running before it (S007, S006 review F-2): well inside the write
+/// queue's give-up time, so a hung preference write refuses the rotation
+/// and never stops the session's saving.
+const Duration preferencesWaitBeforeRotation = Duration(seconds: 5);
+
+/// [preferencesWaitBeforeRotation], or half of [repository]'s give-up time
+/// when that is shorter (tests).
+Duration preferencesWaitBefore(LogRepository repository) {
+  final half = repository.giveUpAfter ~/ 2;
+  return half < preferencesWaitBeforeRotation
+      ? half
+      : preferencesWaitBeforeRotation;
+}
+
 class EncryptedVault {
   EncryptedVault({
     required this.raw,
@@ -240,9 +260,14 @@ class EncryptedVault {
   /// Opens the vault with its passphrase. A wrong one throws
   /// [CryptoFailure] `NOT_AUTHENTIC` and changes nothing; [VaultInUse]
   /// when another process holds the lock (checked before any key is
-  /// derived).
-  Future<OpenedVault> unlock(String passphrase) => _locked(
-    (held) async => _open(
+  /// derived); [VaultEnvelopeError] `KEY_SLOTS_CHANGED` when line 1's key
+  /// slots are not proven as a set (S007), with nothing written.
+  ///
+  /// A vault whose line 1 was written before S007 (no key-slot MAC) opens
+  /// as before, and is given the MAC right after it opened
+  /// ([_addKeySlotMac], D-064).
+  Future<OpenedVault> unlock(String passphrase) => _locked((held) async {
+    final opened = await _open(
       await EncryptedLogSink.unlock(
         raw,
         passphrase,
@@ -250,8 +275,26 @@ class EncryptedVault {
         derive: derive,
       ),
       held,
-    ),
-  );
+    );
+    await _addKeySlotMac(opened);
+    return opened;
+  });
+
+  /// Gives an older line 1 the key-slot MAC (S007, D-064), in the open
+  /// vault's write queue, before any record is written. Only line 1 changes
+  /// (temporary file and one rename: after a crash the old or the new line
+  /// 1 is there, and both open). A failure keeps the vault open as it is;
+  /// the MAC is added at the next unlock or line-1 write instead.
+  Future<void> _addKeySlotMac(OpenedVault opened) async {
+    if (opened.sink.keySlotsSealed) return;
+    try {
+      await opened.repository.exclusive(() async {
+        await opened.sink.addKeySlotMac();
+      });
+    } catch (_) {
+      // Stays without the MAC; nothing else depends on it.
+    }
+  }
 
   /// Runs [step] holding the lock; a step that fails gives it up again.
   Future<OpenedVault> _locked(
@@ -268,9 +311,20 @@ class EncryptedVault {
 
   /// Opens the vault with the recovery key and replaces the passphrase.
   /// A wrong key throws [CryptoFailure] `NOT_AUTHENTIC` and changes nothing.
+  ///
+  /// The key slots are checked as a set first (S007, G-39). When the
+  /// recovery key opens the vault but the slot list is not proven (a slot
+  /// removed, put back, edited or reordered, the MAC dropped, or an older
+  /// line 1 without its passphrase slot or with slots no app writes), the
+  /// recovery is refused with [VaultEnvelopeError] `KEY_SLOTS_CHANGED` and
+  /// nothing written, unless [rebuildKeySlots]: the person was told and
+  /// chose to rebuild the list. Line 1 then holds only the new passphrase
+  /// slot and this recovery slot, under a new MAC; no other slot is kept
+  /// and none is added back silently.
   Future<OpenedVault> recover({
     required String recoveryKey,
     required String newPassphrase,
+    bool rebuildKeySlots = false,
   }) async {
     if (!passphraseLongEnough(newPassphrase)) {
       throw ArgumentError('passphrase too short');
@@ -281,14 +335,26 @@ class EncryptedVault {
         recoveryKey,
         kind: KeyKind.recovery,
         derive: derive,
+        acceptChangedSlots: rebuildKeySlots,
       );
+      final rebuild =
+          sink.slotsChanged ||
+          (!sink.keySlotsSealed && !sink.keySlotsUsualShape);
+      if (rebuild && !rebuildKeySlots) {
+        sink.close();
+        throw const VaultEnvelopeError(keySlotsChanged);
+      }
       // Open and parse first: a vault this app cannot use (written by a
       // newer app, or damaged) is refused before anything is written
       // (review finding). Opening an existing vault only reads; the sealed
       // lines do not change, so the opened state stays valid after the new
       // passphrase.
       final opened = await _open(sink, held);
-      await sink.changePassphrase(newPassphrase, newKdf: newKdf);
+      await sink.changePassphrase(
+        newPassphrase,
+        newKdf: newKdf,
+        rebuildSlots: rebuild,
+      );
       return opened;
     });
   }
@@ -334,9 +400,12 @@ class EncryptedVault {
     );
     final report = await repository.open();
     // One store for the session: the appearance saves and the rotation's
-    // second sealing share its queue (S006, S005 review F-3). Its first
-    // read or write removes leftovers of earlier preference writes.
+    // second sealing share its queue (S006, S005 review F-3). Leftovers of
+    // earlier preference writes are removed in the background from now on,
+    // under the vault's lock (S007, S006 review F-4: listed off the UI
+    // isolate; nothing waits for it).
     final preferences = preferencesFor?.call(sink);
+    preferences?.tidy().ignore();
     return OpenedVault(
       repository: repository,
       report: report,
@@ -363,7 +432,12 @@ class EncryptedVault {
   /// defaults, as for any unusable file). The whole rotation runs in the
   /// preferences' own queue ([SealedAppearanceStore.sealAgainAround], S006):
   /// a preference save started meanwhile waits and then seals under the
-  /// new key, so no choice is lost or sealed under the old key.
+  /// new key, so no choice is lost or sealed under the old key. A
+  /// preference save that is still running is waited for at most
+  /// [preferencesWaitBefore] (S007, S006 review F-2): when it has not ended
+  /// by then (a disk that hangs) the rotation is refused with
+  /// [KeyRotationRefused] `PREFERENCES_NOT_RESPONDING` and nothing written,
+  /// instead of holding the write queue until the session stops saving.
   KeyRotation rotateKeyOf(
     LogRepository repository,
     EncryptedLogSink sink, [
@@ -388,7 +462,11 @@ class EncryptedVault {
               newKdf: newKdf,
               keyWork: repository.outsideDiskBounds,
             );
-            await (preferences?.sealAgainAround(rotate) ?? rotate());
+            await (preferences?.sealAgainAround(
+                  rotate,
+                  wait: preferencesWaitBefore(repository),
+                ) ??
+                rotate());
           });
         } finally {
           running = false;

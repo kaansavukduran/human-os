@@ -5,9 +5,22 @@
 /// envelope line, so decrypting an envelope gives back exactly the log a
 /// development build would have written in plaintext.
 ///
-///     line 1   {"format":"hhos-vault-enc","envelope_version":1,
-///               "vault_id":…,"aead":"chacha20-poly1305","keys":[…]}
+///     line 1   {"format":"hhos-vault-enc","envelope_version":2,
+///               "vault_id":…,"aead":"chacha20-poly1305","keys":[…],
+///               "mac":…}
 ///     line 2…  {"s":<sequence>,"n":<nonce>,"c":<sealed log line>}
+///
+/// Envelope version 2 (S007, G-39, D-064) adds `mac` to line 1: an
+/// HMAC-SHA-256 over the version, the vault id, the cipher and every key
+/// slot in order, under a subkey of the data key (HKDF-SHA-256, its own
+/// label, never used to seal). Key slots are thereby authenticated as a
+/// set: a removed, added, replaced, reordered or edited slot is refused
+/// (`KEY_SLOTS_CHANGED`) at every unlock, recovery, passphrase change,
+/// rotation and re-read of line 1. A slot wrapped by a version-2 app is also
+/// bound to that version in its own associated data, so it never opens in
+/// a line 1 without the MAC (no downgrade). Version-1 lines (no MAC) still
+/// open; the MAC is added at the first unlock that can write it. Sealed
+/// entries and their associated data are the same in both versions.
 ///
 /// Sequence 0 is the log header. A random 256-bit data key seals the lines;
 /// the file holds it only wrapped by a key derived (Argon2id) from the
@@ -48,7 +61,14 @@ import 'vault_log.dart'
         vaultFormat;
 
 const String envelopeFormat = 'hhos-vault-enc';
-const int envelopeVersion = 1;
+
+/// The envelope version this app writes (S007: line 1 carries a MAC over
+/// its key slots). Version 1 (no MAC) is still read.
+const int envelopeVersion = 2;
+
+/// The version whose associated data the sealed entries and the display
+/// preferences use: unchanged by version 2, which changes line 1 only.
+const int _sealedLinesVersion = 1;
 const String envelopeAead = 'chacha20-poly1305';
 
 /// Derives a key from a secret. The native adapter runs Argon2id in an
@@ -67,6 +87,11 @@ Future<Uint8List> deriveInline(String secret, KdfParams params) async =>
 typedef KeyWork = Future<T> Function<T>(Future<T> Function() work);
 
 Future<T> _keyWorkInline<T>(Future<T> Function() work) => work();
+
+/// Line 1's key slots are not proven as a set (S007, G-39): a slot was
+/// removed, added, put back from an older copy, edited or reordered, or the
+/// MAC was dropped from a vault that had it. Nothing is opened or written.
+const String keySlotsChanged = 'KEY_SLOTS_CHANGED';
 
 /// The secret that wraps a copy of the data key.
 enum KeyKind { passphrase, recovery }
@@ -123,16 +148,72 @@ enum KeyRotationStep {
 
 Uint8List _utf8(String s) => Uint8List.fromList(utf8.encode(s));
 
-Uint8List _keyAad(String vaultId, KeyKind kind) =>
-    _utf8('$envelopeFormat/$envelopeVersion|$vaultId|key:${kind.name}');
+/// Associated data of a wrapped key. [bound] (S007): wrapped by an app
+/// that writes the line-1 MAC; such a slot never opens as an unbound one,
+/// so it cannot be carried into a line 1 without the MAC.
+Uint8List _keyAad(String vaultId, KeyKind kind, {required bool bound}) => bound
+    ? _utf8('$envelopeFormat/2|$vaultId|key:${kind.name}|in-mac-set')
+    : _utf8('$envelopeFormat/1|$vaultId|key:${kind.name}');
 
 Uint8List _prefsAad(String vaultId) =>
-    _utf8('$envelopeFormat/$envelopeVersion|$vaultId|display-preferences');
+    _utf8('$envelopeFormat/$_sealedLinesVersion|$vaultId|display-preferences');
 
 const String preferencesFormat = 'hhos-display-preferences';
 
 Uint8List _entryAad(String vaultId, int seq) =>
-    _utf8('$envelopeFormat/$envelopeVersion|$vaultId|entry:$seq');
+    _utf8('$envelopeFormat/$_sealedLinesVersion|$vaultId|entry:$seq');
+
+/// The label of the line-1 MAC key (S007): HKDF-SHA-256 of the data key
+/// with this label gives a key used for nothing else; the data key itself
+/// seals the entries and is never a MAC key.
+final Uint8List _slotsMacLabel = _utf8(
+  '$envelopeFormat line-1 key-slot set MAC v2',
+);
+
+/// The MAC over a line 1 of [version] (S007): every field that decides who
+/// can open the vault, each one framed by its length, slots in order.
+Uint8List _slotsMac(
+  Uint8List dataKey,
+  int version,
+  String vaultId,
+  List<KeySlot> slots,
+) {
+  final data = BytesBuilder(copy: false);
+  void field(String v) {
+    final b = utf8.encode(v);
+    data
+      ..add((ByteData(4)..setUint32(0, b.length)).buffer.asUint8List())
+      ..add(b);
+  }
+
+  field(envelopeFormat);
+  field('$version');
+  field(vaultId);
+  field(envelopeAead);
+  field('${slots.length}');
+  for (final s in slots) {
+    field(s.kind.name);
+    final kdf = s.kdf.toJson();
+    for (final k in const [
+      'alg',
+      'version',
+      'memory_kib',
+      'iterations',
+      'parallelism',
+      'salt',
+    ]) {
+      field('${kdf[k]}');
+    }
+    field(base64Encode(s.nonce));
+    field(base64Encode(s.wrapped));
+  }
+  final key = hkdfSha256(dataKey, _slotsMacLabel);
+  try {
+    return hmacSha256(key, data.takeBytes());
+  } finally {
+    key.fillRange(0, key.length, 0);
+  }
+}
 
 /// The canonical text a secret is derived from: a passphrase as typed, a
 /// recovery key upper-cased and grouped (throws `RECOVERY_KEY_FORMAT`).
@@ -179,7 +260,8 @@ class KeySlot {
   }) async {
     final kek = await derive(canonicalSecret(kind, secret), kdf);
     try {
-      final s = seal(kek, dataKey, _keyAad(vaultId, kind));
+      // Every slot this app wraps is bound to the MAC'd line 1 (S007).
+      final s = seal(kek, dataKey, _keyAad(vaultId, kind, bound: true));
       return KeySlot(kind: kind, kdf: kdf, nonce: s.nonce, wrapped: s.sealed);
     } finally {
       // The wrapping key is needed only for this one seal.
@@ -188,35 +270,92 @@ class KeySlot {
   }
 
   /// The data key, or [CryptoFailure] `NOT_AUTHENTIC` when [secret] does
-  /// not open this slot (or the slot or vault id was changed).
+  /// not open this slot (or the slot or vault id was changed). Says nothing
+  /// about the other slots: callers check the set ([EnvelopeHeader.proves]).
   Future<Uint8List> unwrap(
+    String secret,
+    String vaultId,
+    KeyDeriver derive,
+  ) async => (await openSlot(secret, vaultId, derive)).key;
+
+  /// The data key and whether this slot was wrapped bound to a line 1 with
+  /// the MAC (S007; [bound] false: a slot of an older app). Throws
+  /// [CryptoFailure] `NOT_AUTHENTIC` as [unwrap] does. One key derivation:
+  /// the two kinds of associated data are tried with the same wrapping key.
+  Future<({Uint8List key, bool bound})> openSlot(
     String secret,
     String vaultId,
     KeyDeriver derive,
   ) async {
     final kek = await derive(canonicalSecret(kind, secret), kdf);
-    final Uint8List key;
+    Uint8List? key;
+    var bound = true;
     try {
-      key = openSealed(kek, nonce, wrapped, _keyAad(vaultId, kind));
+      for (final b in const [true, false]) {
+        try {
+          key = openSealed(
+            kek,
+            nonce,
+            wrapped,
+            _keyAad(vaultId, kind, bound: b),
+          );
+          bound = b;
+          break;
+        } on CryptoFailure {
+          // Tried with the other associated data, then refused.
+        }
+      }
     } finally {
       // The wrapping key is needed only to open this slot.
       kek.fillRange(0, kek.length, 0);
     }
-    if (key.length != 32) {
-      key.fillRange(0, key.length, 0);
+    final k = key;
+    if (k == null) throw const CryptoFailure('NOT_AUTHENTIC');
+    if (k.length != 32) {
+      k.fillRange(0, k.length, 0);
       throw const CryptoFailure('NOT_AUTHENTIC');
     }
-    return key;
+    return (key: k, bound: bound);
   }
 }
 
 /// Line 1 of an envelope. Holds no secret: only wrapped keys and the cost
 /// parameters needed to unwrap them.
 class EnvelopeHeader {
-  const EnvelopeHeader({required this.vaultId, required this.slots});
+  /// A line 1 of [version] 1 (no MAC) unless [mac] is given; use
+  /// [EnvelopeHeader.sealed] for a line 1 this app writes.
+  const EnvelopeHeader({
+    required this.vaultId,
+    required this.slots,
+    this.version = 1,
+    this.mac,
+  });
+
+  /// A version-2 line 1 whose MAC under [dataKey] covers [slots] as a set
+  /// (S007, G-39).
+  factory EnvelopeHeader.sealed({
+    required String vaultId,
+    required List<KeySlot> slots,
+    required Uint8List dataKey,
+  }) => EnvelopeHeader(
+    vaultId: vaultId,
+    slots: List.unmodifiable(slots),
+    version: envelopeVersion,
+    mac: _slotsMac(dataKey, envelopeVersion, vaultId, slots),
+  );
 
   final String vaultId;
   final List<KeySlot> slots;
+
+  /// `envelope_version` as stored: 1 (no MAC, before S007) or 2.
+  final int version;
+
+  /// The MAC over the key slots (version 2); null in version 1, or when a
+  /// version-2 line 1 lost it (then nothing proves the set).
+  final Uint8List? mac;
+
+  /// True for a line 1 of the version that carries the key-slot MAC (S007).
+  bool get hasMac => version >= 2;
 
   KeySlot? slot(KeyKind kind) {
     for (final s in slots) {
@@ -225,23 +364,52 @@ class EnvelopeHeader {
     return null;
   }
 
+  /// One passphrase slot and one recovery slot, the only shape any version
+  /// of the app writes (S007: a version-1 line 1 of another shape is never
+  /// given the MAC without the person's say).
+  bool get usualShape =>
+      slots.length == 2 &&
+      slot(KeyKind.passphrase) != null &&
+      slot(KeyKind.recovery) != null;
+
+  /// Whether [dataKey], opened from one of these slots ([bound]: the slot
+  /// was wrapped for a line 1 with the MAC, [KeySlot.openSlot]), proves
+  /// this set of slots (S007, G-39). A version-2 line 1 needs its MAC to
+  /// match; a version-1 line 1 has none to check, but never holds a bound
+  /// slot: one found there was carried out of a line 1 with the MAC (a
+  /// downgrade).
+  bool proves(Uint8List dataKey, {required bool bound}) {
+    if (!hasMac) return !bound;
+    final m = mac;
+    return m != null &&
+        _sameBytes(m, _slotsMac(dataKey, version, vaultId, slots));
+  }
+
   /// Replaces the slot of [replacement]'s kind, or adds it when the header
-  /// has none (a damaged header must not swallow a new passphrase).
-  EnvelopeHeader withSlot(KeySlot replacement) => EnvelopeHeader(
-    vaultId: vaultId,
-    slots: [
-      for (final s in slots)
-        if (s.kind == replacement.kind) replacement else s,
-      if (slot(replacement.kind) == null) replacement,
-    ],
-  );
+  /// has none; the result is sealed with a MAC under [dataKey] (S007).
+  EnvelopeHeader withSlot(KeySlot replacement, Uint8List dataKey) =>
+      EnvelopeHeader.sealed(
+        vaultId: vaultId,
+        slots: [
+          for (final s in slots)
+            if (s.kind == replacement.kind) replacement else s,
+          if (slot(replacement.kind) == null) replacement,
+        ],
+        dataKey: dataKey,
+      );
+
+  /// The same slots, byte for byte, under a MAC made with [dataKey]: an
+  /// older line 1 gaining the MAC (S007 migration).
+  EnvelopeHeader sealedWith(Uint8List dataKey) =>
+      EnvelopeHeader.sealed(vaultId: vaultId, slots: slots, dataKey: dataKey);
 
   String encode() => jsonEncode({
     'format': envelopeFormat,
-    'envelope_version': envelopeVersion,
+    'envelope_version': version,
     'vault_id': vaultId,
     'aead': envelopeAead,
     'keys': [for (final s in slots) s.toJson()],
+    if (hasMac && mac != null) 'mac': base64Encode(mac!),
   });
 
   /// Throws [VaultEnvelopeError] for a header this app cannot use.
@@ -256,7 +424,9 @@ class EnvelopeHeader {
       throw const VaultEnvelopeError('ENVELOPE_UNREADABLE');
     }
     final v = h['envelope_version'];
-    if (v is! int) throw const VaultEnvelopeError('ENVELOPE_UNREADABLE');
+    if (v is! int || v < 1) {
+      throw const VaultEnvelopeError('ENVELOPE_UNREADABLE');
+    }
     if (v > envelopeVersion) throw const VaultEnvelopeError('ENVELOPE_NEWER');
     if (h['aead'] != envelopeAead) {
       throw const VaultEnvelopeError('ENVELOPE_UNSUPPORTED');
@@ -264,18 +434,31 @@ class EnvelopeHeader {
     try {
       final id = h['vault_id']! as String;
       if (id.isEmpty) throw const FormatException();
+      final mac = h['mac'];
       return EnvelopeHeader(
         vaultId: id,
-        slots: [
+        slots: List.unmodifiable([
           for (final k in h['keys']! as List)
             KeySlot.fromJson((k as Map).cast<String, Object?>()),
-        ],
+        ]),
+        version: v,
+        // Read only in version 2; a version-2 line 1 without it (or with a
+        // damaged one) proves nothing ([proves]).
+        mac: v >= 2 && mac is String ? _macOrNull(mac) : null,
       );
     } on CryptoFailure {
       throw const VaultEnvelopeError('ENVELOPE_UNSUPPORTED');
     } catch (_) {
       throw const VaultEnvelopeError('ENVELOPE_UNREADABLE');
     }
+  }
+}
+
+Uint8List? _macOrNull(String b64) {
+  try {
+    return base64Decode(b64);
+  } on FormatException {
+    return null;
   }
 }
 
@@ -429,11 +612,20 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   /// Throws [VaultEnvelopeError], [RecoveryKeyFormatError] or
   /// [CryptoFailure] `NOT_AUTHENTIC` (wrong secret). Never falls back to
   /// plaintext and never writes.
+  ///
+  /// The key slots are checked as a set (S007, G-39): a line 1 with the
+  /// MAC must prove its slots under the key [secret] opens, and a line 1
+  /// without it must not hold a slot wrapped for one with it (a downgrade);
+  /// otherwise `KEY_SLOTS_CHANGED`, with the key dropped. Only a recovery
+  /// that will rebuild the slot list with the person's say passes
+  /// [acceptChangedSlots] ([EncryptedVault.recover]); the sink then
+  /// reports [slotsChanged].
   static Future<EncryptedLogSink> unlock(
     LogSink raw,
     String secret, {
     required KeyKind kind,
     required KeyDeriver derive,
+    bool acceptChangedSlots = false,
   }) async {
     final text = await raw.read();
     switch (detectStoredVault(text)) {
@@ -449,8 +641,51 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     final header = EnvelopeHeader.parse(_firstLine(text!));
     final slot = header.slot(kind);
     if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
-    final key = await slot.unwrap(secret, header.vaultId, derive);
-    return EncryptedLogSink._(raw, key, header, derive);
+    final opened = await slot.openSlot(secret, header.vaultId, derive);
+    final proven = header.proves(opened.key, bound: opened.bound);
+    if (!proven && !acceptChangedSlots) {
+      opened.key.fillRange(0, opened.key.length, 0);
+      throw const VaultEnvelopeError(keySlotsChanged);
+    }
+    return EncryptedLogSink._(raw, opened.key, header, derive)
+      .._slotsChanged = !proven
+      .._sawMac = proven && header.hasMac
+      .._head = _headOf(text);
+  }
+
+  /// True when the slot list of line 1 was not proven when this sink was
+  /// unlocked (S007): only a recovery that rebuilds the list goes on.
+  bool get slotsChanged => _slotsChanged;
+  bool _slotsChanged = false;
+
+  /// True once this session saw this vault's line 1 with a MAC that proves
+  /// its slots (S007): from then on a line 1 without the MAC is refused
+  /// (no downgrade), also when it is read again.
+  bool _sawMac = false;
+
+  /// Line 1 as this sink knows it carries the key-slot MAC (S007).
+  bool get keySlotsSealed => _header?.hasMac ?? false;
+
+  /// Line 1 holds one passphrase slot and one recovery slot (S007).
+  bool get keySlotsUsualShape => _header?.usualShape ?? false;
+
+  /// Whether [stored], a line 1 read again while this session is open, can
+  /// be trusted with this session's key (S007): one with the MAC must prove
+  /// its slots; one without it only while this session never saw the MAC.
+  bool _trusts(EnvelopeHeader stored) {
+    // A recovery that rebuilds the list reads the vault first, with the
+    // very line 1 it was unlocked with ([slotsChanged]).
+    if (_slotsChanged) return stored.encode() == _header?.encode();
+    return stored.hasMac ? stored.proves(_key, bound: true) : !_sawMac;
+  }
+
+  /// After a slot of [stored] opened to this session's key ([bound] as
+  /// [KeySlot.openSlot] says): refused with `KEY_SLOTS_CHANGED` unless the
+  /// slot list can be trusted (S007). Writes nothing.
+  void _checkSlots(EnvelopeHeader stored, {required bool bound}) {
+    if (!stored.proves(_key, bound: bound) || (!stored.hasMac && _sawMac)) {
+      throw const StorageWriteRefused(keySlotsChanged);
+    }
   }
 
   final LogSink raw;
@@ -628,11 +863,16 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   }
 
   /// Opens [text] (this vault's envelope, e.g. a copy for a backup).
+  ///
+  /// Line 1 must be one this session can trust (S007): a slot list this
+  /// session's key does not prove is refused with `KEY_SLOTS_CHANGED`, so
+  /// no backup or import carries it on.
   OpenedEnvelope open(String text) {
     final header = EnvelopeHeader.parse(_firstLine(text));
     if (header.vaultId != vaultId) {
       throw const VaultEnvelopeError('ENVELOPE_UNREADABLE');
     }
+    if (!_trusts(header)) throw const VaultEnvelopeError(keySlotsChanged);
     return openEnvelopeText(text, _key, vaultId);
   }
 
@@ -694,13 +934,18 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
         kdf: pending.newKdf(),
       ),
     ];
-    final header = EnvelopeHeader(vaultId: id, slots: slots);
+    final header = EnvelopeHeader.sealed(
+      vaultId: id,
+      slots: slots,
+      dataKey: _key,
+    );
     // Header and sealed log header in one atomic write: a crash leaves no
     // envelope or a complete one.
     final first = '${header.encode()}\n${_sealLine(id, 0, text)}';
     await _rawWrite(() => raw.create(first));
     _header = header;
     _head = header.encode();
+    _sawMac = true;
     _pending = null;
     _nextSeq = 1;
     _size = await _storedSize();
@@ -715,6 +960,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (header.vaultId != vaultId) {
       throw const VaultEnvelopeError('ENVELOPE_UNREADABLE');
     }
+    if (!_trusts(header)) throw const VaultEnvelopeError(keySlotsChanged);
     final out = StringBuffer('$envelopeHeaderLine\n');
     for (var i = 0; i < innerLines.length; i++) {
       if (innerLines[i].contains('\n')) throw ArgumentError('one line each');
@@ -867,6 +1113,11 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (opened.nextSeq == 0 && opened.unreadable > 0) {
       throw const StorageWriteRefused('VAULT_CHANGED');
     }
+    // S007, G-39: the slot list read again must be proven by this key (a
+    // slot removed, put back from an older copy, edited or reordered, or
+    // the MAC dropped from a vault that had it, is refused).
+    if (!_trusts(stored)) throw const StorageWriteRefused(keySlotsChanged);
+    if (stored.hasMac) _sawMac = true;
     _nextSeq = max(_nextSeq, opened.nextSeq);
     _header = stored;
     _head = _headOf(text);
@@ -878,10 +1129,21 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   /// recovery slot and every sealed line stay byte for byte; the file is
   /// rewritten atomically, so the old passphrase no longer opens it. Copies
   /// made earlier (backups) still open with the passphrase of their time.
+  /// Line 1 is written with the key-slot MAC (S007).
+  ///
+  /// [rebuildSlots] (S007, G-39): the slot list was not proven at unlock
+  /// ([slotsChanged]) and the person chose to rebuild it: line 1 then
+  /// holds only the new passphrase slot and the recovery slot this sink
+  /// was unlocked with; every other slot is dropped. Without it, a sink
+  /// whose slots were not proven writes nothing (`KEY_SLOTS_CHANGED`).
   Future<void> changePassphrase(
     String newPassphrase, {
     required KdfParams Function() newKdf,
+    bool rebuildSlots = false,
   }) async {
+    if (_slotsChanged && !rebuildSlots) {
+      throw const StorageWriteRefused(keySlotsChanged);
+    }
     final header = _header!;
     final slot = await KeySlot.wrap(
       KeyKind.passphrase,
@@ -891,11 +1153,55 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       derive: _derive,
       kdf: newKdf(),
     );
-    final updated = header.withSlot(slot);
+    final recovery = header.slot(KeyKind.recovery);
+    final updated = rebuildSlots && recovery != null
+        ? EnvelopeHeader.sealed(
+            vaultId: header.vaultId,
+            slots: [slot, recovery],
+            dataKey: _key,
+          )
+        : header.withSlot(slot, _key);
     await _writeHeader(updated);
     _header = updated;
     _head = updated.encode();
+    _slotsChanged = false;
+    _sawMac = true;
     _size = await _storedSize();
+  }
+
+  /// Adds the key-slot MAC to a line 1 written before S007 (envelope
+  /// version 1), keeping every slot and every byte after line 1 exactly as
+  /// stored (D-064). Runs once the vault is open; writes only when line 1
+  /// as stored is still the one this session was unlocked with, has the
+  /// usual shape (one passphrase slot, one recovery slot) and the store
+  /// replaces line 1 through a temporary file and one rename, so a crash
+  /// leaves the old line 1 or the new one, both of which open. Returns
+  /// whether it wrote. Throws what the write throws; the caller keeps the
+  /// vault open either way.
+  Future<bool> addKeySlotMac() async {
+    if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
+    final header = _header;
+    if (header == null || header.hasMac || _slotsChanged) return false;
+    if (!header.usualShape || raw is! FirstLineReplaceable) return false;
+    final stored = switch (raw) {
+      final FirstLineReadable r => await r.firstLine(),
+      _ => switch (await raw.read()) {
+        final String t => _headOf(t),
+        null => null,
+      },
+    };
+    if (stored == null || stored != _head) return false;
+    final updated = header.sealedWith(_key);
+    try {
+      await _writeHeader(updated);
+      _header = updated;
+      _head = updated.encode();
+      _sawMac = true;
+    } finally {
+      // The size changed: the next append reads the file again.
+      _stale = true;
+    }
+    return true;
   }
 
   /// Changes the passphrase of this open vault (S001, G-33 first slice):
@@ -936,16 +1242,20 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
     // Both derivations are processor work, never counted as a wait for
     // the disk ([keyWork]); the read above and the write below are.
-    final opened = await keyWork(() => slot.unwrap(current, vaultId, _derive));
+    final opened = await keyWork(
+      () => slot.openSlot(current, vaultId, _derive),
+    );
     try {
       // The stored slot must hold this session's key: a slot from another
       // key is never replaced by one wrapping this key.
-      if (!_sameBytes(opened, _key)) {
+      if (!_sameBytes(opened.key, _key)) {
         throw const StorageWriteRefused('VAULT_CHANGED');
       }
     } finally {
-      opened.fillRange(0, opened.length, 0);
+      opened.key.fillRange(0, opened.key.length, 0);
     }
+    // S007: the other slots are kept only when the set is proven.
+    _checkSlots(stored, bound: opened.bound);
     final replacement = await keyWork(
       () => KeySlot.wrap(
         KeyKind.passphrase,
@@ -957,10 +1267,11 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       ),
     );
     // The slots as stored now: the recovery slot is kept as it is.
-    final updated = stored.withSlot(replacement);
+    final updated = stored.withSlot(replacement, _key);
     try {
       await _writeHeader(updated);
       _header = updated;
+      _sawMac = true;
     } finally {
       // Whatever happened, the next append reads the file again (its size
       // and next sequence number) before it numbers a line.
@@ -992,22 +1303,34 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     }
     final slot = stored.slot(KeyKind.passphrase);
     if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
-    final opened = await keyWork(() => slot.unwrap(current, vaultId, _derive));
+    final opened = await keyWork(
+      () => slot.openSlot(current, vaultId, _derive),
+    );
     try {
-      if (!_sameBytes(opened, _key)) {
+      if (!_sameBytes(opened.key, _key)) {
         throw const StorageWriteRefused('VAULT_CHANGED');
       }
     } finally {
-      opened.fillRange(0, opened.length, 0);
+      opened.key.fillRange(0, opened.key.length, 0);
     }
+    _checkSlots(stored, bound: opened.bound);
   }
 
   /// Tests only (S006, S005 review M8): handed each temporary key copy a
   /// data-key rotation makes (the key unwrapped to check the passphrase,
   /// the new key, the keys unwrapped while checking the new file), right
   /// when it is made, so a test can see that every one is zeroed by the
-  /// time the rotation ends. Never set by the app.
+  /// time the rotation ends. Never set by the app, and called only inside
+  /// an `assert` (S007, S006 review F-1), so release builds, which drop
+  /// asserts, never hand a key to it.
   void Function(Uint8List copy)? debugKeyCopy;
+
+  void _debugKeyCopy(Uint8List copy) {
+    assert(() {
+      debugKeyCopy?.call(copy);
+      return true;
+    }());
+  }
 
   /// Set while a data-key rotation writes and replaces the stored file
   /// (S005); [readBoth] waits for it.
@@ -1072,15 +1395,19 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     }
     final slot = stored.slot(KeyKind.passphrase);
     if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
-    final opened = await keyWork(() => slot.unwrap(current, vaultId, _derive));
-    debugKeyCopy?.call(opened);
+    final opened = await keyWork(
+      () => slot.openSlot(current, vaultId, _derive),
+    );
+    _debugKeyCopy(opened.key);
     try {
-      if (!_sameBytes(opened, _key)) {
+      if (!_sameBytes(opened.key, _key)) {
         throw const StorageWriteRefused('VAULT_CHANGED');
       }
     } finally {
-      opened.fillRange(0, opened.length, 0);
+      opened.key.fillRange(0, opened.key.length, 0);
     }
+    // S007: a rotation starts only from a slot list this key proves.
+    _checkSlots(stored, bound: opened.bound);
     // Opening and sealing are processor work, never a wait for the disk.
     final before = await keyWork(
       () async => openEnvelopeText(text, _key, vaultId),
@@ -1088,11 +1415,12 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (before.unknown > 0) throw const KeyRotationRefused('VAULT_NOT_WHOLE');
     final entries = _entriesOf(before.inner);
     final fresh = randomBytes(32);
-    debugKeyCopy?.call(fresh);
+    _debugKeyCopy(fresh);
     final switching = _switching = Completer<void>();
     try {
-      final header = EnvelopeHeader(
+      final header = EnvelopeHeader.sealed(
         vaultId: vaultId,
+        dataKey: fresh,
         slots: [
           await keyWork(
             () => KeySlot.wrap(
@@ -1131,6 +1459,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
         if (_closed) return;
         _dataKey.setAll(0, fresh);
         _header = header;
+        _sawMac = true;
         _nextSeq = entries.length;
       }
 
@@ -1203,7 +1532,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     } on Object {
       throw notVerified;
     }
-    if (header.vaultId != vaultId) throw notVerified;
+    if (header.vaultId != vaultId || !header.hasMac) throw notVerified;
     for (final (kind, secret) in [
       (KeyKind.passphrase, current),
       (KeyKind.recovery, recovery),
@@ -1216,11 +1545,13 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       } on Object {
         throw notVerified;
       }
-      debugKeyCopy?.call(key);
+      _debugKeyCopy(key);
       final same = _sameBytes(key, fresh);
       key.fillRange(0, key.length, 0);
       if (!same) throw notVerified;
     }
+    // S007: the new line 1 proves its slot list under the new key.
+    if (!header.proves(fresh, bound: true)) throw notVerified;
     final opened = openEnvelopeText(staged, fresh, vaultId);
     final got = _entriesOf(opened.inner);
     if (opened.unknown != 0 ||

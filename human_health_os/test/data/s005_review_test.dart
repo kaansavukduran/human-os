@@ -185,15 +185,17 @@ class _SwapsRecoverySlot extends MemoryLogSink {
   }) async {
     final cut = text.indexOf('\n');
     final header = EnvelopeHeader.parse(text.substring(0, cut));
+    final otherKey = Uint8List(32)..fillRange(0, 32, 7);
     final other = await KeySlot.wrap(
       KeyKind.recovery,
       newKey,
-      Uint8List(32)..fillRange(0, 32, 7),
+      otherKey,
       header.vaultId,
       derive: deriveInline,
       kdf: cheap(),
     );
-    final staged = '${header.withSlot(other).encode()}${text.substring(cut)}';
+    final staged =
+        '${header.withSlot(other, otherKey).encode()}${text.substring(cut)}';
     return super.replaceVerified(
       expected: expected,
       text: text,

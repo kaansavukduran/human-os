@@ -14,7 +14,8 @@ import '../../core/redact.dart';
 import '../../data/crypto/recovery_key.dart';
 import '../../data/crypto/vault_crypto.dart' show CryptoFailure;
 import '../../data/local/encrypted_vault.dart';
-import '../../data/local/vault_envelope.dart' show VaultEnvelopeError;
+import '../../data/local/vault_envelope.dart'
+    show VaultEnvelopeError, keySlotsChanged;
 import '../../data/local/vault_lock.dart' show VaultInUse;
 import '../../data/local/vault_log.dart' show VaultFormatError;
 import '../../domain/ports/storage_status.dart';
@@ -125,6 +126,11 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   late _Mode _mode;
   String? _unreadableCode;
 
+  /// The recovery key opened the vault but line 1's key slots are not
+  /// proven as a set (S007, G-39): the recovery step explains it and offers
+  /// to rebuild the list; nothing is written before the person chooses it.
+  bool _rebuildOffered = false;
+
   /// What the vault needs now: the gate's inspection, or a newer one after
   /// "Try again" (S002).
   late VaultAccess _access;
@@ -197,6 +203,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   void _go(_Mode mode) => setState(() {
     _mode = mode;
     _error = null;
+    _rebuildOffered = false;
     _stillInUse = false;
     _pass.clear();
     _confirm.clear();
@@ -302,6 +309,10 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       if (e.code == 'VAULT_EXISTS') {
         // Another start created a vault meanwhile: it is never overwritten.
         _go(_Mode.unlock);
+      } else if (e.code == keySlotsChanged && _mode == _Mode.recover) {
+        // S007: the recovery key is right; the person decides whether the
+        // key list is rebuilt. The typed key and passphrases stay.
+        _rebuildOffered = true;
       } else {
         _unreadableCode = e.code;
         _mode = _Mode.unreadable;
@@ -743,7 +754,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   }
 
   List<Widget> _recover(S s, TextTheme text) {
-    void go() {
+    void go({bool rebuild = false}) {
       final problem = _checkNew(s);
       if (problem != null) {
         setState(() => _error = problem);
@@ -754,6 +765,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
           await _vault.recover(
             recoveryKey: _key.text,
             newPassphrase: _pass.text,
+            rebuildKeySlots: rebuild,
           ),
           _Wrote.passphrase,
         ),
@@ -788,7 +800,24 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         onSubmit: go,
       ),
       _errorText(text),
-      _primary(s.recoverButton, 'gate-recover', go),
+      if (_rebuildOffered) ...[
+        // In the page's ordinary colours: the recovery key was right, and
+        // nothing is wrong with the records (S007).
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            s.keySlotsRebuildExplain,
+            key: const ValueKey('gate-rebuild-explain'),
+            style: text.bodyLarge,
+          ),
+        ),
+        _primary(
+          s.keySlotsRebuildButton,
+          'gate-rebuild-keys',
+          () => go(rebuild: true),
+        ),
+      ] else
+        _primary(s.recoverButton, 'gate-recover', go),
       _secondary(s.backToUnlock, 'gate-back', () => _go(_Mode.unlock)),
       _secondary(s.lostBoth, 'gate-lost-both', () => _go(_Mode.keyLost)),
     ];
@@ -814,6 +843,13 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         style: text.bodyLarge,
       ),
       _errorText(text),
+      // S007: the recovery key can rebuild a key list that was changed.
+      if (code == keySlotsChanged)
+        _primary(
+          s.keySlotsUseRecovery,
+          'gate-use-recovery',
+          () => _go(_Mode.recover),
+        ),
       _secondary(s.gateMemoryOnly, 'gate-memory-only', () => _memoryOnly(s)),
       // A newer vault is the user's data for a newer app: never set aside.
       if (_vault.canSetAside && !keepInPlaceCodes.contains(code))

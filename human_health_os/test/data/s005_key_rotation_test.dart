@@ -117,8 +117,21 @@ void main() {
 
       // The old key no longer opens a single line of the new file.
       final old = await reopen(before, pass);
+      // S007: the new line 1 is not proven by the old key at all.
       expect(
-        old.sink.open(after).unreadable,
+        () => old.sink.open(after),
+        throwsA(
+          isA<VaultEnvelopeError>().having(
+            (e) => e.code,
+            'code',
+            'KEY_SLOTS_CHANGED',
+          ),
+        ),
+      );
+      final oldHead = before.substring(0, before.indexOf('\n'));
+      final newBody = after.substring(after.indexOf('\n'));
+      expect(
+        old.sink.open('$oldHead$newBody').unreadable,
         newLines.length,
         reason: 'opened with the old key every line is unreadable',
       );

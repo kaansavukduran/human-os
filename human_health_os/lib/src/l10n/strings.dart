@@ -474,6 +474,12 @@ class S {
       'Not saved: the data file now holds another vault (replaced by another window or program). Nothing was written; restart Human OS.',
       'Kaydedilmedi: veri dosyasında artık başka bir kasa var (başka bir pencere ya da program değiştirmiş). Hiçbir şey yazılmadı; uygulamayı yeniden başlat.',
     ),
+    // S007, G-39: line 1's key list, read again before this save, is not
+    // proven by this session's key.
+    'KEY_SLOTS_CHANGED' => _t(
+      'Not saved: the list of keys at the start of the data file was changed outside Human OS. Nothing was written; close Human OS and open it again.',
+      'Kaydedilmedi: veri dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey yazılmadı; Human OS\'u kapatıp yeniden aç.',
+    ),
     'VAULT_WRITE_REFUSED' => _t(
       'Not saved: the data file could not be opened for writing (another program may be using it, or its permissions changed). Nothing was written; try again.',
       'Kaydedilmedi: veri dosyası yazmak için açılamadı (başka bir program kullanıyor olabilir ya da izinleri değişmiş olabilir). Hiçbir şey yazılmadı; tekrar dene.',
@@ -3774,6 +3780,11 @@ class S {
       'This passphrase or recovery key does not open the backup. Nothing was changed.',
       'Bu parola ya da kurtarma anahtarı yedeği açmıyor. Hiçbir şey değişmedi.',
     ),
+    // S007, G-39.
+    'BACKUP_KEY_SLOTS_CHANGED' => _t(
+      'This backup is not restored: the list of keys at its start was changed outside Human OS, so it could put back a key that was replaced. Nothing was changed.',
+      'Bu yedek geri yüklenmedi: başındaki anahtar listesi Human OS dışında değiştirilmiş; yerine yenisi konmuş bir anahtarı geri getirebilir. Hiçbir şey değişmedi.',
+    ),
     'BACKUP_KIND_MISMATCH' => _t(
       'This backup and this vault are not the same kind (encrypted or not), so it cannot be restored here. Nothing was changed.',
       'Bu yedek ile bu kasa aynı türde değil (şifreli ya da değil); bu yüzden burada geri yüklenemez. Hiçbir şey değişmedi.',
@@ -3962,10 +3973,15 @@ class S {
     'The new passphrase is the same as the current one. Choose a different one.',
     'Yeni parola şu ankiyle aynı. Farklı bir parola seç.',
   );
-  String changePassRefused(String code) => _t(
-    'The passphrase cannot be changed in this session. Nothing was changed.\n${technicalDetail(code)}',
-    'Parola bu oturumda değiştirilemiyor. Hiçbir şey değişmedi.\n${technicalDetail(code)}',
-  );
+  String changePassRefused(String code) => code == 'KEY_SLOTS_CHANGED'
+      ? _t(
+          'The passphrase cannot be changed: the list of keys at the start of the vault file was changed outside Human OS. Nothing was changed. Close Human OS and open it again.\n${technicalDetail(code)}',
+          'Parola değiştirilemiyor: kasa dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey değişmedi. Human OS\'u kapatıp yeniden aç.\n${technicalDetail(code)}',
+        )
+      : _t(
+          'The passphrase cannot be changed in this session. Nothing was changed.\n${technicalDetail(code)}',
+          'Parola bu oturumda değiştirilemiyor. Hiçbir şey değişmedi.\n${technicalDetail(code)}',
+        );
   String changePassFailed(String code) => _t(
     'The passphrase could not be changed. Your records were not touched. The vault opens with one of the two passphrases: try the one you used before first, then the new one.\n${technicalDetail(code)}',
     'Parola değiştirilemedi. Kayıtlarına dokunulmadı. Kasa iki paroladan biriyle açılır: önce eskisini, sonra yenisini dene.\n${technicalDetail(code)}',
@@ -4024,6 +4040,16 @@ class S {
       'The key is already being rotated. Wait until it ends.\n${technicalDetail(code)}',
       'Anahtar zaten yenileniyor. Bitmesini bekle.\n${technicalDetail(code)}',
     ),
+    // S007, G-39.
+    'KEY_SLOTS_CHANGED' => _t(
+      'The key cannot be rotated: the list of keys at the start of the vault file was changed outside Human OS. Nothing was changed. Close Human OS and open it again.\n${technicalDetail(code)}',
+      'Anahtar yenilenemiyor: kasa dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey değişmedi. Human OS\'u kapatıp yeniden aç.\n${technicalDetail(code)}',
+    ),
+    // S007, S006 review F-2: a display setting's save did not end in time.
+    'PREFERENCES_NOT_RESPONDING' => _t(
+      'The key was not rotated: a display setting is still being saved and the disk has not answered. Nothing was changed: the old recovery key still opens this vault. Try again in a moment.\n${technicalDetail(code)}',
+      'Anahtar yenilenmedi: bir görünüm ayarı hâlâ kaydediliyor ve disk yanıt vermedi. Hiçbir şey değişmedi: eski kurtarma anahtarın bu kasayı hâlâ açar. Biraz sonra tekrar dene.\n${technicalDetail(code)}',
+    ),
     _ => _t(
       'The key cannot be rotated in this session. Nothing was changed: the old recovery key still opens this vault.\n${technicalDetail(code)}',
       'Anahtar bu oturumda yenilenemiyor. Hiçbir şey değişmedi: eski kurtarma anahtarın bu kasayı hâlâ açar.\n${technicalDetail(code)}',
@@ -4079,6 +4105,22 @@ class S {
       _t('Repeat the new passphrase', 'Yeni parolayı tekrar yaz');
   String get recoverButton =>
       _t('Open and set the new passphrase', 'Aç ve yeni parolayı kaydet');
+
+  // S007, G-39: line 1's key slots are not proven as a set.
+  String get keySlotsChangedBody => _t(
+    'The list of keys at the start of this vault was changed outside Human OS: a key was removed, put back from an older copy, or edited. So that a passphrase that was replaced cannot open it again, the vault is not opened with this list. The file was not changed. If you have the recovery key, use it: Human OS can then rebuild the list.',
+    'Bu kasanın başındaki anahtar listesi Human OS dışında değiştirilmiş: bir anahtar çıkarılmış, eski bir kopyadan geri konmuş ya da düzenlenmiş. Yerine yenisi konmuş bir parola kasayı yeniden açamasın diye kasa bu listeyle açılmıyor. Dosya değiştirilmedi. Kurtarma anahtarın varsa onu kullan: Human OS listeyi o zaman yeniden kurabilir.',
+  );
+  String get keySlotsUseRecovery =>
+      _t('Use the recovery key', 'Kurtarma anahtarını kullan');
+  String get keySlotsRebuildExplain => _t(
+    'Your recovery key opens this vault, but the list of keys at its start was changed outside Human OS: a key was removed, put back from an older copy, or edited. Nothing has been changed yet. If you go on, Human OS rebuilds the list: afterwards only the new passphrase you typed and this recovery key open the vault, and every other key on the list stops opening it.',
+    'Kurtarma anahtarın bu kasayı açıyor, ama başındaki anahtar listesi Human OS dışında değiştirilmiş: bir anahtar çıkarılmış, eski bir kopyadan geri konmuş ya da düzenlenmiş. Henüz hiçbir şey değiştirilmedi. Devam edersen Human OS listeyi yeniden kurar: bundan sonra kasayı yalnız yazdığın yeni parola ve bu kurtarma anahtarı açar; listedeki başka her anahtar artık açmaz.',
+  );
+  String get keySlotsRebuildButton => _t(
+    'Rebuild the key list and open',
+    'Anahtar listesini yeniden kur ve aç',
+  );
   String get wrongRecoveryKey => _t(
     'This recovery key did not open the vault.',
     'Bu kurtarma anahtarı kasayı açmadı.',
@@ -4143,7 +4185,9 @@ class S {
   );
   String get unreadableTitle =>
       _t('The saved vault cannot be opened', 'Kayıtlı kasa açılamıyor');
-  String unreadableBody(String code) => code == 'VAULT_READ_FAILED'
+  String unreadableBody(String code) => code == 'KEY_SLOTS_CHANGED'
+      ? keySlotsChangedBody
+      : code == 'VAULT_READ_FAILED'
       ? _t(
           'The vault file could not be read: another program may be using it, or your user may not be allowed to read it. It was not changed. Close Human OS and try again, or keep this session in memory only.',
           'Kasa dosyası okunamadı: başka bir program onu kullanıyor olabilir ya da kullanıcının onu okuma izni olmayabilir. Dosya değiştirilmedi. Uygulamayı kapatıp tekrar dene ya da bu oturumu yalnız bellekte tut.',

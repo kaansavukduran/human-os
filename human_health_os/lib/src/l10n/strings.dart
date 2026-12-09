@@ -475,10 +475,10 @@ class S {
       'Kaydedilmedi: veri dosyasında artık başka bir kasa var (başka bir pencere ya da program değiştirmiş). Hiçbir şey yazılmadı; uygulamayı yeniden başlat.',
     ),
     // S007, G-39: line 1's key list, read again before this save, is not
-    // proven by this session's key.
+    // proven by this session's key. S008: says what helps next.
     'KEY_SLOTS_CHANGED' => _t(
-      'Not saved: the list of keys at the start of the data file was changed outside Human OS. Nothing was written; close Human OS and open it again.',
-      'Kaydedilmedi: veri dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey yazılmadı; Human OS\'u kapatıp yeniden aç.',
+      'Not saved: the list of keys at the start of the data file was changed outside Human OS. Nothing was written. $keySlotsChangedWayOn',
+      'Kaydedilmedi: veri dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey yazılmadı. $keySlotsChangedWayOn',
     ),
     'VAULT_WRITE_REFUSED' => _t(
       'Not saved: the data file could not be opened for writing (another program may be using it, or its permissions changed). Nothing was written; try again.',
@@ -3712,10 +3712,17 @@ class S {
     'Enter the passphrase of the vault this backup was made from, as it was then, or that vault\'s recovery key. A vault created later has other keys. The backup is opened and checked in memory before anything is written.',
     'Bu yedeğin alındığı kasanın o zamanki parolasını ya da o kasanın kurtarma anahtarını gir. Sonradan oluşturulan bir kasanın anahtarları farklıdır. Yedek, hiçbir şey yazılmadan önce bellekte açılır ve kontrol edilir.',
   );
-  String dataFileFailed(String code) => _t(
-    'That did not work. Nothing was changed.\n${technicalDetail(code)}',
-    'Bu işlem yapılamadı. Hiçbir şey değişmedi.\n${technicalDetail(code)}',
-  );
+  String dataFileFailed(String code) => code == 'KEY_SLOTS_CHANGED'
+      // S008: a backup or an import read line 1 again and this session's
+      // key does not prove it.
+      ? _t(
+          'That did not work: the list of keys at the start of the vault file was changed outside Human OS while it was open. Nothing was changed. $keySlotsChangedWayOn\n${technicalDetail(code)}',
+          'Bu işlem yapılamadı: kasa açıkken dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey değişmedi. $keySlotsChangedWayOn\n${technicalDetail(code)}',
+        )
+      : _t(
+          'That did not work. Nothing was changed.\n${technicalDetail(code)}',
+          'Bu işlem yapılamadı. Hiçbir şey değişmedi.\n${technicalDetail(code)}',
+        );
   String get useRecoveryKeyInstead => _t(
     'Use the recovery key instead',
     'Bunun yerine kurtarma anahtarını kullan',
@@ -3782,8 +3789,8 @@ class S {
     ),
     // S007, G-39.
     'BACKUP_KEY_SLOTS_CHANGED' => _t(
-      'This backup is not restored: the list of keys at its start was changed outside Human OS, so it could put back a key that was replaced. Nothing was changed.',
-      'Bu yedek geri yüklenmedi: başındaki anahtar listesi Human OS dışında değiştirilmiş; yerine yenisi konmuş bir anahtarı geri getirebilir. Hiçbir şey değişmedi.',
+      'This backup is not restored: the list of keys at its start was changed outside Human OS, so it could put back a key that was replaced. Nothing was changed. Another backup of this vault can still be restored.',
+      'Bu yedek geri yüklenmedi: başındaki anahtar listesi Human OS dışında değiştirilmiş; yerine yenisi konmuş bir anahtarı geri getirebilir. Hiçbir şey değişmedi. Bu kasanın başka bir yedeği yine de geri yüklenebilir.',
     ),
     'BACKUP_KIND_MISMATCH' => _t(
       'This backup and this vault are not the same kind (encrypted or not), so it cannot be restored here. Nothing was changed.',
@@ -3973,10 +3980,12 @@ class S {
     'The new passphrase is the same as the current one. Choose a different one.',
     'Yeni parola şu ankiyle aynı. Farklı bir parola seç.',
   );
+  // S008 (S007 review F-2): reopening does not help when the list itself
+  // lacks a key (it opens the same way again); rotating the key does.
   String changePassRefused(String code) => code == 'KEY_SLOTS_CHANGED'
       ? _t(
-          'The passphrase cannot be changed: the list of keys at the start of the vault file was changed outside Human OS. Nothing was changed. Close Human OS and open it again.\n${technicalDetail(code)}',
-          'Parola değiştirilemiyor: kasa dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey değişmedi. Human OS\'u kapatıp yeniden aç.\n${technicalDetail(code)}',
+          'The passphrase cannot be changed: the list of keys at the start of the vault file is not the one Human OS keeps (a key was removed or changed outside Human OS). Nothing was changed.\nWhat helps: "$rotateKeyTitle" in Settings. It writes a new list with your passphrase and gives you a new recovery key. After that the passphrase can be changed.\nIf the key cannot be rotated either, close Human OS and open it again with your passphrase. If the passphrase no longer opens it, choose "$keySlotsUseRecovery".\n${technicalDetail(code)}',
+          'Parola değiştirilemiyor: kasa dosyasının başındaki anahtar listesi Human OS\'un tuttuğu liste değil (bir anahtar Human OS dışında çıkarılmış ya da değiştirilmiş). Hiçbir şey değişmedi.\nİşe yarayan: Ayarlar\'daki "$rotateKeyTitle". Parolanla yeni bir liste yazar ve sana yeni bir kurtarma anahtarı verir. Ondan sonra parola değiştirilebilir.\nAnahtar da yenilenemezse Human OS\'u kapatıp parolanla yeniden aç. Parola artık açmazsa "$keySlotsUseRecovery" seçeneğini seç.\n${technicalDetail(code)}',
         )
       : _t(
           'The passphrase cannot be changed in this session. Nothing was changed.\n${technicalDetail(code)}',
@@ -4042,8 +4051,8 @@ class S {
     ),
     // S007, G-39.
     'KEY_SLOTS_CHANGED' => _t(
-      'The key cannot be rotated: the list of keys at the start of the vault file was changed outside Human OS. Nothing was changed. Close Human OS and open it again.\n${technicalDetail(code)}',
-      'Anahtar yenilenemiyor: kasa dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey değişmedi. Human OS\'u kapatıp yeniden aç.\n${technicalDetail(code)}',
+      'The key cannot be rotated: the list of keys at the start of the vault file was changed outside Human OS while it was open. Nothing was changed. $keySlotsChangedWayOn\n${technicalDetail(code)}',
+      'Anahtar yenilenemiyor: kasa açıkken dosyasının başındaki anahtar listesi Human OS dışında değiştirilmiş. Hiçbir şey değişmedi. $keySlotsChangedWayOn\n${technicalDetail(code)}',
     ),
     // S007, S006 review F-2: a display setting's save did not end in time.
     'PREFERENCES_NOT_RESPONDING' => _t(
@@ -4113,6 +4122,13 @@ class S {
   );
   String get keySlotsUseRecovery =>
       _t('Use the recovery key', 'Kurtarma anahtarını kullan');
+  // S008 (S007 review F-2): the way on after KEY_SLOTS_CHANGED in an open
+  // session (a save, a rotation, a backup). Reopening leads to the gate,
+  // which refuses a list it cannot prove and offers the recovery key.
+  String get keySlotsChangedWayOn => _t(
+    'Close Human OS and open it again with your passphrase. If the passphrase no longer opens it, choose "$keySlotsUseRecovery": Human OS explains why and can rebuild the list.',
+    'Human OS\'u kapatıp parolanla yeniden aç. Parola artık açmazsa "$keySlotsUseRecovery" seçeneğini seç: Human OS nedenini açıklar ve listeyi yeniden kurabilir.',
+  );
   String get keySlotsRebuildExplain => _t(
     'Your recovery key opens this vault, but the list of keys at its start was changed outside Human OS: a key was removed, put back from an older copy, or edited. Nothing has been changed yet. If you go on, Human OS rebuilds the list: afterwards only the new passphrase you typed and this recovery key open the vault, and every other key on the list stops opening it.',
     'Kurtarma anahtarın bu kasayı açıyor, ama başındaki anahtar listesi Human OS dışında değiştirilmiş: bir anahtar çıkarılmış, eski bir kopyadan geri konmuş ya da düzenlenmiş. Henüz hiçbir şey değiştirilmedi. Devam edersen Human OS listeyi yeniden kurar: bundan sonra kasayı yalnız yazdığın yeni parola ve bu kurtarma anahtarı açar; listedeki başka her anahtar artık açmaz.',

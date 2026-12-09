@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import '../../core/redact.dart';
 import '../../data/crypto/vault_crypto.dart' show CryptoFailure;
 import '../../data/local/encrypted_vault.dart';
+import '../../data/local/vault_envelope.dart' show keySlotsChanged;
 import '../../domain/ports/health_repository.dart'
     show StorageWriteRefused, StorageWriteState, StorageWriteWatch;
 import '../../l10n/strings.dart';
@@ -53,6 +54,10 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
   _Field? _errorAt;
   String? _error;
   String? _general;
+
+  /// The line not tied to a field is a way on, not an error: plain text
+  /// colour (S008, a key list the change cannot keep).
+  bool _generalPlain = false;
 
   /// Answers on the line not tied to a field so far
   /// ([InViewWhenShown.attempt], U056): a change refused before the next
@@ -96,6 +101,14 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
     _current.clear();
     _next.clear();
     _repeat.clear();
+  }
+
+  /// A refusal before anything was written. `KEY_SLOTS_CHANGED` says what
+  /// helps (rotating the key) in the page's own text colour (S008).
+  void _refused(S s, String code) {
+    _general = s.changePassRefused(code);
+    _generalPlain = code == keySlotsChanged;
+    _answers++;
   }
 
   void _show(_Field at, String message) {
@@ -151,8 +164,7 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
           if (mounted) _focus[_Field.current]!.requestFocus();
         });
       } else {
-        _general = s.changePassRefused(e.code);
-        _answers++;
+        _refused(s, e.code);
       }
     } on PassphraseChangeRefused catch (e) {
       // Checked above already; kept for a rule the vault applies itself.
@@ -168,13 +180,13 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
       // Refused before anything was written (the session stopped writing,
       // or the stored file is no longer this vault).
       logEvent('vault_passphrase_change_failed', error: e);
-      _general = s.changePassRefused(e.code);
-      _answers++;
+      _refused(s, e.code);
     } catch (e) {
       // A write whose outcome is not known: the file opens with one of the
       // two passphrases (line 1 is replaced in one step).
       logEvent('vault_passphrase_change_failed', error: e);
       _general = s.changePassFailed(errorCode(e) ?? e.runtimeType.toString());
+      _generalPlain = false;
       _answers++;
     }
     if (mounted) setState(() => _busy = false);
@@ -282,9 +294,11 @@ class _ChangePassphraseState extends State<ChangePassphraseScreen> {
             child: Text(
               _general!,
               key: const ValueKey('cp-error'),
-              style: text.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
+              style: _generalPlain
+                  ? text.bodyMedium
+                  : text.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
             ),
           ),
         ),

@@ -18,8 +18,9 @@ VAULT="$DATA/vault.hhosvault"
 if [ ! -f "$VAULT" ]; then echo "# result: FAIL no vault at <home>/.local/share/human-health-os"; exit 1; fi
 before=$(sha256sum "$VAULT" | cut -d' ' -f1)
 body_before=$(tail -n +2 "$VAULT" | sha256sum | cut -d' ' -f1)
+head_before=$(head -n 1 "$VAULT")
 head_v1=0
-head -n 1 "$VAULT" | grep -q '^{"format":"hhos-vault-enc","envelope_version":1,' && head_v1=1
+printf '%s\n' "$head_before" | grep -q '^{"format":"hhos-vault-enc","envelope_version":1,' && head_v1=1
 {
   echo "# $LABEL $(date -u +%FT%TZ)"
   echo "# host: $(. /etc/os-release; echo "$PRETTY_NAME"), $(uname -m)"
@@ -54,9 +55,13 @@ after=$(sha256sum "$VAULT" | cut -d' ' -f1)
 echo "# vault sha256 after: $after" >> "$LOG"
 body_after=$(tail -n +2 "$VAULT" | sha256sum | cut -d' ' -f1)
 if [ "$before" = "$after" ]; then echo "# vault file: unchanged" >> "$LOG"
+# S007 review: only the version and the MAC may differ on line 1; every key
+# slot is kept byte for byte (line 1 with "mac" removed and the version put
+# back must be the old line 1 exactly).
 elif [ "$head_v1" = 1 ] && [ "$body_before" = "$body_after" ] \
-  && head -n 1 "$VAULT" | grep -q '"envelope_version":2,.*"mac":"'; then
-  echo "# vault file: line 1 gained the key-slot MAC, entries unchanged" >> "$LOG"
+  && head -n 1 "$VAULT" | grep -Eq '^\{"format":"hhos-vault-enc","envelope_version":2,.*,"mac":"[A-Za-z0-9+/=]{44}"\}$' \
+  && [ "$(head -n 1 "$VAULT" | sed -E 's/^(\{"format":"hhos-vault-enc","envelope_version":)2,/\11,/; s/,"mac":"[A-Za-z0-9+\/=]{44}"\}$/}/')" = "$head_before" ]; then
+  echo "# vault file: line 1 gained the key-slot MAC, slots and entries unchanged" >> "$LOG"
 else echo "# vault file: CHANGED" >> "$LOG"; RC=1; fi
 # Still an encrypted envelope (line 1 is its header), never plaintext.
 if head -n 1 "$VAULT" | grep -Eq '^\{"format":"hhos-vault-enc","envelope_version":[12],'; then

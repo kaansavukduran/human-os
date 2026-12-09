@@ -1256,6 +1256,15 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     }
     // S007: the other slots are kept only when the set is proven.
     _checkSlots(stored, bound: opened.bound);
+    // S007 review: a version-1 list of another shape than the one every app
+    // writes (one passphrase slot, one recovery slot) is never sealed under
+    // a MAC here: it would then vouch for a list cut down outside the app
+    // (a recovery slot removed), as the migration at unlock refuses to. A
+    // rotation (both slots written anew) or a recovery that rebuilds the
+    // list is the way on.
+    if (!stored.hasMac && !stored.usualShape) {
+      throw const StorageWriteRefused(keySlotsChanged);
+    }
     final replacement = await keyWork(
       () => KeySlot.wrap(
         KeyKind.passphrase,

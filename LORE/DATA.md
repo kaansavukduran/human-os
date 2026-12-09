@@ -63,7 +63,7 @@ Line 1: vault id + two wrapped copies of a random 256-bit data key (Argon2id fro
 | v2 | + `mac`: HMAC-SHA-256 over version, vault id, cipher and every slot in order, key = HKDF-SHA-256(data key, own label); new slots bound to v2 in their associated data; entries unchanged | D-064 (S007) |
 
 - A slot list the MAC does not prove is refused (`KEY_SLOTS_CHANGED`), nothing written; recovery rebuilds it only when the person chooses.
-- A v1 line 1 opens and gains the MAC right after unlock (`replaceFirstLine`, temp and rename); once a vault has the MAC, a line 1 without it is refused (v2-bound slots, open session). Apps before S007 say "newer" for v2.
+- A v1 line 1 opens and gains the MAC right after unlock (`replaceFirstLine`, temp and rename); once a vault has the MAC, a line 1 without it is refused (v2-bound slots, open session); migrated slots stay unbound, so a new session accepts a migrated vault's line 1 with the MAC dropped until a passphrase change or rotation (S007 review); a v1 list of unusual shape is never sealed by a passphrase change. Apps before S007 say "newer" for v2.
 
 ## Backup, export, import
 - Backup: `hhos-backup` bundle = manifest (format, app version/revision, vault id, schema versions, counts, SHA-256) + log bytes; restore runs the staged gate `stageRestore` before any write (F005).

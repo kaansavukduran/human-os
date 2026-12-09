@@ -2,10 +2,10 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
-- CONFIRMED · 2026-12-09 · S005@v0.32 closed (data-key rotation while unlocked with a new recovery key, checked file before one rename; G-33 closed); 14 gates PASS (EV-*-F007-2203…2227).
+- CONFIRMED · 2026-12-09 · S006@v0.32 closed (line-1 check before each append, one preferences queue shared with rotation, leave-after-key and zeroing tests); 14 gates PASS (EV-*-F007-2228…2241).
 
 ## Next step
-- PLANNED · S006@v0.32: rotation follow-ups (same-size stale key, preference queue, leave-after-key and zeroing tests).
+- PLANNED · S007@v0.32: key slots authenticated as a set (G-39) and S006 review items.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

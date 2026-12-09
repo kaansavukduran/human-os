@@ -30,7 +30,8 @@ python3 tools/evidence/run_gate.py --id <EV-…> --kind TEST|BUILD|RUNTIME --for
 - Two flavours per preview (D-049): development (unencrypted, labelled) and `-encrypted-` (staging vault). Web is development only.
 - Releases and tags are never deleted or replaced; each build gets its own versioned pre-release.
 - `main` moves only with closed, receipt-backed Forges; development on `claude/code-capabilities-kz21fr` (D-017).
-- Pages needs the owner's one-time setting Settings > Pages > Source: GitHub Actions (STATE).
+- Pages (G-79): `deploy` has failed on every recent main push while `build` succeeds (runs 54–61, 2026-12-08/09). GitHub: "Branch main is not allowed to deploy to github-pages due to environment protection rules"; the repository's default branch is the development branch, and the `github-pages` environment allows only that. Only the owner can fix it: Settings > Environments > github-pages > deployment branches: add `main` (or make `main` the default branch); Settings > Pages > Source: GitHub Actions. The Pages settings API is not reachable from the agent environment; the run and check-run APIs are. No workflow change needed.
+- Versions: app `version:` in `human_health_os/pubspec.yaml`; preview builds `<x.y.z>-dev.<run_number>` in `downloads.yml` (`RELEASE_VERSION`, `PACKAGE_VERSION`, windows `release_version`), `windows-exe.yml` and `pages.yml` defaults; bump them together. Release notes "What's new" per version live in `tools/release/release_notes.py` (`WHATS_NEW`).
 
 ## Owner process rules (from AGENTS.md, meaning unchanged)
 - The owner's latest explicit request beats attached planning documents. Answer in the language of the owner's latest message; say what changed, where to open it, which checks ran, what is blocked. No prose em dashes.

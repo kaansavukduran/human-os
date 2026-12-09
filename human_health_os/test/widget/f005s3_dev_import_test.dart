@@ -172,7 +172,13 @@ void main() {
     expect(preview, contains('human-os-backup-dev.hhosbackup.json'));
     expect(preview, contains('a development backup'));
     expect(preview, contains('It holds 2 records and 1 profile.'));
-    expect(preview, contains('Checksum, version and contents were checked.'));
+    expect(
+      preview,
+      contains(
+        'The file is whole and not damaged; its version and contents were '
+        'checked.',
+      ),
+    );
     expect(textOf(tester, 'import-warning-text'), enWarning);
     expect(enabled(tester, 'confirm-import'), isFalse);
     expect(disk.raw.text, before, reason: 'nothing written before confirm');
@@ -231,7 +237,7 @@ void main() {
     await tapKey(tester, 'import-development');
     expect(
       textOf(tester, 'data-message'),
-      startsWith('This backup is damaged: its content does not match'),
+      startsWith('This backup is damaged: part of the file is missing'),
     );
     expect(find.byKey(const ValueKey('import-preview')), findsNothing);
     expect(disk.raw.text, before);

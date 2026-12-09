@@ -373,8 +373,9 @@ void main() {
       expect(find.byKey(const ValueKey('restore-preview')), findsNothing);
       expect(
         message(tester),
-        'This backup is damaged: its content does not match its checksum. '
-        'Nothing was changed.\nYou can choose another file to try again.',
+        'This backup is damaged: part of the file is missing or was changed '
+        'after it was made. Nothing was changed.\nYou can choose another file '
+        'to try again.',
       );
       expect(files.vaultText, 'live');
       expect(enabled(tester, 'restore-from-file'), isTrue);
@@ -619,7 +620,10 @@ void main() {
       );
       final before = files.sink.text;
       await tapKey(tester, 'restore-from-file');
-      expect(message(tester), contains('does not match its checksum'));
+      expect(
+        message(tester),
+        contains('part of the file is missing or was changed'),
+      );
       expect(files.sink.text, before);
     });
 

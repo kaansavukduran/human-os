@@ -197,7 +197,9 @@ void main() {
     await tapKey(tester, 'check-$name');
     expect(
       message(tester),
-      startsWith('Checked: 1 records and 1 profiles, checksum matches.'),
+      startsWith(
+        'Checked: 1 records and 1 profiles; the file is whole and not damaged.',
+      ),
     );
   });
 

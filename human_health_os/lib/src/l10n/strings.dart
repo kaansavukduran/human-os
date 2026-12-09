@@ -550,12 +550,12 @@ class S {
             detail == 'RECORD_SCHEMA_NEWER' ||
             detail == 'ENVELOPE_NEWER' =>
       _t(
-        'Your saved data was written by a newer version of Human OS, so this version does not open it. Nothing was changed on disk; update the app to see it. New entries are kept in memory only.',
-        'Kayıtlı verilerin uygulamanın daha yeni bir sürümüyle yazılmış; bu sürüm onları açmaz. Diskte hiçbir şey değiştirilmedi; görmek için uygulamayı güncelle. Yeni kayıtlar yalnız bellekte tutulur.',
+        'Your saved data was written by a newer version of Human OS, so this version does not open it. Nothing was changed on disk; update the app to see it. New entries are not saved: they last only until Human OS closes.',
+        'Kayıtlı verilerin uygulamanın daha yeni bir sürümüyle yazılmış; bu sürüm onları açmaz. Diskte hiçbir şey değiştirilmedi; görmek için uygulamayı güncelle. Yeni yazdıkların kaydedilmez: yalnız Human OS kapanana kadar kalır.',
       ),
     StorageReason.vaultUnreadable => _t(
-      'Your saved data could not be opened. Nothing was changed on disk. New entries are kept in memory only until this is fixed.\n${technicalDetail(detail ?? 'unknown error')}',
-      'Kayıtlı verilerin açılamadı. Diskte hiçbir şey değiştirilmedi. Bu düzelene kadar yeni kayıtlar yalnız bellekte tutulur.\n${technicalDetail(detail ?? 'bilinmeyen hata')}',
+      'Your saved data could not be opened. Nothing was changed on disk. Until this is fixed, new entries are not saved: they last only until Human OS closes.\n${technicalDetail(detail ?? 'unknown error')}',
+      'Kayıtlı verilerin açılamadı. Diskte hiçbir şey değiştirilmedi. Bu düzelene kadar yeni yazdıkların kaydedilmez: yalnız Human OS kapanana kadar kalır.\n${technicalDetail(detail ?? 'bilinmeyen hata')}',
     ),
     StorageReason.vaultReadOnly => _t(
       'Your saved data uses an older format. It is shown as it is, but new entries are not saved until an upgrade with a backup exists in a later version. The file was not changed.',
@@ -3416,12 +3416,12 @@ class S {
           );
     final checked = export
         ? _t(
-            'Format, version, its own counts and every record were checked (an export has no checksum).',
-            'Biçim, sürüm, kendi sayıları ve her kayıt kontrol edildi (dışa aktarımın sağlama toplamı yoktur).',
+            'Format, version, its own counts and every record were checked (an export carries no check that the file is whole).',
+            'Biçim, sürüm, kendi sayıları ve her kayıt kontrol edildi (dışa aktarım, dosyanın eksiksiz olduğunu ayrıca göstermez).',
           )
         : _t(
-            'Checksum, version and contents were checked.',
-            'Sağlama toplamı, sürüm ve içerik kontrol edildi.',
+            'The file is whole and not damaged; its version and contents were checked.',
+            'Dosya eksiksiz ve bozulmamış; sürümü ve içeriği kontrol edildi.',
           );
     return _t(
       'File: $name, $what.$when\nIt holds $records records and $profiles profile. $checked',
@@ -3604,8 +3604,8 @@ class S {
   String get chooseBackupTitle =>
       _t('Choose a Human OS backup file', 'Bir Human OS yedek dosyası seç');
   String get browserRestoreExplain => _t(
-    'In the browser a backup downloads as a file. To restore one, choose it here: it is checked first (that it is whole and unchanged, its version, what it holds) and you see its contents before anything changes.',
-    'Tarayıcıda yedek bir dosya olarak iner. Geri yüklemek için burada seç: önce kontrol edilir (eksiksiz ve değişmemiş mi, sürümü, içinde ne var) ve bir şey değişmeden önce içeriğini görürsün.',
+    'In the browser a backup downloads as a file. To restore one, choose it here: it is checked first (that it is whole and not damaged, its version, what it holds) and you see its contents before anything changes.',
+    'Tarayıcıda yedek bir dosya olarak iner. Geri yüklemek için burada seç: önce kontrol edilir (eksiksiz ve bozulmamış mı, sürümü, içinde ne var) ve bir şey değişmeden önce içeriğini görürsün.',
   );
   String get sessionRestoreNotice => _t(
     'This browser build saves nothing. A restored backup stays only in this tab: when you close or reload it, the records are gone again. Your backup file is not changed.',
@@ -3631,8 +3631,8 @@ class S {
     String made,
     String version,
   ) => _t(
-    'File: $name\nMade $made by Human OS $version.\nIt holds $records records and $profiles profiles. Checksum, version and contents were checked.',
-    'Dosya: $name\nOluşturma: $made, Human OS $version.\n$records kayıt ve $profiles profil içeriyor. Sağlama toplamı, sürüm ve içerik kontrol edildi.',
+    'File: $name\nMade $made by Human OS $version.\nIt holds $records records and $profiles profiles. The file is whole and not damaged; its version and contents were checked.',
+    'Dosya: $name\nOluşturma: $made, Human OS $version.\n$records kayıt ve $profiles profil içeriyor. Dosya eksiksiz ve bozulmamış; sürümü ve içeriği kontrol edildi.',
   );
   String get restoreKeepsCurrent => _t(
     'Nothing changes until you choose Restore. The data here now is kept, not deleted, and a restore is refused while it holds any records.',
@@ -3705,12 +3705,12 @@ class S {
     'Yeniden denemek için başka bir dosya seçebilirsin.',
   );
   String backupChecked(int records, int profiles, String made) => _t(
-    'Checked: $records records and $profiles profiles, checksum matches. Made $made.',
-    'Kontrol edildi: $records kayıt ve $profiles profil, sağlama toplamı eşleşiyor. Oluşturma: $made.',
+    'Checked: $records records and $profiles profiles; the file is whole and not damaged. Made $made.',
+    'Kontrol edildi: $records kayıt ve $profiles profil; dosya eksiksiz ve bozulmamış. Oluşturma: $made.',
   );
   String backupCheckedEncrypted(int records, String made) => _t(
-    'Checked: checksum matches; encrypted; $records records according to its description. The content itself is verified when you restore it with its passphrase or recovery key. Made $made.',
-    'Kontrol edildi: sağlama toplamı eşleşiyor; şifreli; tanımına göre $records kayıt. İçeriğin kendisi, yedek parolası ya da kurtarma anahtarıyla geri yüklenirken doğrulanır. Oluşturma: $made.',
+    'Checked: the file is whole and not damaged; encrypted; $records records according to its description. The content itself is verified when you restore it with its passphrase or recovery key. Made $made.',
+    'Kontrol edildi: dosya eksiksiz ve bozulmamış; şifreli; tanımına göre $records kayıt. İçeriğin kendisi, yedek parolası ya da kurtarma anahtarıyla geri yüklenirken doğrulanır. Oluşturma: $made.',
   );
   String get openBackupTitle => _t('Open this backup', 'Bu yedeği aç');
   String get openBackupExplain => _t(
@@ -3773,8 +3773,8 @@ class S {
     bool importing = false,
   ]) => switch (code) {
     'DIGEST_MISMATCH' => _t(
-      'This backup is damaged: its content does not match its checksum. Nothing was changed.',
-      'Bu yedek bozuk: içeriği sağlama toplamıyla eşleşmiyor. Hiçbir şey değişmedi.',
+      'This backup is damaged: part of the file is missing or was changed after it was made. Nothing was changed.',
+      'Bu yedek bozuk: dosyanın bir kısmı eksik ya da yedek alındıktan sonra değiştirilmiş. Hiçbir şey değişmedi.',
     ),
     'BACKUP_NEWER' => _t(
       'This backup was made by a newer Human OS. Update the app to use it.',

@@ -20,6 +20,8 @@ TypeScript workspace targets:
 
 **Lore:** `docs/lore/` is the canonical home of Human OS lore (Aion, the owner's AIONIA universe, voice, art direction); it never enters the product's medical content (D-051).
 
+**Verin nasıl korunuyor? / How your data is protected:** [`site/protection/`](site/protection/index.html) (TR, [EN](site/protection/en.html)), an interactive figure of the encrypted vault, published at `protection/` on the project's Pages site.
+
 `docs/PARITY.md` shows how the targets stay connected. `docs/RELEASE_STATUS.md` lists what is proven and what is blocked.
 
 ## Commands

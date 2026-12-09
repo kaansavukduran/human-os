@@ -1,0 +1,28 @@
+html{color-scheme:dark}
+body[data-theme="light"]{color-scheme:light}
+.pr-head h1{margin:0 0 10px;color:var(--anatomy-strong);font-size:clamp(24px,5vw,34px);line-height:1.15;font-weight:650;letter-spacing:-.01em}
+.pr-lead{margin:0;max-width:62ch;font-size:15px}
+.pr-lang{margin:0 0 18px;text-align:right}
+.pr-lang a,.pr-foot a{color:var(--anatomy-strong);text-underline-offset:3px}
+.pr-lang a{display:inline-flex;align-items:center;min-height:48px;padding:0 6px}
+.pr-foot{margin-top:28px;color:var(--anatomy-muted);font-size:13px}
+.pr-stage{touch-action:pan-y;border-radius:2px}
+.pr-stage:focus{outline:none}
+.pr-stage:focus-visible{outline:1px solid var(--anatomy-muted);outline-offset:6px}
+.pr-controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.pr-btn{min-height:48px;min-width:48px;padding:0 14px;border:1px solid var(--anatomy-mid);border-radius:2px;background:transparent;color:var(--anatomy-strong);font:inherit;font-size:14px;cursor:pointer}
+.pr-btn:hover{border-color:var(--anatomy-hi)}
+.pr-btn:focus-visible{outline:2px solid var(--anatomy-hi);outline-offset:2px}
+.pr-btn[aria-pressed="true"]{background:var(--anatomy-face);border-color:var(--anatomy-hi)}
+.pr-btn[disabled]{opacity:.5;cursor:default}
+.pr-detail{margin:12px 0 0;min-height:4.8em;color:var(--anatomy-text);font-size:13.5px;line-height:1.55}
+.pr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.iso-caption{display:block}
+/* body text at 4.5:1 or more in both themes (the kit's muted grey is 3:1 on the light page) */
+.iso-legend,.pr-foot,.iso-plate-corner{color:var(--anatomy-text)}
+.pr-void{fill:var(--anatomy-shade-0)}
+.pr-hole{fill:var(--anatomy-shade-0);stroke:none}
+.pr-pin{fill:var(--anatomy-hi)}
+.pr-seal-glow{fill:none;stroke:var(--anatomy-lit);stroke-width:1.4;vector-effect:non-scaling-stroke}
+[data-hit]{cursor:pointer}
+@media (max-width:560px){.pr-btn{flex:1 1 calc(50% - 8px)}.pr-stage{overflow:hidden;margin:0 -4px}.pr-stage .iso-svg{width:124%;max-width:none;margin:-6% 0 -4% -12%}}

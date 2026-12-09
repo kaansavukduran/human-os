@@ -248,75 +248,84 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
         : prefs.moreMeasurementsOpen;
     final listed = [...split.first, if (open) ...split.more];
     final scheme = Theme.of(context).colorScheme;
-    return Column(
+    // A card like weight, Sleep and How you feel (U063, D12): the same
+    // border, inside padding and heading; not one semantics node around
+    // its tiles (Q018), so each tile and the More button keep their own.
+    return Card(
       key: const ValueKey('measurements-card'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(s.measurementsTitle, style: text.titleMedium),
-        ),
-        const SizedBox(height: Space.xs),
-        Text(
-          s.measurementsNote,
-          key: const ValueKey('measurements-note'),
-          style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: Space.m),
-        if (shown.isEmpty)
-          Text(
-            s.allTilesHidden,
-            key: const ValueKey('measurements-all-hidden'),
-            style: text.bodyMedium,
-          ),
-        LayoutBuilder(
-          builder: (context, box) {
-            final columns = tileColumns(
-              box.maxWidth,
-              MediaQuery.textScalerOf(context).scale(14) / 14,
-            );
-            const gap = Space.item;
-            final width = (box.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final k in listed)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: width,
-                      maxWidth: width,
-                      minHeight: 96,
-                    ),
-                    child: _Tile(
-                      kind: k,
-                      entries: _entries[k] ?? const [],
-                      onAdd: () => _add(k),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        if (split.more.isNotEmpty) ...[
-          const SizedBox(height: Space.s),
-          // One plain control, its state said to a screen reader; no
-          // animation, so nothing slides under reduced motion (U036).
-          Semantics(
-            expanded: open,
-            child: TextButton.icon(
-              key: const ValueKey('measurements-more'),
-              onPressed: () => _toggleMore(!open),
-              icon: Icon(open ? Icons.expand_less : Icons.expand_more),
-              label: WholeWordText(
-                open
-                    ? s.fewerMeasurements
-                    : s.moreMeasurements(split.more.length),
-              ),
+      semanticContainer: false,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(s.measurementsTitle, style: text.titleMedium),
             ),
-          ),
-        ],
-      ],
+            const SizedBox(height: Space.xs),
+            Text(
+              s.measurementsNote,
+              key: const ValueKey('measurements-note'),
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: Space.m),
+            if (shown.isEmpty)
+              Text(
+                s.allTilesHidden,
+                key: const ValueKey('measurements-all-hidden'),
+                style: text.bodyMedium,
+              ),
+            LayoutBuilder(
+              builder: (context, box) {
+                final columns = tileColumns(
+                  box.maxWidth,
+                  MediaQuery.textScalerOf(context).scale(14) / 14,
+                );
+                const gap = Space.item;
+                final width = (box.maxWidth - gap * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final k in listed)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: width,
+                          maxWidth: width,
+                          minHeight: 96,
+                        ),
+                        child: _Tile(
+                          kind: k,
+                          entries: _entries[k] ?? const [],
+                          onAdd: () => _add(k),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            if (split.more.isNotEmpty) ...[
+              const SizedBox(height: Space.s),
+              // One plain control, its state said to a screen reader; no
+              // animation, so nothing slides under reduced motion (U036).
+              Semantics(
+                expanded: open,
+                child: TextButton.icon(
+                  key: const ValueKey('measurements-more'),
+                  onPressed: () => _toggleMore(!open),
+                  icon: Icon(open ? Icons.expand_less : Icons.expand_more),
+                  label: WholeWordText(
+                    open
+                        ? s.fewerMeasurements
+                        : s.moreMeasurements(split.more.length),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

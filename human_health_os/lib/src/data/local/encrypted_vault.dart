@@ -334,11 +334,9 @@ class EncryptedVault {
     );
     final report = await repository.open();
     // One store for the session: the appearance saves and the rotation's
-    // second sealing share its queue (S006, S005 review F-3).
+    // second sealing share its queue (S006, S005 review F-3). Its first
+    // read or write removes leftovers of earlier preference writes.
     final preferences = preferencesFor?.call(sink);
-    // Leftover temporary files of earlier preference writes, like the
-    // log's (S006); under the vault's lock.
-    await preferences?.removeStaleTemps();
     return OpenedVault(
       repository: repository,
       report: report,

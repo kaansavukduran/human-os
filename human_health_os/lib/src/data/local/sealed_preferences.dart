@@ -27,8 +27,25 @@ class SealedAppearanceStore implements AppearanceStore {
   final Future<void> Function(String text) write;
 
   /// Removes the temporary files earlier writes left beside the stored
-  /// file (S006); called through [removeStaleTemps]. None in memory.
+  /// file (S006); run once, before the first read or write of this store.
+  /// None in memory.
   final Future<void> Function()? removeTemps;
+
+  bool _tidied = false;
+
+  /// Removes leftovers of earlier writes, once per store (one store per
+  /// opened vault, so once per unlock, under the vault's lock): before the
+  /// first read, which is the adoption right after the vault opens. Never
+  /// throws.
+  Future<void> _tidy() async {
+    if (_tidied) return;
+    _tidied = true;
+    try {
+      await removeTemps?.call();
+    } catch (_) {
+      // Left: never read; removed at a later open.
+    }
+  }
 
   /// What [load] found: none stored, readable, or present but not usable
   /// (another vault's, damaged); an unusable file is left as it is.
@@ -44,7 +61,10 @@ class SealedAppearanceStore implements AppearanceStore {
   /// Runs [op] after every read and write of this store started before it,
   /// and before any started after it.
   Future<T> _serial<T>(Future<T> Function() op) {
-    final run = _queue.then((_) => op());
+    final run = _queue.then((_) async {
+      await _tidy();
+      return op();
+    });
     _queue = run.then<void>((_) {}, onError: (Object _) {});
     return run;
   }
@@ -111,16 +131,6 @@ class SealedAppearanceStore implements AppearanceStore {
           // The vault is rotated; preferences fall back to the defaults.
         }
       });
-
-  /// Removes temporary files earlier writes left beside the stored file
-  /// (S006): called when the vault opens, under its lock. Never throws.
-  Future<void> removeStaleTemps() => _serial(() async {
-    try {
-      await removeTemps?.call();
-    } catch (_) {
-      // Left: never read; removed at a later open.
-    }
-  });
 
   /// Sealed in the queue, under the key in use when the save runs (S006).
   @override

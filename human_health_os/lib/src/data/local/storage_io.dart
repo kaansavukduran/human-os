@@ -52,15 +52,18 @@ bool _isTempNameOf(File target, String name) {
 }
 
 /// Removes every temporary file of [target] in its folder ([_isTempNameOf]).
-/// One that cannot be removed stays; never throws.
+/// One that cannot be removed stays; never throws. Synchronous: the app's
+/// own folder holds a handful of files, and a listing stream would keep
+/// the first preferences read waiting on more event-loop turns than the
+/// read itself.
 Future<void> _removeTempsOf(File target) async {
   try {
     final dir = target.parent;
-    if (!await dir.exists()) return;
-    await for (final e in dir.list(followLinks: false)) {
+    if (!dir.existsSync()) return;
+    for (final e in dir.listSync(followLinks: false)) {
       if (e is File && _isTempNameOf(target, e.uri.pathSegments.last)) {
         try {
-          if (await e.exists()) await e.delete();
+          e.deleteSync();
         } catch (_) {
           // Left: never read or renamed; tried again at the next open.
         }

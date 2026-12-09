@@ -576,11 +576,15 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
 
   /// True when the store can tell its line 1 cheaply and it is not the one
   /// this session knows: another window rotated the key or changed the
-  /// passphrase, which can keep the file's size (S006).
-  Future<bool> _headMoved() async => switch (raw) {
-    final FirstLineReadable store => await store.firstLine() != _head,
-    _ => false,
-  };
+  /// passphrase, which can keep the file's size (S006). A file that is not
+  /// there counts as not moved: the append itself reports it, as before.
+  Future<bool> _headMoved() async {
+    if (raw case final FirstLineReadable store) {
+      final head = await store.firstLine();
+      return head != null && head != _head;
+    }
+    return false;
+  }
 
   /// Line 1 of [text] as stored (up to the first newline).
   static String _headOf(String text) {
@@ -840,7 +844,9 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   /// line is sealed under a key the file no longer uses.
   Future<void> _syncIfStale() async {
     final size = await _storedSize();
-    if (!_stale && size == _size && !await _headMoved()) return;
+    if (!_stale && (size == null || size == _size) && !await _headMoved()) {
+      return;
+    }
     final text = await raw.read();
     if (text == null) throw const StorageWriteRefused('VAULT_MISSING');
     final EnvelopeHeader stored;

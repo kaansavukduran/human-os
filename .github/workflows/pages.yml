@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "human_health_os/**"
+      - "site/**"
       - ".github/workflows/pages.yml"
 
 env:
@@ -45,6 +46,10 @@ jobs:
             --dart-define=APP_VERSION=0.3.0-dev.${{ github.run_number }} \
             --dart-define=SOURCE_REVISION=${{ github.sha }}
           touch build/web/.nojekyll
+      - name: Add the protection explainer (static pages, built and committed)
+        run: |
+          mkdir -p human_health_os/build/web/protection
+          cp site/protection/*.html human_health_os/build/web/protection/
       - uses: actions/configure-pages@v5
         with:
           enablement: true

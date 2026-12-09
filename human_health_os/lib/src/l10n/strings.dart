@@ -526,12 +526,12 @@ class S {
       'Bu $profile tarayıcı sürümü sağlık verisi kaydetmez: onları asla şifresiz saklamaz ve şifreli tarayıcı depolaması henüz hazır değil. Yazdıkların sayfa kapanana kadar kalır.',
     ),
     StorageReason.sessionOnly when detail == 'LOCKED_VAULT_KEPT' => _t(
-      'Your encrypted vault stays locked and untouched. This session is kept in memory only; entries last until the app closes.',
-      'Şifreli kasan kilitli ve dokunulmamış olarak kalıyor. Bu oturum yalnız bellekte tutuluyor; yazdıkların uygulama kapanana kadar kalır.',
+      'Your encrypted vault stays locked and untouched. Nothing from this session is saved; entries last until the app closes.',
+      'Şifreli kasan kilitli ve dokunulmamış olarak kalıyor. Bu oturumda hiçbir şey kaydedilmez; yazdıkların uygulama kapanana kadar kalır.',
     ),
     StorageReason.sessionOnly => _t(
-      'You chose to keep this session in memory only. Nothing is saved; entries last until the app closes.',
-      'Bu oturumu yalnız bellekte tutmayı seçtin. Hiçbir şey kaydedilmez; yazdıkların uygulama kapanana kadar kalır.',
+      'You chose not to save anything in this session; entries last until the app closes.',
+      'Bu oturumda hiçbir şey kaydetmemeyi seçtin; yazdıkların uygulama kapanana kadar kalır.',
     ),
     StorageReason.platformNotBuilt => _t(
       'Saving on this platform is not built yet. Entries are kept only until the app closes.',
@@ -674,7 +674,7 @@ class S {
     'Saved in a file on this device. Not encrypted (development build only).': 'Bu cihazda bir dosyada saklanır. Şifreli değil (yalnız geliştirme sürümü).',
     'Saved in this browser. The browser may clear it; not encrypted yet (development build).': 'Bu tarayıcıda saklanır. Tarayıcı silebilir; henüz şifreli değil (geliştirme sürümü).',
     'Not saved in this browser build: health data are never stored unencrypted, and encrypted browser storage is not built yet.': 'Bu tarayıcı sürümünde saklanmaz: sağlık verisi asla şifresiz saklanmaz ve şifreli tarayıcı depolaması henüz hazır değil.',
-    'Not saved in this session: you chose memory only. The encrypted vault, if any, is untouched.': 'Bu oturumda saklanmaz: yalnız belleği seçtin. Varsa şifreli kasaya dokunulmadı.',
+    'Not saved in this session: you chose not to save anything. The encrypted vault, if any, is untouched.': 'Bu oturumda saklanmaz: hiçbir şey kaydetmemeyi seçtin. Varsa şifreli kasaya dokunulmadı.',
     'Not saved: the data folder setting is not an absolute path.':
         'Saklanmaz: veri klasörü ayarı tam bir yol değil.',
     'Not saved: this browser blocks local storage.':
@@ -4210,8 +4210,8 @@ class S {
       ? keySlotsChangedBody
       : code == 'VAULT_READ_FAILED'
       ? _t(
-          'The vault file could not be read: another program may be using it, or your user may not be allowed to read it. It was not changed. Close Human OS and try again, or keep this session in memory only.',
-          'Kasa dosyası okunamadı: başka bir program onu kullanıyor olabilir ya da kullanıcının onu okuma izni olmayabilir. Dosya değiştirilmedi. Uygulamayı kapatıp tekrar dene ya da bu oturumu yalnız bellekte tut.',
+          'The vault file could not be read: another program may be using it, or your user may not be allowed to read it. It was not changed. Close Human OS and try again, or use it without saving anything.',
+          'Kasa dosyası okunamadı: başka bir program onu kullanıyor olabilir ya da kullanıcının onu okuma izni olmayabilir. Dosya değiştirilmedi. Uygulamayı kapatıp tekrar dene ya da hiçbir şey kaydetmeden kullan.',
         )
       : const {
           'ENVELOPE_NEWER',

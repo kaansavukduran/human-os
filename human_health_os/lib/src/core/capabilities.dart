@@ -174,7 +174,7 @@ Capability _storageCapability(
     ),
     StorageReason.sessionOnly => cap(
       CapabilityStatus.off,
-      'Not saved in this session: you chose memory only. The encrypted vault, if any, is untouched.',
+      'Not saved in this session: you chose not to save anything. The encrypted vault, if any, is untouched.',
     ),
     StorageReason.dataDirInvalid => cap(
       CapabilityStatus.off,

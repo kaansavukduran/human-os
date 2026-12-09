@@ -261,7 +261,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('keep this session in memory only'),
+      find.textContaining('You chose not to save anything'),
       findsOneWidget,
     );
     // The capability list is in Settings → About (U032).

@@ -71,8 +71,9 @@ final m002 = VaultMigration(
 );
 
 /// S007 (D-064): opening a vault written before S007 adds the key-slot MAC
-/// to line 1 and changes nothing else: same id, same slots byte for byte,
-/// every entry byte for byte.
+/// to line 1 and changes nothing else: same id, every entry byte for byte;
+/// S008: the passphrase slot is wrapped again (same key cost and salt, a
+/// new nonce and wrapped key), the recovery slot stays byte for byte.
 void expectOnlyMacAdded(String after, String before) {
   final a = after.split('\n'), b = before.split('\n');
   expect(a.skip(1).toList(), b.skip(1).toList(), reason: 'entries untouched');
@@ -81,7 +82,17 @@ void expectOnlyMacAdded(String after, String before) {
   expect(h0['envelope_version'], 1);
   expect(h1['envelope_version'], 2);
   expect(h1['mac'], isA<String>());
-  expect(jsonEncode(h1['keys']), jsonEncode(h0['keys']));
+  final k0 = [for (final k in h0['keys']! as List) k as Map];
+  final k1 = [for (final k in h1['keys']! as List) k as Map];
+  expect([for (final k in k1) k['kind']], [for (final k in k0) k['kind']]);
+  for (var i = 0; i < k0.length; i++) {
+    if (k0[i]['kind'] == 'passphrase') {
+      expect(jsonEncode(k1[i]['kdf']), jsonEncode(k0[i]['kdf']));
+      expect(k1[i]['wrapped'], isNot(k0[i]['wrapped']));
+    } else {
+      expect(jsonEncode(k1[i]), jsonEncode(k0[i]));
+    }
+  }
   expect(h1['vault_id'], h0['vault_id']);
 }
 

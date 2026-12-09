@@ -512,7 +512,7 @@ void main() {
     await launch(tester, Disk(), locale: const Locale('tr'));
     expect(find.text('Sağlık verilerini koru'), findsOneWidget);
     expect(
-      find.text('Şimdi değil: bu oturumu yalnız bellekte tut'),
+      find.text('Şimdi değil: hiçbir şey kaydetmeden kullan'),
       findsOneWidget,
     );
   });

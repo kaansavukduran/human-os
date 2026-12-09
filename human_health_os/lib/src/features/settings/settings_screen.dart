@@ -304,6 +304,16 @@ class SettingsScreen extends StatelessWidget {
                       value: a.wideSpacing,
                       onChanged: (on) => set(a.copyWith(wideSpacing: on)),
                     ),
+                  ],
+                ),
+              ),
+              // Motion and the character are not about the font (U062):
+              // under "Font" a reader looking for them would not find them.
+              section(
+                s.settingsMotionAndAion,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     SwitchListTile(
                       key: const ValueKey('set-reduce-motion'),
                       contentPadding: EdgeInsets.zero,
@@ -418,7 +428,8 @@ class SettingsScreen extends StatelessWidget {
                   key: const ValueKey('set-discovery'),
                   contentPadding: EdgeInsets.zero,
                   title: WholeWordText(s.discoveryEnabled),
-                  subtitle: WholeWordText(s.discoveryNote),
+                  // Already in Settings: not "turn off here or in Settings".
+                  subtitle: WholeWordText(s.discoveryNoteInSettings),
                   value: a.discoveryEnabled,
                   onChanged: (v) => set(a.copyWith(discoveryEnabled: v)),
                 ),

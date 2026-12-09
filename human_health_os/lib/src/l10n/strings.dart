@@ -1602,7 +1602,7 @@ class S {
   String get phytoTitle => _t('Plant chemicals', 'Bitki kimyasalları');
   String get phytoTileHint => _t(
     'Look up a table from the USDA plant-chemicals database, offline',
-    'USDA bitki maddeleri veritabanından bir tabloya internetsiz bak',
+    'USDA bitki kimyasalları veritabanından bir tabloyu internetsiz incele',
   );
   String get phytoHow => _t(
     'On phytochem.nal.usda.gov open a chemical, an activity or a plant, then choose "$usdaCsvButton". Load that file here: it is read on this device and not saved.',
@@ -1770,6 +1770,10 @@ class S {
     'Optional: counts opening these three tools once. No health values or daily streaks are scored. Turn off here or in Settings; your records and progress stay.',
     'İsteğe bağlı: bu üç aracı birer kez açmanı sayar. Sağlık değerlerine veya günlük serilere puan verilmez. Buradan ya da Ayarlar’dan kapatabilirsin; kayıtların ve ilerlemen korunur.',
   );
+  String get discoveryNoteInSettings => _t(
+    'Optional: counts opening these three tools once. No health values or daily streaks are scored. Turning it off keeps your records and progress.',
+    'İsteğe bağlı: bu üç aracı birer kez açmanı sayar. Sağlık değerlerine veya günlük serilere puan verilmez. Kapatınca kayıtların ve ilerlemen korunur.',
+  );
   String discoveryCount(int n) =>
       _t('$n / 3 tools explored', '$n / 3 araç keşfedildi');
   String discoveryStep(DiscoveryStep step) => switch (step) {
@@ -1825,6 +1829,7 @@ class S {
   String get paletteSample => _t('72.4', '72,4');
   String get settingsSpacing => _t('Spacing', 'Yoğunluk');
   String get settingsFont => _t('Font', 'Yazı tipi');
+  String get settingsMotionAndAion => _t('Motion and Aion', 'Hareket ve Aion');
   String get settingsUnits => _t('Units', 'Birimler');
   String get settingsDates => _t('Date and time', 'Tarih ve saat');
   String get datesNote => _t(
@@ -1901,8 +1906,8 @@ class S {
   String get settingsUpdatesTitle =>
       _t('Updates and about', 'Güncellemeler ve hakkında');
   String settingsInstalledVersion(String version, String revision) => _t(
-    'Installed version: $version (source $revision)',
-    'Yüklü sürüm: $version (kaynak $revision)',
+    'Installed version: $version (source revision $revision)',
+    'Yüklü sürüm: $version (kaynak kodu sürümü $revision)',
   );
   String get settingsUpdatesHow => _t(
     'Human OS does not look for newer versions by itself; it sends nothing to the internet. Newer versions are listed on this page; open it in a browser and compare the version number:',
@@ -1998,7 +2003,7 @@ class S {
   );
   String get geneticsTitle => _t('Genetics', 'Genetik');
   String get toolsGroupApp =>
-      _t('For a visit and your numbers', 'Muayene ve sayıların için');
+      _t('For a visit and your numbers', 'Muayene ve hesaplamalar için');
   String get toolsGroupFiles => _t('Read a file', 'Dosya oku');
   String get geneticsTileHint => _t(
     'Read a raw DNA file (23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA) on this device',
@@ -3599,8 +3604,8 @@ class S {
   String get chooseBackupTitle =>
       _t('Choose a Human OS backup file', 'Bir Human OS yedek dosyası seç');
   String get browserRestoreExplain => _t(
-    'In the browser a backup downloads as a file. To restore one, choose it here: it is checked first (checksum, version, contents) and you see what it holds before anything changes.',
-    'Tarayıcıda yedek bir dosya olarak iner. Geri yüklemek için burada seç: önce kontrol edilir (sağlama toplamı, sürüm, içerik) ve bir şey değişmeden önce içinde ne olduğunu görürsün.',
+    'In the browser a backup downloads as a file. To restore one, choose it here: it is checked first (that it is whole and unchanged, its version, what it holds) and you see its contents before anything changes.',
+    'Tarayıcıda yedek bir dosya olarak iner. Geri yüklemek için burada seç: önce kontrol edilir (eksiksiz ve değişmemiş mi, sürümü, içinde ne var) ve bir şey değişmeden önce içeriğini görürsün.',
   );
   String get sessionRestoreNotice => _t(
     'This browser build saves nothing. A restored backup stays only in this tab: when you close or reload it, the records are gone again. Your backup file is not changed.',
@@ -3886,8 +3891,8 @@ class S {
   String get gateContinue => _t('Continue', 'Devam');
   String get gateBack => _t('Back', 'Geri');
   String get gateMemoryOnly => _t(
-    'Not now: keep this session in memory only',
-    'Şimdi değil: bu oturumu yalnız bellekte tut',
+    'Not now: use it without saving anything',
+    'Şimdi değil: hiçbir şey kaydetmeden kullan',
   );
   String get recoveryKeyTitle => _t('Your recovery key', 'Kurtarma anahtarın');
   String get recoveryKeyBody => _t(

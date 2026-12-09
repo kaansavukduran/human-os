@@ -104,7 +104,10 @@ void main() {
     );
     // The running build's configuration (the test services use version 't',
     // revision 't'), not the compile-time defaults.
-    expect(tester.widget<Text>(v).data, 'Installed version: t (source t)');
+    expect(
+      tester.widget<Text>(v).data,
+      'Installed version: t (source revision t)',
+    );
     expect(
       find.text('github.com/kaansavukduran/human-os/releases'),
       findsOneWidget,

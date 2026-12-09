@@ -53,6 +53,37 @@ void main() {
     expect(en.backupChecked(3, 1, 'x'), contains('whole and not damaged'));
     expect(tr.browserRestoreExplain, contains('eksiksiz ve bozulmamış'));
     expect(tr.backupChecked(3, 1, 'x'), contains('eksiksiz ve bozulmamış'));
+    // U063 review: the digest covers the backup's content, not its
+    // manifest (the date and app version shown beside it), so every line
+    // says the content is whole, never the whole file.
+    for (final s in const [en, tr]) {
+      for (final t in [
+        s.restorePreview('b.json', 3, 1, 'today', '0.3.0'),
+        s.backupChecked(3, 1, 'today'),
+        s.backupCheckedEncrypted(3, 'today'),
+        s.importPreview(
+          name: 'b.json',
+          export: false,
+          records: 3,
+          profiles: 1,
+          made: null,
+          version: null,
+        ),
+        s.browserRestoreExplain,
+      ]) {
+        expect(
+          t,
+          contains(
+            s.lang == AppLang.en
+                ? 'content is whole and not damaged'
+                : 'çeriği eksiksiz ve bozulmamış', // İçeriği or içeriği
+          ),
+          reason: t,
+        );
+        expect(t, isNot(contains('file is whole')), reason: t);
+        expect(t, isNot(contains('Dosya eksiksiz')), reason: t);
+      }
+    }
     expect(
       en.backupError('DIGEST_MISMATCH'),
       'This backup is damaged: part of the file is missing or was changed '

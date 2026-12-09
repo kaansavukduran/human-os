@@ -175,7 +175,7 @@ void main() {
     expect(
       preview,
       contains(
-        'The file is whole and not damaged; its version and contents were '
+        'Its content is whole and not damaged; its version and records were '
         'checked.',
       ),
     );

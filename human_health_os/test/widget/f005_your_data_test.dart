@@ -198,7 +198,8 @@ void main() {
     expect(
       message(tester),
       startsWith(
-        'Checked: 1 records and 1 profiles; the file is whole and not damaged.',
+        'Checked: 1 records and 1 profiles; the backup\'s content is whole '
+        'and not damaged.',
       ),
     );
   });

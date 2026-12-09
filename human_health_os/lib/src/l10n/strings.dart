@@ -3416,12 +3416,12 @@ class S {
           );
     final checked = export
         ? _t(
-            'Format, version, its own counts and every record were checked (an export carries no check that the file is whole).',
-            'Biçim, sürüm, kendi sayıları ve her kayıt kontrol edildi (dışa aktarım, dosyanın eksiksiz olduğunu ayrıca göstermez).',
+            'Format, version, its own counts and every record were checked (an export carries no check that its content is whole).',
+            'Biçim, sürüm, kendi sayıları ve her kayıt kontrol edildi (dışa aktarım, içeriğinin eksiksiz olduğunu ayrıca göstermez).',
           )
         : _t(
-            'The file is whole and not damaged; its version and contents were checked.',
-            'Dosya eksiksiz ve bozulmamış; sürümü ve içeriği kontrol edildi.',
+            'Its content is whole and not damaged; its version and records were checked.',
+            'İçeriği eksiksiz ve bozulmamış; sürümü ve kayıtları kontrol edildi.',
           );
     return _t(
       'File: $name, $what.$when\nIt holds $records records and $profiles profile. $checked',
@@ -3604,8 +3604,8 @@ class S {
   String get chooseBackupTitle =>
       _t('Choose a Human OS backup file', 'Bir Human OS yedek dosyası seç');
   String get browserRestoreExplain => _t(
-    'In the browser a backup downloads as a file. To restore one, choose it here: it is checked first (that it is whole and not damaged, its version, what it holds) and you see its contents before anything changes.',
-    'Tarayıcıda yedek bir dosya olarak iner. Geri yüklemek için burada seç: önce kontrol edilir (eksiksiz ve bozulmamış mı, sürümü, içinde ne var) ve bir şey değişmeden önce içeriğini görürsün.',
+    'In the browser a backup downloads as a file. To restore one, choose it here: it is checked first (that its content is whole and not damaged, its version, what it holds) and you see its contents before anything changes.',
+    'Tarayıcıda yedek bir dosya olarak iner. Geri yüklemek için burada seç: önce kontrol edilir (içeriği eksiksiz ve bozulmamış mı, sürümü, içinde ne var) ve bir şey değişmeden önce içeriğini görürsün.',
   );
   String get sessionRestoreNotice => _t(
     'This browser build saves nothing. A restored backup stays only in this tab: when you close or reload it, the records are gone again. Your backup file is not changed.',
@@ -3631,8 +3631,8 @@ class S {
     String made,
     String version,
   ) => _t(
-    'File: $name\nMade $made by Human OS $version.\nIt holds $records records and $profiles profiles. The file is whole and not damaged; its version and contents were checked.',
-    'Dosya: $name\nOluşturma: $made, Human OS $version.\n$records kayıt ve $profiles profil içeriyor. Dosya eksiksiz ve bozulmamış; sürümü ve içeriği kontrol edildi.',
+    'File: $name\nMade $made by Human OS $version.\nIt holds $records records and $profiles profiles. Its content is whole and not damaged; its version and records were checked.',
+    'Dosya: $name\nOluşturma: $made, Human OS $version.\n$records kayıt ve $profiles profil içeriyor. İçeriği eksiksiz ve bozulmamış; sürümü ve kayıtları kontrol edildi.',
   );
   String get restoreKeepsCurrent => _t(
     'Nothing changes until you choose Restore. The data here now is kept, not deleted, and a restore is refused while it holds any records.',
@@ -3705,12 +3705,12 @@ class S {
     'Yeniden denemek için başka bir dosya seçebilirsin.',
   );
   String backupChecked(int records, int profiles, String made) => _t(
-    'Checked: $records records and $profiles profiles; the file is whole and not damaged. Made $made.',
-    'Kontrol edildi: $records kayıt ve $profiles profil; dosya eksiksiz ve bozulmamış. Oluşturma: $made.',
+    'Checked: $records records and $profiles profiles; the backup\'s content is whole and not damaged. Made $made.',
+    'Kontrol edildi: $records kayıt ve $profiles profil; yedeğin içeriği eksiksiz ve bozulmamış. Oluşturma: $made.',
   );
   String backupCheckedEncrypted(int records, String made) => _t(
-    'Checked: the file is whole and not damaged; encrypted; $records records according to its description. The content itself is verified when you restore it with its passphrase or recovery key. Made $made.',
-    'Kontrol edildi: dosya eksiksiz ve bozulmamış; şifreli; tanımına göre $records kayıt. İçeriğin kendisi, yedek parolası ya da kurtarma anahtarıyla geri yüklenirken doğrulanır. Oluşturma: $made.',
+    'Checked: the backup\'s content is whole and not damaged; encrypted; $records records according to its description. What it holds is verified when you restore it with its passphrase or recovery key. Made $made.',
+    'Kontrol edildi: yedeğin içeriği eksiksiz ve bozulmamış; şifreli; tanımına göre $records kayıt. İçinde ne olduğu, yedek parolası ya da kurtarma anahtarıyla geri yüklenirken doğrulanır. Oluşturma: $made.',
   );
   String get openBackupTitle => _t('Open this backup', 'Bu yedeği aç');
   String get openBackupExplain => _t(

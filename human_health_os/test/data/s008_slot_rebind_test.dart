@@ -486,8 +486,11 @@ void main() {
       await o.sink.appendLine('{"synthetic":"line"}');
       expect(file.lengthSync(), greaterThan(before));
       o.sink.close();
+      final after = file.readAsStringSync();
+      expect(boundOf(after, pass, 'passphrase'), isTrue);
       final again = await vaultOn(FileLogSink(file)).unlock(pass);
       again.sink.close();
+      expect(file.readAsStringSync(), after, reason: 'nothing more to bind');
     });
   });
 

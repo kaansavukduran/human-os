@@ -2,8 +2,9 @@
 # F006 runtime smoke: drive the real Linux release binary through the vault
 # gate with the keyboard (xdotool, inside xvfb-run). A wrong passphrase must
 # be refused; the right one, typed without clicking the field again, must
-# open the vault; the vault file must not change (S007, D-064: except that a
-# version-1 line 1 gains the key-slot MAC, every byte after it kept), must
+# open the vault; the vault file must not change (S007/S008, D-064: except
+# that an older line 1 gains the key-slot MAC and its passphrase slot is
+# wrapped again, every other byte kept), must
 # still be an encrypted envelope and must be the only file in the data
 # folder; neither passphrase may appear in the output. The app reports these steps as redacted events
 # on stdout ("[hhos] vault_…", master §37).
@@ -19,8 +20,41 @@ if [ ! -f "$VAULT" ]; then echo "# result: FAIL no vault at <home>/.local/share/
 before=$(sha256sum "$VAULT" | cut -d' ' -f1)
 body_before=$(tail -n +2 "$VAULT" | sha256sum | cut -d' ' -f1)
 head_before=$(head -n 1 "$VAULT")
-head_v1=0
-printf '%s\n' "$head_before" | grep -q '^{"format":"hhos-vault-enc","envelope_version":1,' && head_v1=1
+# S008 (D-064): the only change an unlock may make to line 1. Exits 0 when
+# the new line 1 is the old one (version 1, or version 2 of S007) with the
+# version set to 2, a new 32-byte MAC, and the passphrase slot's nonce and
+# wrapped key replaced (12 and 48 bytes, both new; key cost and salt kept);
+# the recovery slot, the slot order and every other field byte for byte.
+migrated_line1() {
+  python3 -I - "$1" "$2" <<'PY'
+import base64, json, sys
+before, after = sys.argv[1], sys.argv[2]
+def dumps(o):
+    return json.dumps(o, separators=(',', ':'), ensure_ascii=False)
+def b64(s, n):
+    try:
+        return isinstance(s, str) and len(base64.b64decode(s, validate=True)) == n
+    except Exception:
+        return False
+try:
+    b, a = json.loads(before), json.loads(after)
+    # The old line 1 must be exactly what is rebuilt from it here.
+    assert dumps(b) == before and b['envelope_version'] in (1, 2)
+    assert [k['kind'] for k in b['keys']] == ['passphrase', 'recovery']
+    assert a['envelope_version'] == 2 and b64(a['mac'], 32)
+    assert a['mac'] != b.get('mac')
+    pb, pa = b['keys'][0], a['keys'][0]
+    assert b64(pa['nonce'], 12) and b64(pa['wrapped'], 48)
+    assert pa['nonce'] != pb['nonce'] and pa['wrapped'] != pb['wrapped']
+    want = {k: v for k, v in b.items() if k != 'mac'}
+    want['envelope_version'] = 2
+    want['keys'] = [dict(pb, nonce=pa['nonce'], wrapped=pa['wrapped']), b['keys'][1]]
+    want['mac'] = a['mac']
+    assert dumps(want) == after
+except Exception:
+    sys.exit(1)
+PY
+}
 {
   echo "# $LABEL $(date -u +%FT%TZ)"
   echo "# host: $(. /etc/os-release; echo "$PRETTY_NAME"), $(uname -m)"
@@ -55,13 +89,12 @@ after=$(sha256sum "$VAULT" | cut -d' ' -f1)
 echo "# vault sha256 after: $after" >> "$LOG"
 body_after=$(tail -n +2 "$VAULT" | sha256sum | cut -d' ' -f1)
 if [ "$before" = "$after" ]; then echo "# vault file: unchanged" >> "$LOG"
-# S007 review: only the version and the MAC may differ on line 1; every key
-# slot is kept byte for byte (line 1 with "mac" removed and the version put
-# back must be the old line 1 exactly).
-elif [ "$head_v1" = 1 ] && [ "$body_before" = "$body_after" ] \
-  && head -n 1 "$VAULT" | grep -Eq '^\{"format":"hhos-vault-enc","envelope_version":2,.*,"mac":"[A-Za-z0-9+/=]{44}"\}$' \
-  && [ "$(head -n 1 "$VAULT" | sed -E 's/^(\{"format":"hhos-vault-enc","envelope_version":)2,/\11,/; s/,"mac":"[A-Za-z0-9+\/=]{44}"\}$/}/')" = "$head_before" ]; then
-  echo "# vault file: line 1 gained the key-slot MAC, slots and entries unchanged" >> "$LOG"
+# S007 review, S008: only the version, the MAC and the passphrase slot's
+# nonce and wrapped key may differ on line 1 ([migrated_line1]); the
+# recovery slot and every entry are kept byte for byte.
+elif [ "$body_before" = "$body_after" ] \
+  && migrated_line1 "$head_before" "$(head -n 1 "$VAULT")"; then
+  echo "# vault file: line 1 gained the key-slot MAC and a rewrapped passphrase slot; recovery slot and entries unchanged" >> "$LOG"
 else echo "# vault file: CHANGED" >> "$LOG"; RC=1; fi
 # Still an encrypted envelope (line 1 is its header), never plaintext.
 if head -n 1 "$VAULT" | grep -Eq '^\{"format":"hhos-vault-enc","envelope_version":[12],'; then

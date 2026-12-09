@@ -4150,6 +4150,28 @@ class S {
     'A recovery key has 32 letters and digits (A–Z and 2–7), written in groups of four.',
     'Bir kurtarma anahtarında 32 harf ve rakam (A–Z ve 2–7) vardır; dörderli gruplar hâlinde yazılır.',
   );
+  // S009 (S008 review F-4): a recovery found no recovery slot on line 1
+  // (removed outside Human OS, or never there). A key-slot state, never
+  // "damaged": the passphrase is the way on; when it is refused too, only
+  // a backup helps.
+  String get noRecoveryKeyTitle =>
+      _t('This copy has no recovery key', 'Bu kopyada kurtarma anahtarı yok');
+  String get noRecoveryKeyBody => _t(
+    'This copy of the vault no longer has a recovery key: the list of keys at its start holds none, so no recovery key can open it. This is about that list, not about your records, and nothing was changed. Unlock it with your passphrase instead. If the passphrase does not open it either, your data cannot be opened from this copy: a backup you made earlier can bring it back, with that backup\'s passphrase or recovery key.',
+    'Kasanın bu kopyasında artık kurtarma anahtarı yok: başındaki anahtar listesinde hiç yok, bu yüzden onu hiçbir kurtarma anahtarı açamaz. Bu durum kayıtlarınla değil o listeyle ilgili ve hiçbir şey değiştirilmedi. Bunun yerine parolanla kilidini aç. Parola da açmazsa verilerin bu kopyadan açılamaz: daha önce aldığın bir yedek, o yedeğin parolası ya da kurtarma anahtarıyla onları geri getirebilir.',
+  );
+  String get unlockWithPassphrase =>
+      _t('Unlock with the passphrase', 'Parolayla kilidi aç');
+  String get noKeyOpensTitle =>
+      _t('This copy cannot be opened', 'Bu kopya açılamıyor');
+  String get noKeyOpensBody => _t(
+    'This copy of the vault no longer has a recovery key, and its passphrase cannot open it either: the list of keys at its start was changed outside Human OS. So your data cannot be opened from this copy, not by you and not by Human OS. This is about that list, not about your records, and nothing was changed. If you have a backup made earlier, start a new vault (this copy is kept, not deleted) and restore the backup under "$yourData": it opens with that backup\'s passphrase or recovery key.',
+    'Kasanın bu kopyasında artık kurtarma anahtarı yok ve parolası da onu açamıyor: başındaki anahtar listesi Human OS dışında değiştirilmiş. Bu yüzden verilerin bu kopyadan açılamaz; ne sen ne de Human OS açabilir. Bu durum kayıtlarınla değil o listeyle ilgili ve hiçbir şey değiştirilmedi. Daha önce aldığın bir yedek varsa yeni bir kasa başlat (bu kopya silinmez, saklanır) ve yedeği "$yourData" bölümünden geri yükle: o yedeğin parolası ya da kurtarma anahtarıyla açılır.',
+  );
+  String get wrongPassphraseNoRecovery => _t(
+    'This passphrase did not open the vault. Check it and try again. This copy has no recovery key, so if the passphrase is lost, only a backup made earlier can bring your data back.',
+    'Bu parola kasayı açmadı. Kontrol edip tekrar dene. Bu kopyada kurtarma anahtarı yok; parola kaybolduysa verilerini yalnız daha önce aldığın bir yedek geri getirebilir.',
+  );
   String get lostBoth => _t('I have lost both', 'İkisini de kaybettim');
   String get keyLostTitle => _t(
     'Without the passphrase or the recovery key',

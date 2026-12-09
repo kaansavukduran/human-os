@@ -32,6 +32,11 @@ enum _Mode {
   keyLost,
   unreadable,
 
+  /// A recovery found no recovery slot on line 1 (S009, S008 review F-4):
+  /// a key-slot state, never "damaged". Points to the passphrase, or, when
+  /// the passphrase was refused for the key list too, to a backup.
+  noRecoveryKey,
+
   /// Open in another Human OS window (S002, G-40): only "Try again".
   inUse,
 }
@@ -130,6 +135,18 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
   /// proven as a set (S007, G-39): the recovery step explains it and offers
   /// to rebuild the list; nothing is written before the person chooses it.
   bool _rebuildOffered = false;
+
+  /// What this gate learnt about line 1's key slots (S009). They only
+  /// choose the words and the way on; every refusal stays in the data
+  /// layer, which reads the file afresh at each step.
+  ///
+  /// A recovery found no recovery slot (`NO_SUCH_KEY`).
+  bool _noRecoverySlot = false;
+
+  /// A passphrase unlock was refused for the key list: no passphrase slot
+  /// (`NO_SUCH_KEY`) or a list not proven (`KEY_SLOTS_CHANGED`). A wrong
+  /// passphrase does not count.
+  bool _passphraseRefusedForSlots = false;
 
   /// What the vault needs now: the gate's inspection, or a newer one after
   /// "Try again" (S002).
@@ -313,7 +330,25 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         // S007: the recovery key is right; the person decides whether the
         // key list is rebuilt. The typed key and passphrases stay.
         _rebuildOffered = true;
+      } else if (e.code == 'NO_SUCH_KEY' && _mode == _Mode.recover) {
+        // S009 (S008 review F-4): line 1 holds no recovery slot. Nothing
+        // was derived or written; the file is not called damaged. The
+        // typed key and passphrases are dropped.
+        _noRecoverySlot = true;
+        _go(_Mode.noRecoveryKey);
+      } else if (_mode == _Mode.unlock &&
+          (e.code == 'NO_SUCH_KEY' || e.code == keySlotsChanged) &&
+          _noRecoverySlot) {
+        // S009: the passphrase is refused for the key list and this copy
+        // has no recovery slot either: said honestly, with a backup as the
+        // way on. The refusal itself is unchanged.
+        _passphraseRefusedForSlots = true;
+        _go(_Mode.noRecoveryKey);
       } else {
+        if (_mode == _Mode.unlock &&
+            (e.code == 'NO_SUCH_KEY' || e.code == keySlotsChanged)) {
+          _passphraseRefusedForSlots = true;
+        }
         // S008 review: no app writes a line 1 without a passphrase slot, so
         // one is a key list changed outside Human OS (G-39: a slot removed,
         // the MAC stripped). Said as such, with the recovery key offered,
@@ -401,7 +436,15 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     _access = next.access;
     _unreadableCode = next.code;
     _checking = false;
+    _forgetSlotFindings();
     _go(_modeFor(next.access));
+  }
+
+  /// The file was inspected afresh or set aside: what was learnt about the
+  /// old key list no longer applies (S009).
+  void _forgetSlotFindings() {
+    _noRecoverySlot = false;
+    _passphraseRefusedForSlots = false;
   }
 
   Future<bool> _vaultExistsNow() async {
@@ -467,6 +510,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       final kept = await _vault.setAside();
       logEvent('vault_set_aside');
       _keptAt = kept;
+      _forgetSlotFindings();
       _go(_Mode.create);
     } on VaultInUse catch (e) {
       // Another window opened the vault after this gate was shown: it is
@@ -728,7 +772,11 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       s,
       done: 'vault_unlocked',
       failed: 'vault_unlock_failed',
-      wrongSecret: s.wrongPassphrase,
+      // S009: with no recovery slot, a wrong passphrase does not point to
+      // the recovery key.
+      wrongSecret: _noRecoverySlot
+          ? s.wrongPassphraseNoRecovery
+          : s.wrongPassphrase,
     );
     return [
       _title(s.unlockTitle, text),
@@ -837,6 +885,38 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     if (_vault.canSetAside)
       _secondary(s.startNewVault, 'gate-start-new', () => _startNew(s)),
   ];
+
+  /// S009 (S008 review F-4): a recovery found no recovery slot. In the
+  /// page's ordinary colours (a key-slot state, not damage). While the
+  /// passphrase may still open this copy it is the one way on; once it was
+  /// refused for the key list too, the page says this copy cannot be
+  /// opened and names a backup, with a new vault beside the kept file.
+  List<Widget> _noRecoveryKey(S s, TextTheme text) {
+    final neither = _passphraseRefusedForSlots;
+    return [
+      _title(neither ? s.noKeyOpensTitle : s.noRecoveryKeyTitle, text),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          neither ? s.noKeyOpensBody : s.noRecoveryKeyBody,
+          key: const ValueKey('gate-no-recovery-body'),
+          style: text.bodyLarge,
+        ),
+      ),
+      _errorText(text),
+      if (neither)
+        _secondary(s.backToUnlock, 'gate-back', () => _go(_Mode.unlock))
+      else
+        _primary(
+          s.unlockWithPassphrase,
+          'gate-unlock-instead',
+          () => _go(_Mode.unlock),
+        ),
+      _secondary(s.gateMemoryOnly, 'gate-memory-only', () => _memoryOnly(s)),
+      if (neither && _vault.canSetAside)
+        _secondary(s.startNewVault, 'gate-start-new', () => _startNew(s)),
+    ];
+  }
 
   List<Widget> _unreadable(S s, TextTheme text) {
     final code = _unreadableCode ?? 'ENVELOPE_UNREADABLE';
@@ -969,6 +1049,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
       _Mode.recover => _recover(s, text),
       _Mode.keyLost => _keyLost(s, text),
       _Mode.unreadable => _unreadable(s, text),
+      _Mode.noRecoveryKey => _noRecoveryKey(s, text),
       _Mode.inUse => _inUse(s, text),
     };
     return Scaffold(

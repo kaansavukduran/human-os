@@ -4,9 +4,10 @@
 ## Last verified step
 - PROPOSED · 2026-12-09 · S007@v0.32 built, not yet gated: key slots authenticated as a set (G-39, D-064: envelope version 2, line-1 MAC; older vaults gain it at unlock; no downgrade; recovery rebuilds a changed list only when asked) and S006 review items.
 - CONFIRMED · 2026-12-09 · S007@v0.32 closed (key slots authenticated as a set by an HMAC under an HKDF subkey, envelope v2, no downgrade once seen; G-39 narrowed); 14 gates PASS (EV-*-F007-2242…2255).
+- PROPOSED · 2026-12-09 · S008@v0.32 built, not yet gated: the migration write rewraps the opening slot with the v2 associated data (no second key derivation; a recovery rewraps the recovery slot), so a stripped line 1 no longer opens with the passphrase in a fresh session (D-064, G-39 narrowed); KEY_SLOTS_CHANGED says what helps in each place (S007 review F-2).
 
 ## Next step
-- PLANNED · S008@v0.32: rewrap slots with the v2 AAD at migration so a stripped line 1 no longer opens.
+- PLANNED · S008@v0.32: gates and close.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

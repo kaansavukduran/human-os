@@ -6,7 +6,7 @@
 - PROPOSED · 2026-12-09 · L002@v0.32 built, not yet gated: LORE synced to D-064 (D-041…D-054 moved to `decisions/04`), version 0.3.0+3, 0.3.0 release notes (EN/TR), Pages deploy cause recorded (G-79).
 
 ## Next step
-- PLANNED · S009@v0.32: vault follow-ups (recovery after a removed recovery slot, smoke rewrite check, fallback wording).
+- PLANNED · V001@v0.32: protection figure (Anatomy) on the Pages site under /protection/.
 
 ## Open questions for the owner
 - CONFIRMED · 2026-12-09 · GitHub Pages: `deploy` fails on every main push, `build` passes; GitHub says "Branch main is not allowed to deploy to github-pages due to environment protection rules" (default branch is the development branch). Owner only: allow `main` under Settings > Environments > github-pages (G-79, [OPS.md](OPS.md)).

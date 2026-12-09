@@ -1,0 +1,46 @@
+# s009-prod-unlock 2026-12-09T16:25:33Z
+# host: Ubuntu 24.04.5 LTS, x86_64
+# display: DISPLAY=:99
+# command: human_health_os/build/linux/x64/release/bundle/human_health_os
+# vault sha256 before: 404df315aa514c41ae3c536b67d548c9beaa4431d5ed140733b82e1ac4def501
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(org.humanhealthos.HumanHealthOS:24888): Atk-CRITICAL **: 16:25:34.014: atk_socket_embed: assertion 'plug_id != NULL' failed
+[IMPORTANT:flutter/shell/platform/embedder/embedder_surface_gl_impeller.cc(126)] Using the Impeller rendering backend (OpenGLESSDF).
+
+** (org.humanhealthos.HumanHealthOS:24888): CRITICAL **: 16:25:34.362: void fl_gnome_settings_set_interface_settings(FlGnomeSettings *, GSettings *): assertion 'G_IS_SETTINGS(settings)' failed
+# screenshot: s009-prod-unlock-locked.png
+[hhos] vault_unlock_failed error=CryptoFailure(NOT_AUTHENTIC)
+# screenshot: s009-prod-unlock-wrong.png
+# step: wrong passphrase refused
+[hhos] vault_unlocked warnings=0
+# screenshot: s009-prod-unlock-unlocked.png
+# step: right passphrase opened the vault
+# liveness: alive
+# vault sha256 after: 061d985377e52642a6633166e910ec7679bb00f5f85014499aa6919627b56295
+# vault file: line 1 gained the key-slot MAC and a rewrapped passphrase slot; recovery slot and entries unchanged
+# line 1 after the first unlock: version 2 with its MAC
+# screenshot: s009-prod-unlock-second-unlocked.png
+# second run output:
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(org.humanhealthos.HumanHealthOS:24973): Atk-CRITICAL **: 16:25:58.620: atk_socket_embed: assertion 'plug_id != NULL' failed
+[IMPORTANT:flutter/shell/platform/embedder/embedder_surface_gl_impeller.cc(126)] Using the Impeller rendering backend (OpenGLESSDF).
+
+** (org.humanhealthos.HumanHealthOS:24973): CRITICAL **: 16:25:58.729: void fl_gnome_settings_set_interface_settings(FlGnomeSettings *, GSettings *): assertion 'G_IS_SETTINGS(settings)' failed
+[hhos] vault_unlocked warnings=0
+# step: second unlock opened the vault
+# liveness (second run): alive
+# vault sha256 after the second unlock: 061d985377e52642a6633166e910ec7679bb00f5f85014499aa6919627b56295
+# line 1 at the second unlock: unchanged (no rewrite of a bound line 1)
+# vault file at the second unlock: unchanged
+# vault header: hhos-vault-enc v2
+# files: <home>/.local/share/human-health-os/vault.hhosvault <home>/.local/share/human-health-os/vault.hhosvault.open-lock <home>/.local/share/human-health-os/vault.hhosvault.prefs 
+# data folder: only the vault, its empty lock file and sealed preferences
+# passphrase in output: no
+# passphrase in the data folder: no
+# passphrase in output: no
+# passphrase in the data folder: no
+# result: PASS

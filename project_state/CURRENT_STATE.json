@@ -3,9 +3,51 @@
   "project": "Human OS / Human Health OS / Longevity App",
   "product_version": "0.1.0+1 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "READY",
+  "development_state": "IMPLEMENTING",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": null,
+  "active_forge": {
+    "forge_id": "L002",
+    "contract": "v0.32",
+    "run_id": "L002@v0.32",
+    "slice": "LORE sync to S008, version 0.3.0+3, 0.3.0 release notes, Pages note G-79",
+    "goal": "LORE sync to S008, version 0.3.0+3, 0.3.0 release notes, Pages note G-79",
+    "status": "IMPLEMENTING",
+    "baseline_commit": "60b4c2e",
+    "app_revision": null,
+    "started_at": "2026-12-09T06:45:40Z",
+    "finished_at": null,
+    "scope": [
+      "LORE",
+      "docs",
+      "tools",
+      ".github",
+      "human_health_os",
+      "project_state"
+    ],
+    "acceptance_criteria": [
+      "AC-1 each fix has a regression test",
+      "AC-2 full suites, web smoke, Linux build and runtime pass"
+    ],
+    "completed_steps": [
+      "implementation 979ba58 9f15e98 b993203 18d2a40 90592d3 c1a69bc 89be13e"
+    ],
+    "last_verified_gate": null,
+    "next_action": "gates",
+    "files_touched": [],
+    "migration_ids": [],
+    "evidence_ids": [],
+    "verified_gates": [],
+    "blocker": null,
+    "result": null,
+    "limitations": [
+      "real devices, Firefox, Safari, real screen readers NOT TESTED"
+    ],
+    "depends_on": [
+      "S008"
+    ],
+    "review": null,
+    "out_of_scope": []
+  },
   "suspended_forges": [
     {
       "forge_id": "F015-L1",

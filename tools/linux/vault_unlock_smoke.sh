@@ -78,7 +78,7 @@ PY
 }
 # S009: exits 0 when $1 is a sealed display-preferences file of the vault
 # whose id is in line 1 $2: exactly format, vault id, a 12-byte nonce and a
-# sealed text (at least the 16-byte tag), nothing in the clear.
+# sealed text (at least the 16-byte tag, not JSON only base64-encoded).
 sealed_prefs() {
   python3 -I - "$1" "$2" <<'PY'
 import base64, json, sys
@@ -90,7 +90,15 @@ try:
     assert p['format'] == 'hhos-display-preferences'
     assert p['vault_id'] == h['vault_id']
     assert len(base64.b64decode(p['n'], validate=True)) == 12
-    assert len(base64.b64decode(p['c'], validate=True)) >= 16
+    c = base64.b64decode(p['c'], validate=True)
+    assert len(c) >= 16
+    # S009 review: plain JSON only base64-encoded is not sealed.
+    try:
+        json.loads(c.decode('utf-8'))
+        plain = True
+    except Exception:
+        plain = False
+    assert not plain
 except Exception:
     sys.exit(1)
 PY
@@ -169,7 +177,8 @@ else echo "# vault file at the second unlock: CHANGED" >> "$LOG"; RC=1; fi
 if head -n 1 "$VAULT" | grep -Eq '^\{"format":"hhos-vault-enc","envelope_version":[12],'; then
   echo "# vault header: hhos-vault-enc v$(head -n 1 "$VAULT" | sed -E 's/.*"envelope_version":([0-9]+).*/\1/')" >> "$LOG"
 else echo "# vault header: MISSING" >> "$LOG"; RC=1; fi
-files=$(find "$DATA" -type f | sort)
+# S009 review: every entry but folders (a symlink is no data file).
+files=$(find "$DATA" -mindepth 1 ! -type d | sort)
 echo "# files: $(echo "$files" | sed "s|^$HOMEDIR|<home>|" | tr '\n' ' ')" >> "$LOG"
 LOCKF="$VAULT.open-lock"; PREFS="$VAULT.prefs"
 extra=no

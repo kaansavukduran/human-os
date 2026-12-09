@@ -1,0 +1,56 @@
+{
+  "receipt_schema": 2,
+  "evidence_id": "EV-TEST-F007-2310",
+  "kind": "TEST",
+  "forge_id": "U063@v0.32",
+  "source_revision": "61f55a37a27fa5e59cc6632cd25a091293672222",
+  "working_tree_dirty": false,
+  "dirty_source_paths": [],
+  "command": "pnpm test",
+  "argv": [
+    "pnpm",
+    "test"
+  ],
+  "cwd": ".",
+  "started_at": "2026-12-09T11:58:15.632Z",
+  "finished_at": "2026-12-09T11:58:18.575Z",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "result": "PASS",
+  "tool_versions": {
+    "flutter": "3.47.6",
+    "dart": "3.13.5",
+    "flutter_engine": "692136cb6582dbfc5af3fb33c2515a069f2f66d0",
+    "node": "v22.23.5",
+    "python": "Python 3.13.18"
+  },
+  "host": "Linux 6.18.44-fc-v1422 x86_64",
+  "summary": null,
+  "log_sha256": "584b61ff4fca86c42370f7b806328c6d61a523492ab739477342c4957a96f8f7",
+  "log_lines": 44,
+  "log_tail": [
+    "services/api test:    Start at  11:58:17",
+    "services/api test:    Duration  458ms (transform 55%, tests 32%, import 13%, worker 1%)",
+    "services/api test: Done",
+    "apps/client test$ vitest run",
+    "apps/client test:  RUN  v5.0.3 /home/user/human-os/apps/client",
+    "apps/client test: (node:27309) ExperimentalWarning: SQLite is an experimental feature and might change at any time",
+    "apps/client test: (Use `node --trace-warnings ...` to show where the warning was created)",
+    "apps/client test:  Test Files  1 passed (1)",
+    "apps/client test:       Tests  5 passed (5)",
+    "apps/client test:    Start at  11:58:18",
+    "apps/client test:    Duration  424ms (transform 60%, tests 24%, import 15%, worker 1%)",
+    "apps/client test: Done"
+  ],
+  "lockfile_sha256": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+  "lockfiles": {
+    "human_health_os/pubspec.lock": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+    "pnpm-lock.yaml": "ba397984506f24683f99799a41b2bb013e79b93647676ca0e82de32318734454"
+  },
+  "covers": [
+    "packages",
+    "apps",
+    "services",
+    "pnpm-lock.yaml"
+  ]
+}

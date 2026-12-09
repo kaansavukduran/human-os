@@ -29,10 +29,53 @@ import 'vault_log.dart' show decodeLogBytes;
 
 export 'storage_status.dart';
 
+final Random _tempRandom = Random.secure();
+
+/// `<target>.<16 hex characters>.tmp` beside [target] (S003; S006 for the
+/// preferences): one name per write, to be made with an exclusive create.
+File _newTempBeside(File target) {
+  final hex = StringBuffer();
+  for (var i = 0; i < 8; i++) {
+    hex.write(_tempRandom.nextInt(256).toRadixString(16).padLeft(2, '0'));
+  }
+  return File('${target.path}.$hex.tmp');
+}
+
+/// Whether [name] is a temporary file of [target]: one of
+/// [_newTempBeside], or `<target>.tmp` as builds before S003 (the log) and
+/// S006 (the preferences) named it.
+bool _isTempNameOf(File target, String name) {
+  final base = target.uri.pathSegments.last;
+  if (name == '$base.tmp') return true;
+  return name.startsWith(base) &&
+      RegExp(r'^\.[0-9a-f]{16}\.tmp$').hasMatch(name.substring(base.length));
+}
+
+/// Removes every temporary file of [target] in its folder ([_isTempNameOf]).
+/// One that cannot be removed stays; never throws.
+Future<void> _removeTempsOf(File target) async {
+  try {
+    final dir = target.parent;
+    if (!await dir.exists()) return;
+    await for (final e in dir.list(followLinks: false)) {
+      if (e is File && _isTempNameOf(target, e.uri.pathSegments.last)) {
+        try {
+          if (await e.exists()) await e.delete();
+        } catch (_) {
+          // Left: never read or renamed; tried again at the next open.
+        }
+      }
+    }
+  } catch (_) {
+    // Left: never read or renamed.
+  }
+}
+
 class FileLogSink
     implements
         LogSink,
         BatchLogSink,
+        FirstLineReadable,
         FirstLineReplaceable,
         SizedLogStore,
         StaleTempStore,
@@ -60,30 +103,17 @@ class FileLogSink
   /// simulate a crash before the move.
   final Future<void> Function(File tmp, String to) _rename;
 
-  static final Random _random = Random.secure();
-
   /// A temporary file of its own for one write (S003, I003 review F-3):
   /// `<log>.<16 hex characters>.tmp` beside the log, made with an exclusive
   /// create, so a write only ever renames the file it has just written
   /// itself. A leftover of an earlier write (a delete that failed, a
   /// crash) is never truncated, reused or renamed over the log; no reader
   /// opens it; [removeStaleTemps] removes it when the log is opened.
-  File _newTemp() {
-    final hex = StringBuffer();
-    for (var i = 0; i < 8; i++) {
-      hex.write(_random.nextInt(256).toRadixString(16).padLeft(2, '0'));
-    }
-    return File('${file.path}.$hex.tmp');
-  }
+  File _newTemp() => _newTempBeside(file);
 
   /// Whether [name] is a temporary file of this log: one of [_newTemp], or
   /// `<log>.tmp` as builds before S003 named it.
-  bool isTempName(String name) {
-    final base = file.uri.pathSegments.last;
-    if (name == '$base.tmp') return true;
-    return name.startsWith(base) &&
-        RegExp(r'^\.[0-9a-f]{16}\.tmp$').hasMatch(name.substring(base.length));
-  }
+  bool isTempName(String name) => _isTempNameOf(file, name);
 
   /// Writes [bytes] to a new temporary file ([_newTemp]) with a flush.
   /// On a failure the file, if this call made it, is removed again.
@@ -127,6 +157,33 @@ class FileLogSink
 
   @override
   Future<int?> size() async => await file.exists() ? await file.length() : null;
+
+  /// Reads up to the first newline only (S006): a few hundred bytes for a
+  /// vault's line 1, in small chunks, never more than [_headLimit].
+  @override
+  Future<String?> firstLine() async {
+    if (!await file.exists()) return null;
+    final raf = await file.open();
+    try {
+      final head = BytesBuilder(copy: false);
+      while (head.length < _headLimit) {
+        final chunk = await raf.read(_headChunk);
+        if (chunk.isEmpty) break;
+        final cut = chunk.indexOf(0x0A);
+        if (cut >= 0) {
+          head.add(Uint8List.sublistView(chunk, 0, cut));
+          break;
+        }
+        head.add(chunk);
+      }
+      return decodeLogBytes(head.takeBytes());
+    } finally {
+      await raf.close();
+    }
+  }
+
+  static const int _headChunk = 4096;
+  static const int _headLimit = 1 << 20;
 
   @override
   Future<void> create(String text) async {
@@ -482,7 +539,15 @@ DataDirectory resolveDataDirectory({
 }
 
 /// Display preferences sealed in `<vault>.prefs` beside [vault] (U018),
-/// written through a temporary file and a rename.
+/// written through a temporary file and a rename. Each write has a
+/// temporary file of its own, `<vault>.prefs.<16 hex>.tmp`, made with an
+/// exclusive create like the log's (S006, S005 review F-3): two writes (a
+/// save and a rotation's second sealing, or another window's save) never
+/// share one, so neither renames a file the other is still writing or has
+/// already moved. A leftover (a crash, a delete that failed) holds only
+/// sealed text, is never read, and is removed when the vault next opens
+/// ([SealedAppearanceStore.removeStaleTemps]), as is `<vault>.prefs.tmp`
+/// from builds before S006.
 SealedAppearanceStore sealedPreferencesBeside(
   File vault,
   EncryptedLogSink sink, {
@@ -493,11 +558,26 @@ SealedAppearanceStore sealedPreferencesBeside(
     sink: sink,
     read: () async => await file.exists() ? await file.readAsString() : null,
     write: (text) async {
-      final tmp = File('${file.path}.tmp');
-      await tmp.writeAsString(text, flush: true);
-      await tmp.rename(file.path);
+      final tmp = _newTempBeside(file);
+      var made = false;
+      try {
+        await tmp.create(exclusive: true);
+        made = true;
+        await tmp.writeAsString(text, flush: true);
+        await tmp.rename(file.path);
+      } catch (_) {
+        if (made) {
+          try {
+            if (await tmp.exists()) await tmp.delete();
+          } catch (_) {
+            // Left: never read; removed when the vault next opens.
+          }
+        }
+        rethrow;
+      }
       await syncParentOf(file, directorySync);
     },
+    removeTemps: () => _removeTempsOf(file),
   );
 }
 

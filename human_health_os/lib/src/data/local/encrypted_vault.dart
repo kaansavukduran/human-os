@@ -333,15 +333,21 @@ class EncryptedVault {
       ids: ids,
     );
     final report = await repository.open();
+    // One store for the session: the appearance saves and the rotation's
+    // second sealing share its queue (S006, S005 review F-3).
+    final preferences = preferencesFor?.call(sink);
+    // Leftover temporary files of earlier preference writes, like the
+    // log's (S006); under the vault's lock.
+    await preferences?.removeStaleTemps();
     return OpenedVault(
       repository: repository,
       report: report,
       sink: sink,
       files: filesFor?.call(sink),
-      preferences: preferencesFor?.call(sink),
+      preferences: preferences,
       changePassphrase: changePassphraseOf(repository, sink),
       rotateKey: raw is VerifiedReplaceable
-          ? rotateKeyOf(repository, sink, preferencesFor?.call(sink))
+          ? rotateKeyOf(repository, sink, preferences)
           : null,
     );
   }
@@ -356,7 +362,10 @@ class EncryptedVault {
   /// sealed beside the vault ([preferences]) are sealed again under the new
   /// key once the vault file is replaced; a failure there keeps the
   /// rotation (the preferences then read as unusable and fall back to the
-  /// defaults, as for any unusable file).
+  /// defaults, as for any unusable file). The whole rotation runs in the
+  /// preferences' own queue ([SealedAppearanceStore.sealAgainAround], S006):
+  /// a preference save started meanwhile waits and then seals under the
+  /// new key, so no choice is lost or sealed under the old key.
   KeyRotation rotateKeyOf(
     LogRepository repository,
     EncryptedLogSink sink, [
@@ -375,20 +384,13 @@ class EncryptedVault {
         running = true;
         try {
           await repository.exclusive(() async {
-            final kept = await preferences?.openStored();
-            await sink.rotateDataKey(
+            Future<void> rotate() => sink.rotateDataKey(
               current: current,
               recoveryKey: recoveryKey,
               newKdf: newKdf,
               keyWork: repository.outsideDiskBounds,
             );
-            if (kept != null) {
-              try {
-                await preferences!.storeSealed(kept);
-              } catch (_) {
-                // The vault is rotated; preferences fall back to defaults.
-              }
-            }
+            await (preferences?.sealAgainAround(rotate) ?? rotate());
           });
         } finally {
           running = false;

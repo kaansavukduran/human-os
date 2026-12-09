@@ -31,6 +31,7 @@ import '../crypto/vault_crypto.dart';
 import 'log_repository.dart'
     show
         BatchLogSink,
+        FirstLineReadable,
         FirstLineReplaceable,
         LogSink,
         SizedLogStore,
@@ -563,10 +564,29 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   /// about (an append whose outcome is unknown).
   bool _stale = false;
 
+  /// Line 1 of the stored file as this session last read or wrote it (S006,
+  /// S005 review F-2); null when not known, which makes the next append
+  /// read the file again.
+  String? _head;
+
   Future<int?> _storedSize() async => switch (raw) {
     final SizedLogStore store => await store.size(),
     _ => null,
   };
+
+  /// True when the store can tell its line 1 cheaply and it is not the one
+  /// this session knows: another window rotated the key or changed the
+  /// passphrase, which can keep the file's size (S006).
+  Future<bool> _headMoved() async => switch (raw) {
+    final FirstLineReadable store => await store.firstLine() != _head,
+    _ => false,
+  };
+
+  /// Line 1 of [text] as stored (up to the first newline).
+  static String _headOf(String text) {
+    final cut = text.indexOf('\n');
+    return cut < 0 ? text : text.substring(0, cut);
+  }
 
   String get vaultId => _header!.vaultId;
 
@@ -639,6 +659,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     final opened = open(text);
     _nextSeq = opened.nextSeq;
     _size = size;
+    _head = _headOf(text);
     return opened.inner;
   }
 
@@ -675,6 +696,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     final first = '${header.encode()}\n${_sealLine(id, 0, text)}';
     await _rawWrite(() => raw.create(first));
     _header = header;
+    _head = header.encode();
     _pending = null;
     _nextSeq = 1;
     _size = await _storedSize();
@@ -809,9 +831,16 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
   /// same vault), learn the next number from storage. A file that now
   /// holds another vault (set aside and replaced, or restored) is never
   /// appended to: `VAULT_CHANGED`.
+  ///
+  /// Line 1 is compared too, not only the size (S006, S005 review F-2): a
+  /// data-key rotation in another window on a file system without locks
+  /// keeps the file's size exactly, but always changes line 1 (fresh salts
+  /// and wrapped keys). Then the file is read again, and a file none of
+  /// whose entries this session's key opens is refused below, before any
+  /// line is sealed under a key the file no longer uses.
   Future<void> _syncIfStale() async {
     final size = await _storedSize();
-    if (!_stale && (size == null || size == _size)) return;
+    if (!_stale && size == _size && !await _headMoved()) return;
     final text = await raw.read();
     if (text == null) throw const StorageWriteRefused('VAULT_MISSING');
     final EnvelopeHeader stored;
@@ -834,6 +863,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     }
     _nextSeq = max(_nextSeq, opened.nextSeq);
     _header = stored;
+    _head = _headOf(text);
     _size = size;
     _stale = false;
   }
@@ -858,6 +888,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     final updated = header.withSlot(slot);
     await _writeHeader(updated);
     _header = updated;
+    _head = updated.encode();
     _size = await _storedSize();
   }
 
@@ -965,6 +996,13 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     }
   }
 
+  /// Tests only (S006, S005 review M8): handed each temporary key copy a
+  /// data-key rotation makes (the key unwrapped to check the passphrase,
+  /// the new key, the keys unwrapped while checking the new file), right
+  /// when it is made, so a test can see that every one is zeroed by the
+  /// time the rotation ends. Never set by the app.
+  void Function(Uint8List copy)? debugKeyCopy;
+
   /// Set while a data-key rotation writes and replaces the stored file
   /// (S005); [readBoth] waits for it.
   Completer<void>? _switching;
@@ -1029,6 +1067,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     final slot = stored.slot(KeyKind.passphrase);
     if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
     final opened = await keyWork(() => slot.unwrap(current, vaultId, _derive));
+    debugKeyCopy?.call(opened);
     try {
       if (!_sameBytes(opened, _key)) {
         throw const StorageWriteRefused('VAULT_CHANGED');
@@ -1043,6 +1082,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (before.unknown > 0) throw const KeyRotationRefused('VAULT_NOT_WHOLE');
     final entries = _entriesOf(before.inner);
     final fresh = randomBytes(32);
+    debugKeyCopy?.call(fresh);
     final switching = _switching = Completer<void>();
     try {
       final header = EnvelopeHeader(
@@ -1170,6 +1210,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       } on Object {
         throw notVerified;
       }
+      debugKeyCopy?.call(key);
       final same = _sameBytes(key, fresh);
       key.fillRange(0, key.length, 0);
       if (!same) throw notVerified;

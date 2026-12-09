@@ -15,6 +15,7 @@ class SealedAppearanceStore implements AppearanceStore {
     required this.sink,
     required this.read,
     required this.write,
+    this.removeTemps,
   });
 
   final EncryptedLogSink sink;
@@ -25,15 +26,36 @@ class SealedAppearanceStore implements AppearanceStore {
   /// Replaces the stored text (atomically where the medium allows).
   final Future<void> Function(String text) write;
 
+  /// Removes the temporary files earlier writes left beside the stored
+  /// file (S006); called through [removeStaleTemps]. None in memory.
+  final Future<void> Function()? removeTemps;
+
   /// What [load] found: none stored, readable, or present but not usable
   /// (another vault's, damaged); an unusable file is left as it is.
   SealedPreferencesState state = SealedPreferencesState.unknown;
+
+  /// Every read and write of this store runs one after another (S006, S005
+  /// review F-3): a save started while a data-key rotation seals the
+  /// preferences again waits until the rotation has ended, and then seals
+  /// under the key in use at that time. So no choice is overwritten by the
+  /// copy the rotation kept, and none is sealed under the old key.
+  Future<void> _queue = Future<void>.value();
+
+  /// Runs [op] after every read and write of this store started before it,
+  /// and before any started after it.
+  Future<T> _serial<T>(Future<T> Function() op) {
+    final run = _queue.then((_) => op());
+    _queue = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
+  }
 
   @override
   bool get persistent => true;
 
   @override
-  Future<AppearanceSettings> load() async {
+  Future<AppearanceSettings> load() => _serial(_load);
+
+  Future<AppearanceSettings> _load() async {
     final String? text;
     try {
       text = await read();
@@ -61,9 +83,8 @@ class SealedAppearanceStore implements AppearanceStore {
   }
 
   /// The stored preferences opened with the vault's key now, or null when
-  /// none are stored or they cannot be read (S005: kept in memory across a
-  /// data-key rotation). Never throws.
-  Future<String?> openStored() async {
+  /// none are stored or they cannot be read. Never throws.
+  Future<String?> _openStored() async {
     try {
       final text = await read();
       if (text == null || text.isEmpty) return null;
@@ -73,12 +94,38 @@ class SealedAppearanceStore implements AppearanceStore {
     }
   }
 
-  /// Seals [json] under the vault's key now and stores it (S005).
-  Future<void> storeSealed(String json) => write(sink.sealPreferences(json));
+  /// Runs [change], a data-key rotation of the vault, with the stored
+  /// preferences opened before it and sealed again under the vault's key
+  /// after it (S005), all in this store's queue (S006): no save runs in
+  /// between. A failure of the second sealing is not passed on (the vault
+  /// is rotated; the preferences then read as unusable and fall back to the
+  /// defaults); a failure of [change] is, and nothing is sealed again.
+  Future<void> sealAgainAround(Future<void> Function() change) =>
+      _serial(() async {
+        final kept = await _openStored();
+        await change();
+        if (kept == null) return;
+        try {
+          await write(sink.sealPreferences(kept));
+        } catch (_) {
+          // The vault is rotated; preferences fall back to the defaults.
+        }
+      });
 
+  /// Removes temporary files earlier writes left beside the stored file
+  /// (S006): called when the vault opens, under its lock. Never throws.
+  Future<void> removeStaleTemps() => _serial(() async {
+    try {
+      await removeTemps?.call();
+    } catch (_) {
+      // Left: never read; removed at a later open.
+    }
+  });
+
+  /// Sealed in the queue, under the key in use when the save runs (S006).
   @override
   Future<void> save(AppearanceSettings settings) =>
-      write(sink.sealPreferences(jsonEncode(settings.toJson())));
+      _serial(() => write(sink.sealPreferences(jsonEncode(settings.toJson()))));
 }
 
 enum SealedPreferencesState { unknown, none, readable, unusable }

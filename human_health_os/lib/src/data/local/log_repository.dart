@@ -45,6 +45,17 @@ abstract interface class SizedLogStore {
   Future<int?> size();
 }
 
+/// A store that reads its first line cheaply, without the rest of the log
+/// (S006, S005 review F-2). The encrypted sink compares it before each
+/// append as well as the size: a data-key rotation in another window on a
+/// file system without locks (G-40) keeps the file's size, but never its
+/// line 1 (fresh salts and wrapped keys).
+abstract interface class FirstLineReadable {
+  /// Line 1 as stored (without its newline), decoded as the log reads it;
+  /// null when nothing is stored.
+  Future<String?> firstLine();
+}
+
 /// A [LogSink] that can replace its first line and keep every byte after
 /// it exactly as stored (also bytes that do not decode as text).
 abstract interface class FirstLineReplaceable {
@@ -621,6 +632,7 @@ class MemoryLogSink
         BatchLogSink,
         FirstLineReplaceable,
         SizedLogStore,
+        FirstLineReadable,
         VerifiedReplaceable {
   /// Exposed for tests that simulate restarts or crashes.
   String? text;
@@ -644,6 +656,14 @@ class MemoryLogSink
 
   @override
   Future<int?> size() async => text?.length;
+
+  @override
+  Future<String?> firstLine() async {
+    final t = text;
+    if (t == null) return null;
+    final cut = t.indexOf('\n');
+    return cut < 0 ? t : t.substring(0, cut);
+  }
 
   @override
   Future<void> replaceFirstLine(String line) async {

@@ -33,7 +33,7 @@ Checked and found clean: no heading directly on a heading (Today's tool groups a
 ## Fixed
 | # | Change | Test |
 |---|---|---|
-| D1 | `materialTapTargetSize: padded` in the app theme: icon buttons, checkboxes and radios get 48x48 on every platform (a person's own "Compact" spacing still tightens them, as chosen) | `u062_everyday_ui_test.dart`: top bar Settings and Back, tile checkbox and arrows at least 48x48 on Linux, Windows and macOS |
+| D1 | `materialTapTargetSize: padded` in the app theme: icon buttons, checkboxes and radios get 48x48 on every platform (review correction: "Compact" spacing does not shrink them; Material 3 gives icon buttons and checkboxes standard density, so they stay 48x48) | `u062_everyday_ui_test.dart`: top bar Settings and Back, tile checkbox and arrows at least 48x48 on Linux, Windows and macOS |
 | D2 | New Settings section "Motion and Aion" / "Hareket ve Aion" right after Font; wide letter spacing stays under Font | EN and TR: heading is a heading; spacing under Font, motion and Aion under the new heading, in order; `u035_text_fit_test.dart` lists the new section |
 | D3 | Settings uses its own note: "…Turning it off keeps your records and progress." / "…Kapatınca kayıtların ve ilerlemen korunur." The Today card keeps its note | Widget test of the switch's subtitle; string test |
 | D4 | "it is checked first (that it is whole and unchanged, its version, what it holds)" / "(eksiksiz ve değişmemiş mi, sürümü, içinde ne var)" | String test |

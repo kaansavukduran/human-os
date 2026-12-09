@@ -2,7 +2,12 @@
 // the real Linux engine on a SYNTHETIC production vault, saved as PNG
 // screenshots (EN and TR, 360 × 800 and 1440 × 900, dark and light). The
 // web audit could not reach this step: a web build keeps no vault.
-// Run: xvfb-run flutter test integration_test/u063_gate_unlock_screenshot_test.dart -d linux
+// Run: xvfb-run -a flutter test integration_test/u063_gate_unlock_screenshot.dart -d linux
+// The name has no `_test.dart` on purpose (U063 review): the closing gate
+// runs `flutter test integration_test -d linux`, which only collects
+// `*_test.dart`; a second file there made heartbeat_test fail to start
+// ("Error waiting for a debug connection"), so this harness runs only
+// when named.
 // Screenshots go to $HHOS_SCREENSHOT_DIR, or a temporary folder that the
 // test prints; they are never committed.
 import 'dart:io';
@@ -29,6 +34,10 @@ void main() {
       'saved as screenshots', (tester) async {
     if (!Platform.isLinux) return;
     final data = Directory.systemTemp.createTempSync('hhos-it-u063-');
+    // The synthetic vault never outlives the test, even when it fails.
+    addTearDown(() {
+      if (data.existsSync()) data.deleteSync(recursive: true);
+    });
     final env = {'HHOS_DATA_DIR': data.path, 'HOME': data.path};
     // SYNTHETIC: a made-up passphrase for a vault that holds no records.
     const pass = 'SYNTHETIC gate screenshot passphrase';
@@ -114,6 +123,5 @@ void main() {
     expect(vault.readAsBytesSync(), before);
     // ignore: avoid_print
     print('[u063] ${saved.length} gate unlock screenshots in ${out.path}');
-    data.deleteSync(recursive: true);
   });
 }

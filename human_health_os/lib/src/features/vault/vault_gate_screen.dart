@@ -314,7 +314,13 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         // key list is rebuilt. The typed key and passphrases stay.
         _rebuildOffered = true;
       } else {
-        _unreadableCode = e.code;
+        // S008 review: no app writes a line 1 without a passphrase slot, so
+        // one is a key list changed outside Human OS (G-39: a slot removed,
+        // the MAC stripped). Said as such, with the recovery key offered,
+        // not as a damaged file with only "start a new vault".
+        _unreadableCode = e.code == 'NO_SUCH_KEY' && _mode == _Mode.unlock
+            ? keySlotsChanged
+            : e.code;
         _mode = _Mode.unreadable;
       }
     } catch (e) {

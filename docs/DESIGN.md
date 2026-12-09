@@ -721,3 +721,5 @@ Reverts: with `lib` put back to dd2ee6d, 17 of the 21 data tests that compile th
 Full `TZ=UTC flutter test -j 4`: 2906 passed, 1 skipped, none failed; `dart format` and `flutter analyze` clean.
 
 Not covered: the Linux smoke on a release binary; Windows and macOS rename semantics; phones; a real power loss; a real screen reader; the screen matrix. The S007 remainder stands until an S008 app unlocks a vault once.
+
+S008 review (`reports/review/S008_INDEPENDENT_REVIEW.md`): a passphrase unlock of a line 1 without a passphrase slot now shows the changed-key-list page with "Use the recovery key" (it said "damaged" and offered only a new vault); the remainder (an older passphrase slot put back with the MAC stripped opens with that copy's passphrase) is pinned by a test. Tests: `test/widget/s008_review_gate_test.dart` (2, EN and TR), `test/data/s008_review_test.dart` (3).

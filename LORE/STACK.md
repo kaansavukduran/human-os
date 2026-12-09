@@ -5,7 +5,7 @@ Teknoloji yığını, sürümler, komutlar. Sources: `human_health_os/pubspec.ya
 | Item | Version / note |
 |---|---|
 | Flutter / Dart | 3.47.6 / 3.13.5 (pinned; SDK constraint `^3.13.5`) |
-| App version | `0.2.0+2` (pubspec); preview downloads `0.2.0-dev.<run_number>` |
+| App version | `0.3.0+3` (pubspec, L002); preview downloads `0.3.0-dev.<run_number>` |
 | Runtime deps | `flutter`, `flutter_localizations` (SDK); `crypto ^3.0.7` (D-015); `pointycastle 4.0.0` exact (D-016); `file_picker ^13.3.2` + `file_picker_web ^4.2.0` (D-021, D-044) |
 | Dev deps | `flutter_test`, `integration_test` (SDK), `flutter_lints ^6.0.0` |
 | Bundled fonts | OpenDyslexic, Atkinson Hyperlegible Next (D-025), Lexend (D-042); SIL OFL 1.1 |
@@ -35,7 +35,7 @@ No SessionStart hook yet (G-10): repeat in every fresh cloud container.
 flutter doctor -v                                    # informational
 cd human_health_os && flutter pub get && dart format --set-exit-if-changed . && flutter analyze && flutter test
 flutter build web --release --no-web-resources-cdn --dart-define=APP_ENV=development \
-  --dart-define=APP_VERSION=0.1.0+1 --dart-define=SOURCE_REVISION=$(git rev-parse HEAD)
+  --dart-define=APP_VERSION=0.3.0+3 --dart-define=SOURCE_REVISION=$(git rev-parse HEAD)
 xvfb-run -a flutter test integration_test -d linux   # real file IO, relaunch, folder move (libgtk-3-dev)
 cd .. && EXPECT_FLUTTER_VERSION=3.47.6 node tools/flutter_web_smoke.mjs   # Today → Timeline → Labs smoke
 node tools/flutter_appearance_smoke.mjs              # interface scale, fonts (CI runs it, C001)

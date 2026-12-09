@@ -55,8 +55,8 @@ jobs:
       # Build identity (v0.31 §12): the Flutter tool injects its own and Dart's
       # version (FlutterVersion); the smoke checks the expected value.
       - run: echo "EXPECTED_FLUTTER=$(flutter --version --machine | python3 -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])')" >> "$GITHUB_ENV"
-      - run: flutter build web --release --no-web-resources-cdn --dart-define=APP_ENV=development --dart-define=APP_VERSION=0.1.0+1 --dart-define=SOURCE_REVISION=${{ github.sha }}
-      - run: flutter build linux --release --dart-define=APP_ENV=development --dart-define=APP_VERSION=0.1.0+1 --dart-define=SOURCE_REVISION=${{ github.sha }}
+      - run: flutter build web --release --no-web-resources-cdn --dart-define=APP_ENV=development --dart-define=APP_VERSION=0.3.0+3 --dart-define=SOURCE_REVISION=${{ github.sha }}
+      - run: flutter build linux --release --dart-define=APP_ENV=development --dart-define=APP_VERSION=0.3.0+3 --dart-define=SOURCE_REVISION=${{ github.sha }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -82,7 +82,7 @@ jobs:
         run: |
           flutter pub get --enforce-lockfile
           flutter build linux --release --dart-define=APP_ENV=development --dart-define=SOURCE_REVISION=${{ github.sha }}
-      - run: tools/linux/package.sh human_health_os/build/linux/x64/release/bundle dist 0.1.0~ci${{ github.run_number }} ${{ github.sha }}
+      - run: tools/linux/package.sh human_health_os/build/linux/x64/release/bundle dist 0.3.0~ci${{ github.run_number }} ${{ github.sha }}
       - run: dpkg-deb -I dist/*.deb
       - name: Install and launch in minimal Ubuntu 22.04 and 24.04
         run: |

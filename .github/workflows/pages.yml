@@ -42,7 +42,7 @@ jobs:
           flutter build web --release --no-web-resources-cdn \
             --base-href "/${{ github.event.repository.name }}/" \
             --dart-define=APP_ENV=development \
-            --dart-define=APP_VERSION=0.2.0-dev.${{ github.run_number }} \
+            --dart-define=APP_VERSION=0.3.0-dev.${{ github.run_number }} \
             --dart-define=SOURCE_REVISION=${{ github.sha }}
           touch build/web/.nojekyll
       - uses: actions/configure-pages@v5

@@ -4,7 +4,7 @@
 # Human-OS-baslat.bat (Windows) or run Human-OS-baslat.sh, nothing to install.
 # The zip is produced by `flutter build web`; nothing is hand-made.
 # Optional env: OUT_DIR (default downloads/, not tracked in git), ZIP_NAME
-# (default Human-OS-web-<revision>.zip), APP_VERSION (default 0.1.0+1).
+# (default Human-OS-web-<revision>.zip), APP_VERSION (default 0.3.0+3).
 # CI (downloads.yml) uses it for the web zip on the release page.
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
@@ -13,7 +13,7 @@ full=$(git -C "$root" rev-parse HEAD)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 (cd "$root/human_health_os" && flutter build web --release --no-web-resources-cdn \
-  --dart-define=APP_ENV=development --dart-define=APP_VERSION="${APP_VERSION:-0.1.0+1}" \
+  --dart-define=APP_ENV=development --dart-define=APP_VERSION="${APP_VERSION:-0.3.0+3}" \
   --dart-define=SOURCE_REVISION="$full")
 mkdir -p "$stage/Human-OS-web/app"
 cp -r "$root/human_health_os/build/web/." "$stage/Human-OS-web/app/"

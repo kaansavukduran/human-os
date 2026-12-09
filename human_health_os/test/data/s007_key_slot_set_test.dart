@@ -419,50 +419,53 @@ void main() {
 
   group('S007: a vault from before S007 (envelope version 1, no MAC)', () {
     for (final onFiles in [false, true]) {
-      test(
-        '${onFiles ? 'real files' : 'memory'}: opens with its passphrase, '
-        'gains the MAC right after unlock; slots and entries byte for '
-        'byte; opens again with the passphrase and the recovery key',
-        () async {
-          final legacy = legacyOf(await storedVault());
-          final LogSink raw;
-          File? file;
-          if (onFiles) {
-            final dir = await Directory.systemTemp.createTemp('s007-legacy-');
-            addTearDown(() => dir.delete(recursive: true));
-            file = File('${dir.path}/vault.hhosvault')
-              ..writeAsStringSync(legacy);
-            raw = FileLogSink(file);
-          } else {
-            raw = memoryWith(legacy);
-          }
-          final o = await vaultOn(raw).unlock(pass);
-          expect(o.report.warnings, isEmpty);
-          o.sink.close();
-          final after = (await raw.read())!;
-          expect(afterFirstLine(after), afterFirstLine(legacy));
-          final h0 = headOf(legacy), h1 = headOf(after);
-          expect(h1['envelope_version'], 2);
-          expect(h1['mac'], isA<String>());
-          expect(jsonEncode(h1['keys']), jsonEncode(h0['keys']));
-          if (file != null) expect(tempsOf(file), isEmpty);
-          final again = await vaultOn(raw).unlock(pass);
-          again.sink.close();
-          expect((await raw.read())!, after, reason: 'written once');
-          final byKey = await vaultOn(raw)
-              .recover(recoveryKey: recoveryKey, newPassphrase: next);
-          byKey.sink.close();
-          expect(headOf((await raw.read())!)['envelope_version'], 2);
-          // Once it has the MAC, its own old line 1 with a slot changed is
-          // refused like any other.
-          await expectUnlockRefused(
-            edited((await raw.read())!, (h) {
-              h['keys'] = keysOf(h).reversed.toList();
-            }),
-            next,
-          );
-        },
-      );
+      test('${onFiles ? 'real files' : 'memory'}: opens with its passphrase, '
+          'gains the MAC right after unlock; the recovery slot and entries '
+          'byte for byte (S008: the passphrase slot wrapped again); opens '
+          'again with the passphrase and the recovery key', () async {
+        final legacy = legacyOf(await storedVault());
+        final LogSink raw;
+        File? file;
+        if (onFiles) {
+          final dir = await Directory.systemTemp.createTemp('s007-legacy-');
+          addTearDown(() => dir.delete(recursive: true));
+          file = File('${dir.path}/vault.hhosvault')..writeAsStringSync(legacy);
+          raw = FileLogSink(file);
+        } else {
+          raw = memoryWith(legacy);
+        }
+        final o = await vaultOn(raw).unlock(pass);
+        expect(o.report.warnings, isEmpty);
+        o.sink.close();
+        final after = (await raw.read())!;
+        expect(afterFirstLine(after), afterFirstLine(legacy));
+        final h0 = headOf(legacy), h1 = headOf(after);
+        expect(h1['envelope_version'], 2);
+        expect(h1['mac'], isA<String>());
+        // S008: the passphrase slot is wrapped again (same key cost and
+        // salt) bound to the MAC; the recovery slot stays byte for byte.
+        final k0 = keysOf(h0), k1 = keysOf(h1);
+        expect(jsonEncode(k1[1]), jsonEncode(k0[1]));
+        expect(jsonEncode(k1[0]['kdf']), jsonEncode(k0[0]['kdf']));
+        expect(k1[0]['kind'], 'passphrase');
+        expect(k1[0]['wrapped'], isNot(k0[0]['wrapped']));
+        if (file != null) expect(tempsOf(file), isEmpty);
+        final again = await vaultOn(raw).unlock(pass);
+        again.sink.close();
+        expect((await raw.read())!, after, reason: 'written once');
+        final byKey = await vaultOn(raw)
+            .recover(recoveryKey: recoveryKey, newPassphrase: next);
+        byKey.sink.close();
+        expect(headOf((await raw.read())!)['envelope_version'], 2);
+        // Once it has the MAC, its own old line 1 with a slot changed is
+        // refused like any other.
+        await expectUnlockRefused(
+          edited((await raw.read())!, (h) {
+            h['keys'] = keysOf(h).reversed.toList();
+          }),
+          next,
+        );
+      });
     }
 
     test('a recovery adds the MAC too (the usual two slots)', () async {

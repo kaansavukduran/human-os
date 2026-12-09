@@ -282,14 +282,22 @@ class KeySlot {
   /// the MAC (S007; [bound] false: a slot of an older app). Throws
   /// [CryptoFailure] `NOT_AUTHENTIC` as [unwrap] does. One key derivation:
   /// the two kinds of associated data are tried with the same wrapping key.
-  Future<({Uint8List key, bool bound})> openSlot(
+  ///
+  /// [rebind] (S008, D-064): when the slot opened as an unbound one, also
+  /// gives [rebound]: the same data key wrapped again under the same
+  /// wrapping key (same key cost and salt, a fresh nonce) with the
+  /// associated data of a slot bound to the MAC'd line 1. No second key
+  /// derivation; it holds no secret and is stored only by a line-1 write.
+  Future<({Uint8List key, bool bound, KeySlot? rebound})> openSlot(
     String secret,
     String vaultId,
-    KeyDeriver derive,
-  ) async {
+    KeyDeriver derive, {
+    bool rebind = false,
+  }) async {
     final kek = await derive(canonicalSecret(kind, secret), kdf);
     Uint8List? key;
     var bound = true;
+    KeySlot? rebound;
     try {
       for (final b in const [true, false]) {
         try {
@@ -305,6 +313,16 @@ class KeySlot {
           // Tried with the other associated data, then refused.
         }
       }
+      final k = key;
+      if (rebind && !bound && k != null && k.length == 32) {
+        final s = seal(kek, k, _keyAad(vaultId, kind, bound: true));
+        rebound = KeySlot(
+          kind: kind,
+          kdf: kdf,
+          nonce: s.nonce,
+          wrapped: s.sealed,
+        );
+      }
     } finally {
       // The wrapping key is needed only to open this slot.
       kek.fillRange(0, kek.length, 0);
@@ -315,7 +333,7 @@ class KeySlot {
       k.fillRange(0, k.length, 0);
       throw const CryptoFailure('NOT_AUTHENTIC');
     }
-    return (key: k, bound: bound);
+    return (key: k, bound: bound, rebound: rebound);
   }
 }
 
@@ -397,6 +415,28 @@ class EnvelopeHeader {
         ],
         dataKey: dataKey,
       );
+
+  /// These slots with the first slot of [rebound]'s kind replaced by
+  /// [rebound] (S008, [KeySlot.openSlot] with `rebind`), every other slot
+  /// as it is and the MAC field unchanged (seal the result before writing
+  /// it). Null when no slot of that kind has the very key cost and salt
+  /// [rebound] was made with: it then belongs to another slot.
+  EnvelopeHeader? withRebound(KeySlot rebound) {
+    final at = slots.indexWhere((s) => s.kind == rebound.kind);
+    if (at < 0) return null;
+    if (jsonEncode(slots[at].kdf.toJson()) !=
+        jsonEncode(rebound.kdf.toJson())) {
+      return null;
+    }
+    return EnvelopeHeader(
+      vaultId: vaultId,
+      slots: List.unmodifiable([
+        for (var i = 0; i < slots.length; i++) i == at ? rebound : slots[i],
+      ]),
+      version: version,
+      mac: mac,
+    );
+  }
 
   /// The same slots, byte for byte, under a MAC made with [dataKey]: an
   /// older line 1 gaining the MAC (S007 migration).
@@ -641,7 +681,12 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     final header = EnvelopeHeader.parse(_firstLine(text!));
     final slot = header.slot(kind);
     if (slot == null) throw const VaultEnvelopeError('NO_SUCH_KEY');
-    final opened = await slot.openSlot(secret, header.vaultId, derive);
+    final opened = await slot.openSlot(
+      secret,
+      header.vaultId,
+      derive,
+      rebind: true,
+    );
     final proven = header.proves(opened.key, bound: opened.bound);
     if (!proven && !acceptChangedSlots) {
       opened.key.fillRange(0, opened.key.length, 0);
@@ -650,8 +695,24 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     return EncryptedLogSink._(raw, opened.key, header, derive)
       .._slotsChanged = !proven
       .._sawMac = proven && header.hasMac
+      .._rebound = opened.rebound
       .._head = _headOf(text);
   }
+
+  /// The slot this session was unlocked with, wrapped again bound to the
+  /// MAC'd line 1 (S008, D-064), while line 1 still holds it unbound (a
+  /// slot of an app before S007). Written by the next line-1 write of this
+  /// session: [addKeySlotMac] right after a passphrase unlock, or the new
+  /// passphrase of a recovery ([changePassphrase]). Holds no secret.
+  KeySlot? _rebound;
+
+  /// True when line 1 should be written again right after this unlock
+  /// (S007, S008): it has no MAC yet, or the slot this session was opened
+  /// with is not bound to the MAC. [addKeySlotMac] still checks the rest.
+  bool get keySlotsMigrationDue =>
+      _header != null &&
+      !_slotsChanged &&
+      (!_header!.hasMac || _rebound != null);
 
   /// True when the slot list of line 1 was not proven when this sink was
   /// unlocked (S007): only a recovery that rebuilds the list goes on.
@@ -1119,6 +1180,9 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (!_trusts(stored)) throw const StorageWriteRefused(keySlotsChanged);
     if (stored.hasMac) _sawMac = true;
     _nextSeq = max(_nextSeq, opened.nextSeq);
+    // S008: a slot wrapped again for a line 1 this session no longer holds
+    // is never written into another one.
+    if (stored.encode() != _header?.encode()) _rebound = null;
     _header = stored;
     _head = _headOf(text);
     _size = size;
@@ -1144,15 +1208,24 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     if (_slotsChanged && !rebuildSlots) {
       throw const StorageWriteRefused(keySlotsChanged);
     }
-    final header = _header!;
+    final unlocked = _header!;
     final slot = await KeySlot.wrap(
       KeyKind.passphrase,
       newPassphrase,
       _key,
-      header.vaultId,
+      unlocked.vaultId,
       derive: _derive,
       kdf: newKdf(),
     );
+    // S008: a recovery of a line 1 whose recovery slot is still unbound (an
+    // app before S007) writes that slot wrapped again, bound to the MAC, so
+    // neither slot opens in a line 1 stripped of it afterwards.
+    final rebound = _rebound;
+    final header =
+        (rebound != null && rebound.kind == KeyKind.recovery
+            ? unlocked.withRebound(rebound)
+            : null) ??
+        unlocked;
     final recovery = header.slot(KeyKind.recovery);
     final updated = rebuildSlots && recovery != null
         ? EnvelopeHeader.sealed(
@@ -1166,23 +1239,37 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
     _head = updated.encode();
     _slotsChanged = false;
     _sawMac = true;
+    _rebound = null;
     _size = await _storedSize();
   }
 
   /// Adds the key-slot MAC to a line 1 written before S007 (envelope
-  /// version 1), keeping every slot and every byte after line 1 exactly as
-  /// stored (D-064). Runs once the vault is open; writes only when line 1
+  /// version 1), keeping every other slot and every byte after line 1
+  /// exactly as stored (D-064). Runs once the vault is open; writes only
+  /// when line 1
   /// as stored is still the one this session was unlocked with, has the
   /// usual shape (one passphrase slot, one recovery slot) and the store
   /// replaces line 1 through a temporary file and one rename, so a crash
   /// leaves the old line 1 or the new one, both of which open. Returns
   /// whether it wrote. Throws what the write throws; the caller keeps the
   /// vault open either way.
+  ///
+  /// S008 (S007 review F-3): the slot this session was unlocked with, when
+  /// line 1 holds it unbound, is written wrapped again bound to the MAC in
+  /// the same write ([KeySlot.openSlot] `rebind`: the wrapping key already
+  /// derived at unlock, no second key derivation); the other slot stays
+  /// byte for byte. A version-2 line 1 whose MAC was added by S007 with
+  /// unbound slots is written again for this alone. Afterwards a line 1
+  /// with the MAC dropped no longer opens with that secret in any session.
   Future<bool> addKeySlotMac() async {
     if (_closed) throw const StorageWriteRefused('VAULT_LOCKED');
     final header = _header;
-    if (header == null || header.hasMac || _slotsChanged) return false;
+    final rebound = _rebound;
+    if (header == null || _slotsChanged) return false;
+    if (header.hasMac && rebound == null) return false;
     if (!header.usualShape || raw is! FirstLineReplaceable) return false;
+    final base = rebound == null ? header : header.withRebound(rebound);
+    if (base == null) return false;
     final stored = switch (raw) {
       final FirstLineReadable r => await r.firstLine(),
       _ => switch (await raw.read()) {
@@ -1191,12 +1278,13 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       },
     };
     if (stored == null || stored != _head) return false;
-    final updated = header.sealedWith(_key);
+    final updated = base.sealedWith(_key);
     try {
       await _writeHeader(updated);
       _header = updated;
       _head = updated.encode();
       _sawMac = true;
+      _rebound = null;
     } finally {
       // The size changed: the next append reads the file again.
       _stale = true;
@@ -1281,6 +1369,8 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
       await _writeHeader(updated);
       _header = updated;
       _sawMac = true;
+      // S008: line 1 is no longer the one the unlock wrapped a slot for.
+      _rebound = null;
     } finally {
       // Whatever happened, the next append reads the file again (its size
       // and next sequence number) before it numbers a line.
@@ -1469,6 +1559,7 @@ class EncryptedLogSink implements LogSink, BatchLogSink, StaleTempStore {
         _dataKey.setAll(0, fresh);
         _header = header;
         _sawMac = true;
+        _rebound = null;
         _nextSeq = entries.length;
       }
 

@@ -284,9 +284,11 @@ class EncryptedVault {
   /// vault's write queue, before any record is written. Only line 1 changes
   /// (temporary file and one rename: after a crash the old or the new line
   /// 1 is there, and both open). A failure keeps the vault open as it is;
-  /// the MAC is added at the next unlock or line-1 write instead.
+  /// the MAC is added at the next unlock or line-1 write instead. S008: the
+  /// same write binds the passphrase slot to the MAC when it is not yet
+  /// (also on a line 1 that S007 gave the MAC with its older slots).
   Future<void> _addKeySlotMac(OpenedVault opened) async {
-    if (opened.sink.keySlotsSealed) return;
+    if (!opened.sink.keySlotsMigrationDue) return;
     try {
       await opened.repository.exclusive(() async {
         await opened.sink.addKeySlotMac();

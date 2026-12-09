@@ -150,11 +150,10 @@ void main() {
       o.sink.close();
     });
 
-    test('open remainder (D-064 limits): a vault that gained the MAC at '
-        'unlock keeps its older slots, so in a new session its list with '
-        'the MAC dropped and the recovery slot removed still opens with the '
-        'passphrase; a passphrase change is refused, so the MAC never '
-        'vouches for that list', () async {
+    test('formerly the open remainder (D-064 limits), closed by S008: a '
+        'vault that gained the MAC at unlock has its passphrase slot bound '
+        'to it, so in a new session its list with the MAC dropped and the '
+        'recovery slot removed is refused; nothing written', () async {
       final raw = memoryWith(legacyOf(await storedVault()));
       (await vaultOn(raw).unlock(pass)).sink.close();
       expect(headOf(raw.text!)['envelope_version'], 2, reason: 'migrated');
@@ -165,13 +164,13 @@ void main() {
         ];
       });
       raw.text = stripped;
-      final o = await vaultOn(raw).unlock(pass);
       await expectLater(
-        o.changePassphrase!(current: pass, next: next),
-        refused(changed),
+        vaultOn(raw).unlock(pass),
+        throwsA(
+          isA<VaultEnvelopeError>().having((e) => e.code, 'code', changed),
+        ),
       );
       expect(raw.text, stripped);
-      o.sink.close();
       // The recovery key no longer has a slot there: the person is told
       // when it is used, and a rotation gives a new one.
       await expectLater(

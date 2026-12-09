@@ -27,7 +27,7 @@
 - G-27 lab interpretation engine exists in Dart but is not wired into the app.
 - G-76 (narrowed) development records under another SELF profile are refused, not merged; other-platform file choosers NOT_RUN.
 - G-31 no import of external formats (CSV, FHIR, documents).
-- G-39 (narrowed by S007, S008): a whole older line 1 of the same data key put back as it was opens with that copy's passphrase; after a passphrase migration the recovery slot stays unbound until a recovery or rotation (a stripped line 1 opens with the recovery key only as a recovery); vaults not yet unlocked by an S008 app keep the S007 remainder. A rotation ends it. G-33 is closed (D-055, D-062).
+- G-39 (narrowed by S007, S008): a whole older line 1 of the same data key put back as it was, or only its passphrase slot with the MAC stripped, opens with that copy's passphrase; after a passphrase migration the recovery slot stays unbound until a recovery or rotation (a stripped line 1 opens with the recovery key only as a recovery); vaults not yet unlocked by an S008 app keep the S007 remainder. A rotation ends it. G-33 is closed (D-055, D-062).
 - G-35 removal of the newest encrypted entries cannot be detected.
 - G-13 OS key stores as a convenience unlock are not built.
 - G-43 one canonical unit per kind; no conversion, no UCUM.

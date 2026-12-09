@@ -334,6 +334,8 @@ const latheScript = `const G = (() => {${stripExports(readFileSync(join(HERE, "k
 const partsScript = stripExports(readFileSync(join(HERE, "parts.mjs"), "utf8"));
 const liveSource = readFileSync(join(HERE, "live.js"), "utf8");
 const CSS = readFileSync(join(HERE, "protection.css"), "utf8");
+// The page inlines the vendored kit, so its MIT notice travels with it.
+const kitNotice = `/* The isometric kit below (iso-kit.mjs, lathe.mjs) is from the Anatomy skill.\n${readFileSync(join(HERE, "kit", "LICENSE"), "utf8").replaceAll("*/", "* /").trim()}\n*/\n`;
 
 for (const lang of ["tr", "en"]) {
   const T = STRINGS[lang];
@@ -359,7 +361,7 @@ for (const lang of ["tr", "en"]) {
   const header = `<header class="pr-head"><p class="pr-lang"><a href="${T.other.href}" hreflang="${T.other.lang}" lang="${T.other.lang}">${T.other.label}</a></p><h1>${T.title}</h1><p class="pr-lead">${T.lead}</p></header>`;
   const footer = `<footer class="pr-foot"><p>${T.footer}</p></footer>`;
   const live = liveSource.replace("__DATA__", JSON.stringify(DATA)).replace("__TEXT__", JSON.stringify({ readout: T.readout, detail: T.detail, buttons: T.buttons }));
-  let page = k.pageHtml({ title: T.pageTitle, theme: "dark", body: `<style>${CSS}</style>${header}${plate}${footer}`, script: kitScript + latheScript + partsScript + live, width: 680 });
+  let page = k.pageHtml({ title: T.pageTitle, theme: "dark", body: `<style>${CSS}</style>${header}${plate}${footer}`, script: kitNotice + kitScript + latheScript + partsScript + live, width: 680 });
   page = page.replace('<html lang="en">', `<html lang="${T.lang}">`);
   page = page.replace("<head>", `<head><meta name="color-scheme" content="dark light"><meta name="description" content="${T.title}: ${lang === "tr" ? "Human OS şifreli kasasının etkileşimli şekli" : "an interactive figure of the Human OS encrypted vault"}.">`);
   const name = lang === "tr" ? "index.html" : "en.html";

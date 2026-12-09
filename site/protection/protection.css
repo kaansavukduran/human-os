@@ -18,6 +18,8 @@ body[data-theme="light"]{color-scheme:light}
 .pr-detail{margin:12px 0 0;min-height:4.8em;color:var(--anatomy-text);font-size:13.5px;line-height:1.55}
 .pr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .iso-caption{display:block}
+/* body text at 4.5:1 or more in both themes (the kit's muted grey is 3:1 on the light page) */
+.iso-legend,.pr-foot,.iso-plate-corner{color:var(--anatomy-text)}
 .pr-void{fill:var(--anatomy-shade-0)}
 .pr-hole{fill:var(--anatomy-shade-0);stroke:none}
 .pr-pin{fill:var(--anatomy-hi)}

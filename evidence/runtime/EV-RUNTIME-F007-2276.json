@@ -1,0 +1,72 @@
+{
+  "receipt_schema": 2,
+  "evidence_id": "EV-RUNTIME-F007-2276",
+  "kind": "RUNTIME",
+  "forge_id": "L002@v0.32",
+  "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+  "working_tree_dirty": false,
+  "dirty_source_paths": [],
+  "command": "env EXPECT_FLUTTER_VERSION=3.47.6 node tools/flutter_web_smoke.mjs",
+  "argv": [
+    "env",
+    "EXPECT_FLUTTER_VERSION=3.47.6",
+    "node",
+    "tools/flutter_web_smoke.mjs"
+  ],
+  "cwd": ".",
+  "started_at": "2026-12-09T07:04:49.200Z",
+  "finished_at": "2026-12-09T07:09:46.893Z",
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "result": "PASS",
+  "tool_versions": {
+    "flutter": "3.47.6",
+    "dart": "3.13.5",
+    "flutter_engine": "692136cb6582dbfc5af3fb33c2515a069f2f66d0",
+    "node": "v22.23.5",
+    "python": "Python 3.13.18"
+  },
+  "host": "Linux 6.18.44-fc-v1422 x86_64",
+  "summary": null,
+  "log_sha256": "42077fe567f9fd58ecce9c15ccce3b20aac14d0329f94d7118cd4515f8a63d91",
+  "log_lines": 182,
+  "log_tail": [
+    "PASS  phone-tr: \u00d6\u011fren opens the glossary",
+    "PASS  phone-tr: Today shows the Uyku card",
+    "PASS  phone-tr: Today shows the Nas\u0131l hissediyorsun card",
+    "PASS  phone-tr: no external network requests",
+    "PASS  phone-tr: no page errors",
+    "PASS  phone-tr: no console errors",
+    "PASS  phone-tr: no failed requests",
+    "PASS  reduced motion: loading view visible",
+    "PASS  reduced motion: loading indicator has no animation  ({\"name\":\"none\",\"duration\":\"0s\"})",
+    "PASS  slow load: no second line before 15 s",
+    "PASS  slow load: second plain line after 15 s",
+    "PASS  slow load: no progress percentage"
+  ],
+  "lockfile_sha256": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+  "lockfiles": {
+    "human_health_os/pubspec.lock": "7a2c5fb4d0a3c424b7848231bbf3c62214db8588e452cf5e30ec3210b0c77c69",
+    "pnpm-lock.yaml": "ba397984506f24683f99799a41b2bb013e79b93647676ca0e82de32318734454"
+  },
+  "covers": [
+    "human_health_os",
+    "tools/flutter_web_smoke.mjs"
+  ],
+  "target": "web",
+  "profile": "development",
+  "artifacts": [
+    {
+      "path": "/home/user/human-os/human_health_os/build/web/main.dart.js",
+      "type": "file",
+      "bytes": 4081555,
+      "sha256": "7b8b0106503f96c3aab60890a7e814b761c7c01f7b9e4cc17b9bba7a673e7daa"
+    },
+    {
+      "path": "/home/user/human-os/reports/runtime/flutter_web_smoke_82b50d91c94a.json",
+      "type": "file",
+      "bytes": 23171,
+      "sha256": "e8e6e9038c7f2fe2a2b56da39319f3beedb22148487d93f2fb53f2c1fc8490a5"
+    }
+  ]
+}

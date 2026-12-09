@@ -1,53 +1,11 @@
 {
   "schema_version": "3",
   "project": "Human OS / Human Health OS / Longevity App",
-  "product_version": "0.1.0+1 (candidate, not a release)",
+  "product_version": "0.3.0+3 (candidate, not a release)",
   "release_state": "CANDIDATE_UNMERGED (exact v0.26 baseline bytes not present; nothing promoted to CURRENT)",
-  "development_state": "IMPLEMENTING",
+  "development_state": "READY",
   "initialization": "INITIALIZATION_COMPLETE (Phase 0 2026-10-06; reconciled to v0.31 and to v0.32 on the same day)",
-  "active_forge": {
-    "forge_id": "L002",
-    "contract": "v0.32",
-    "run_id": "L002@v0.32",
-    "slice": "LORE sync to S008, version 0.3.0+3, 0.3.0 release notes, Pages note G-79",
-    "goal": "LORE sync to S008, version 0.3.0+3, 0.3.0 release notes, Pages note G-79",
-    "status": "IMPLEMENTING",
-    "baseline_commit": "60b4c2e",
-    "app_revision": null,
-    "started_at": "2026-12-09T06:45:40Z",
-    "finished_at": null,
-    "scope": [
-      "LORE",
-      "docs",
-      "tools",
-      ".github",
-      "human_health_os",
-      "project_state"
-    ],
-    "acceptance_criteria": [
-      "AC-1 each fix has a regression test",
-      "AC-2 full suites, web smoke, Linux build and runtime pass"
-    ],
-    "completed_steps": [
-      "implementation 979ba58 9f15e98 b993203 18d2a40 90592d3 c1a69bc 89be13e"
-    ],
-    "last_verified_gate": null,
-    "next_action": "gates",
-    "files_touched": [],
-    "migration_ids": [],
-    "evidence_ids": [],
-    "verified_gates": [],
-    "blocker": null,
-    "result": null,
-    "limitations": [
-      "real devices, Firefox, Safari, real screen readers NOT TESTED"
-    ],
-    "depends_on": [
-      "S008"
-    ],
-    "review": null,
-    "out_of_scope": []
-  },
+  "active_forge": null,
   "suspended_forges": [
     {
       "forge_id": "F015-L1",
@@ -58,7 +16,7 @@
       "next_action": "add libgles2 / libGLESv2.so.2()(64bit) dependencies, adopt D-012 names, rebuild staging3, rerun the Linux matrix incl. Ubuntu 22.04"
     }
   ],
-  "last_completed_forge": "S008@v0.32 (2026-12-09, source revision bbd91b0a8410)",
+  "last_completed_forge": "L002@v0.32 (2026-12-09, source revision 82b50d91c94a)",
   "baseline": {
     "git_commit": "254c534f10b0a5d01e96edcc0bcb5630fbba6936",
     "working_tree": "clean at v0.32 Phase 0 start (only docs/handoff/v0.32 untracked)",
@@ -71,100 +29,100 @@
   "verified_gates": [
     {
       "gate": "flutter pub get",
-      "evidence_id": "EV-TEST-F007-2256",
+      "evidence_id": "EV-TEST-F007-2270",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "dart format --set-exit-if-changed . (0 changed)",
-      "evidence_id": "EV-TEST-F007-2257",
+      "evidence_id": "EV-TEST-F007-2271",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "flutter analyze (no issues)",
-      "evidence_id": "EV-TEST-F007-2258",
+      "evidence_id": "EV-TEST-F007-2272",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "flutter test, TZ=UTC (2911 PASS, 1 skipped)",
-      "evidence_id": "EV-TEST-F007-2259",
+      "evidence_id": "EV-TEST-F007-2273",
       "criterion": "AC-1..AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "state/evidence tooling unit tests",
-      "evidence_id": "EV-TEST-F007-2260",
+      "evidence_id": "EV-TEST-F007-2274",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2261",
+      "evidence_id": "EV-BUILD-F007-2275",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
-      "evidence_id": "EV-RUNTIME-F007-2262",
+      "evidence_id": "EV-RUNTIME-F007-2276",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
-      "evidence_id": "EV-RUNTIME-F007-2269",
+      "evidence_id": "EV-RUNTIME-F007-2283",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
-      "evidence_id": "EV-TEST-F007-2263",
+      "evidence_id": "EV-TEST-F007-2277",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "flutter build linux --release (development profile) COMPILED",
-      "evidence_id": "EV-BUILD-F007-2264",
+      "evidence_id": "EV-BUILD-F007-2278",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "Linux runtime smoke on the release bundle (development profile): a schema-5 development vault opened under xvfb, Today and Measurements shown, vault and display preferences unchanged",
-      "evidence_id": "EV-RUNTIME-F007-2265",
+      "evidence_id": "EV-RUNTIME-F007-2279",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "flutter test with TZ=America/New_York (2912 PASS)",
-      "evidence_id": "EV-TEST-F007-2266",
+      "evidence_id": "EV-TEST-F007-2280",
       "criterion": "AC-1..AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
-      "evidence_id": "EV-TEST-F007-2267",
+      "evidence_id": "EV-TEST-F007-2281",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     },
     {
       "gate": "pnpm test",
-      "evidence_id": "EV-TEST-F007-2268",
+      "evidence_id": "EV-TEST-F007-2282",
       "criterion": "AC-4",
-      "source_revision": "bbd91b0a8410b9519d31fea7f6ba1ebc6d3144ab",
+      "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
       "result": "PASS"
     }
   ],
@@ -197,16 +155,16 @@
     }
   ],
   "next_recommended_forge": {
-    "forge_id": "L002",
+    "forge_id": "U062",
     "contract": "v0.32",
-    "run_id": "L002@v0.32",
-    "slice": "LORE sync and version: bring LORE/DECISIONS.md (120-line limit; it lacks D-062, D-063, D-064), LORE/STATE.md, LORE/ARCH.md and LORE/DATA.md in line with project_state after S005 to S008 following LORE/GENERATE.md (compress older entries rather than exceed limits; rules and decisions only, no personal data); bump the app version to 0.3.0+3 everywhere the version is pinned (pubspec, APP_VERSION defaults, smoke expectations, docs) so the next downloads build carries it; add short EN and TR release notes for key rotation and the key-slot set; record that GitHub Pages deploy fails at the deploy job until the owner enables Pages on main",
-    "why": "S005 to S008 changed the vault format and added key rotation; LORE/DECISIONS.md is at its limit and three decisions behind, the version still reads 0.2.0+2, and the Pages deploy job has failed on every recent main push.",
+    "run_id": "U062@v0.32",
+    "slice": "AIONIA and YKSmania UI pass on the everyday screens (home or today view, check-in cards, settings, backup and vault screens): audit with the unslop checklist at 360 px and 1440 px in the default dark theme and light theme, then fix the concrete defects found (heading above heading, decorative numbering, needless scrollbars in short panels, hidden or dead actions, judging colours, unclear wording for someone with zero background, missing or wrong Turkish); keep system font and accessibility (labels, focus order, contrast, 48 px targets); update or add widget tests for each fix and refresh the web smoke screenshots",
+    "why": "Kaan's standing priority is a clear, calm, user-friendly UI; the last eight Forges were vault and backup safety work, so the everyday screens have not had a whole-screen pass since U057–U061.",
     "depends_on": [
-      "S008"
+      "L002"
     ]
   },
-  "updated_at": "2026-12-09T06:18:26Z",
+  "updated_at": "2026-12-09T07:30:05Z",
   "authoritative_sources": {
     "product_semantics": "docs/handoff/v0.24/LONGEVITY_APP_MASTER_HANDOFF_v0.24.md",
     "process_master": "docs/handoff/v0.32/ (D-013); v0.31 superseded (D-011)",
@@ -27889,6 +27847,164 @@
         "S007"
       ],
       "review": "Independent Opus security review: PASS WITH ONE LOW FIX. Rewrap uses the same KEK, cost and salt with v2 AAD and a fresh Random.secure nonce through seal (no fixed-nonce path in lib; three rewraps give three nonces, bound slots not rewrapped); one Argon2id per unlock; a MAC-stripped line 1 refused at a passphrase unlock in a fresh session through the bound slot alone; recovery always ends with exactly two bound slots under a new MAC; withRebound by kind, cost and salt; Rotate the key suggested only where a vault is open; smoke python check strict and safe. Fixed 80383bc: Low F-1, a line 1 with no passphrase slot showed damaged (NO_SUCH_KEY) with no recovery route; the gate now shows the changed-key-list page with Use the recovery key. Info F-2: remainder wording, one older passphrase slot is enough (D-064, DESIGN). Open Low: smoke cannot tell a needless rewrite of a bound v2 line from a migration (a Dart test covers it); recovery after a recovery slot removed under the MAC still says damaged. Mutations 9 of 10 caught (survivor equivalent). Full flutter test 2911 PASS.",
+      "out_of_scope": []
+    },
+    "L002@v0.32": {
+      "forge_id": "L002",
+      "contract": "v0.32",
+      "run_id": "L002@v0.32",
+      "slice": "LORE sync to S008, version 0.3.0+3, 0.3.0 release notes, Pages note G-79",
+      "goal": "LORE sync to S008, version 0.3.0+3, 0.3.0 release notes, Pages note G-79",
+      "status": "DONE",
+      "baseline_commit": "60b4c2e",
+      "app_revision": "82b50d91c94a",
+      "started_at": "2026-12-09T06:45:40Z",
+      "finished_at": "2026-12-09T07:30:05Z",
+      "scope": [
+        "LORE",
+        "docs",
+        "tools",
+        ".github",
+        "human_health_os",
+        "project_state"
+      ],
+      "acceptance_criteria": [
+        "AC-1 each fix has a regression test",
+        "AC-2 full suites, web smoke, Linux build and runtime pass"
+      ],
+      "completed_steps": [
+        "implementation 979ba58 9f15e98 b993203 18d2a40 90592d3 c1a69bc 89be13e",
+        "GATES: 14 receipts on clean tree 82b50d9, all PASS"
+      ],
+      "last_verified_gate": "EV-TEST-F007-2282",
+      "next_action": null,
+      "files_touched": [],
+      "migration_ids": [],
+      "evidence_ids": [
+        "EV-TEST-F007-2270",
+        "EV-TEST-F007-2271",
+        "EV-TEST-F007-2272",
+        "EV-TEST-F007-2273",
+        "EV-TEST-F007-2274",
+        "EV-BUILD-F007-2275",
+        "EV-RUNTIME-F007-2276",
+        "EV-TEST-F007-2277",
+        "EV-BUILD-F007-2278",
+        "EV-RUNTIME-F007-2279",
+        "EV-TEST-F007-2280",
+        "EV-TEST-F007-2281",
+        "EV-TEST-F007-2282",
+        "EV-RUNTIME-F007-2283"
+      ],
+      "verified_gates": [
+        {
+          "gate": "flutter pub get",
+          "evidence_id": "EV-TEST-F007-2270",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "dart format --set-exit-if-changed . (0 changed)",
+          "evidence_id": "EV-TEST-F007-2271",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter analyze (no issues)",
+          "evidence_id": "EV-TEST-F007-2272",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test, TZ=UTC (2911 PASS, 1 skipped)",
+          "evidence_id": "EV-TEST-F007-2273",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "state/evidence tooling unit tests",
+          "evidence_id": "EV-TEST-F007-2274",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build web --release --no-web-resources-cdn (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2275",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "Playwright smoke in Chromium (182 checks): Learn and its three entries in desktop-en, phone-en and phone-tr, About, the loading view, every area, backup and restore; no console errors, no external requests",
+          "evidence_id": "EV-RUNTIME-F007-2276",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "Appearance smoke in Chromium (24 checks: interface scale presets and exact scale, fonts; en-US, tr-TR, de-DE), also run by CI",
+          "evidence_id": "EV-RUNTIME-F007-2283",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux integration on real files (13 PASS, with a development vault imported into an encrypted vault, relaunched and unlocked, no plaintext marker in the vault file)",
+          "evidence_id": "EV-TEST-F007-2277",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter build linux --release (development profile) COMPILED",
+          "evidence_id": "EV-BUILD-F007-2278",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "Linux runtime smoke on the release bundle (development profile): a schema-5 development vault opened under xvfb, Today and Measurements shown, vault and display preferences unchanged",
+          "evidence_id": "EV-RUNTIME-F007-2279",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "flutter test with TZ=America/New_York (2912 PASS)",
+          "evidence_id": "EV-TEST-F007-2280",
+          "criterion": "AC-1..AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "contracts verification with the per-engine parity table: 73/73 vectors in TS and Python, Dart from its receipt",
+          "evidence_id": "EV-TEST-F007-2281",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        },
+        {
+          "gate": "pnpm test",
+          "evidence_id": "EV-TEST-F007-2282",
+          "criterion": "AC-4",
+          "source_revision": "82b50d91c94ae8e625afc98b01fc5c7479dda900",
+          "result": "PASS"
+        }
+      ],
+      "blocker": null,
+      "result": "L002_COMPLETE",
+      "limitations": [
+        "real devices, Firefox, Safari, real screen readers NOT TESTED"
+      ],
+      "depends_on": [
+        "S008"
+      ],
+      "review": "Independent Opus review: PASS WITH THREE FIXES. F-1 Medium: the G-39 remainder understated (an older passphrase slot put back alone, MAC removed, still opens with that copy's passphrase until a rotation) fixed in LORE ARCH, DATA, DECISIONS, STATE and KNOWN_GAPS G-39 (90592d3). F-2 Low: 0.3.0 notes now state that case and name Not a backup / Yedek değil (c1a69bc). F-3 Low: Pages environment rule marked as inferred from the deploy error (90592d3). Envelope v2 text matches vault_envelope.dart; D-041 to D-054 moved unchanged; LORE within line limits, no ids or secrets; versions consistent, remaining 0.1.0+1 hits are test fixtures; release-note button names match strings.dart EN and TR; pnpm test PASS.",
       "out_of_scope": []
     }
   },

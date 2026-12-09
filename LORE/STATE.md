@@ -2,10 +2,11 @@
 Şu an neredeyiz, sıradaki adım, açık işler. Machine cursor wins: [CURRENT_STATE.json](../project_state/CURRENT_STATE.json).
 
 ## Last verified step
+- PROPOSED · 2026-12-09 · S007@v0.32 built, not yet gated: key slots authenticated as a set (G-39, D-064: envelope version 2, line-1 MAC; older vaults gain it at unlock; no downgrade; recovery rebuilds a changed list only when asked) and S006 review items.
 - CONFIRMED · 2026-12-09 · S006@v0.32 closed (line-1 check before each append, one preferences queue shared with rotation, leave-after-key and zeroing tests); 14 gates PASS (EV-*-F007-2228…2241).
 
 ## Next step
-- PLANNED · S007@v0.32: key slots authenticated as a set (G-39) and S006 review items.
+- PLANNED · S007@v0.32: gates and independent review of D-064.
 
 ## Open questions for the owner
 - PROPOSED · GitHub Pages: `pages.yml` needs the one-time setting Settings > Pages > Source: GitHub Actions (owner only).

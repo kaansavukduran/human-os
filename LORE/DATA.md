@@ -46,7 +46,7 @@ An app refuses a store holding a newer record schema (`RECORD_SCHEMA_NEWER`) and
 |---|---|---|
 | development (desktop) | JSON-lines log under XDG (`$XDG_DATA_HOME/human-health-os/`), Application Support or LOCALAPPDATA | No, labelled "not encrypted (development)" |
 | development (web) | browser `localStorage` | No |
-| staging / production / portable desktop | `hhos-vault-enc` v1 envelope (`vault-staging.hhosvault`, `vault.hhosvault`; portable: `UserData/`) | Yes (D-016) |
+| staging / production / portable desktop | `hhos-vault-enc` envelope (v2 since S007; v1 still read) (`vault-staging.hhosvault`, `vault.hhosvault`; portable: `UserData/`) | Yes (D-016) |
 | non-development web | memory only (G-32) | — |
 | phones | app-private `HumanHealthOS/` via native channel (D-026), same policy | per profile |
 
@@ -56,6 +56,14 @@ An app refuses a store holding a newer record schema (`RECORD_SCHEMA_NEWER`) and
 
 ## Encrypted vault (D-016)
 Line 1: vault id + two wrapped copies of a random 256-bit data key (Argon2id from the passphrase; 160-bit recovery key shown once). Each log line sealed with ChaCha20-Poly1305 as `{"s":seq,"n":nonce,"c":sealed}`, vault id and sequence as associated data. Display preferences sealed beside it in `<vault>.prefs` (D-027).
+
+| Envelope | Line 1 | Decision |
+|---|---|---|
+| v1 | `format`, `envelope_version`, `vault_id`, `aead`, `keys` | D-016 |
+| v2 | + `mac`: HMAC-SHA-256 over version, vault id, cipher and every slot in order, key = HKDF-SHA-256(data key, own label); new slots bound to v2 in their associated data; entries unchanged | D-064 (S007) |
+
+- A slot list the MAC does not prove is refused (`KEY_SLOTS_CHANGED`), nothing written; recovery rebuilds it only when the person chooses.
+- A v1 line 1 opens and gains the MAC right after unlock (`replaceFirstLine`, temp and rename); once a vault has the MAC, a line 1 without it is refused (v2-bound slots, open session). Apps before S007 say "newer" for v2.
 
 ## Backup, export, import
 - Backup: `hhos-backup` bundle = manifest (format, app version/revision, vault id, schema versions, counts, SHA-256) + log bytes; restore runs the staged gate `stageRestore` before any write (F005).

@@ -2,9 +2,10 @@
 # F006 runtime smoke: drive the real Linux release binary through the vault
 # gate with the keyboard (xdotool, inside xvfb-run). A wrong passphrase must
 # be refused; the right one, typed without clicking the field again, must
-# open the vault; the vault file must not change, must still be an encrypted
-# envelope and must be the only file in the data folder; neither passphrase
-# may appear in the output. The app reports these steps as redacted events
+# open the vault; the vault file must not change (S007, D-064: except that a
+# version-1 line 1 gains the key-slot MAC, every byte after it kept), must
+# still be an encrypted envelope and must be the only file in the data
+# folder; neither passphrase may appear in the output. The app reports these steps as redacted events
 # on stdout ("[hhos] vault_…", master §37).
 # Usage: vault_unlock_smoke.sh <label> <out-dir> <home> <passphrase> -- <command...>
 set -u
@@ -16,6 +17,9 @@ DATA="$HOMEDIR/.local/share/human-health-os"
 VAULT="$DATA/vault.hhosvault"
 if [ ! -f "$VAULT" ]; then echo "# result: FAIL no vault at <home>/.local/share/human-health-os"; exit 1; fi
 before=$(sha256sum "$VAULT" | cut -d' ' -f1)
+body_before=$(tail -n +2 "$VAULT" | sha256sum | cut -d' ' -f1)
+head_v1=0
+head -n 1 "$VAULT" | grep -q '^{"format":"hhos-vault-enc","envelope_version":1,' && head_v1=1
 {
   echo "# $LABEL $(date -u +%FT%TZ)"
   echo "# host: $(. /etc/os-release; echo "$PRETTY_NAME"), $(uname -m)"
@@ -48,11 +52,15 @@ if kill -0 "$PID" 2>/dev/null; then echo "# liveness: alive" >> "$LOG"; else ech
 kill "$PID" 2>/dev/null; wait "$PID" 2>/dev/null
 after=$(sha256sum "$VAULT" | cut -d' ' -f1)
 echo "# vault sha256 after: $after" >> "$LOG"
+body_after=$(tail -n +2 "$VAULT" | sha256sum | cut -d' ' -f1)
 if [ "$before" = "$after" ]; then echo "# vault file: unchanged" >> "$LOG"
+elif [ "$head_v1" = 1 ] && [ "$body_before" = "$body_after" ] \
+  && head -n 1 "$VAULT" | grep -q '"envelope_version":2,.*"mac":"'; then
+  echo "# vault file: line 1 gained the key-slot MAC, entries unchanged" >> "$LOG"
 else echo "# vault file: CHANGED" >> "$LOG"; RC=1; fi
 # Still an encrypted envelope (line 1 is its header), never plaintext.
-if head -n 1 "$VAULT" | grep -q '^{"format":"hhos-vault-enc","envelope_version":1,'; then
-  echo "# vault header: hhos-vault-enc v1" >> "$LOG"
+if head -n 1 "$VAULT" | grep -Eq '^\{"format":"hhos-vault-enc","envelope_version":[12],'; then
+  echo "# vault header: hhos-vault-enc v$(head -n 1 "$VAULT" | sed -E 's/.*"envelope_version":([0-9]+).*/\1/')" >> "$LOG"
 else echo "# vault header: MISSING" >> "$LOG"; RC=1; fi
 files=$(find "$DATA" -type f | sort)
 echo "# files: $(echo "$files" | sed "s|^$HOMEDIR|<home>|" | tr '\n' ' ')" >> "$LOG"

@@ -220,13 +220,16 @@ WHATS_NEW = {
         "key you can choose \"Rebuild the key list and open\". A vault from "
         "an earlier version gets this check the first time you open it "
         "with your passphrase; app versions from before this change then "
-        "say the vault is from a newer version and change nothing.",
+        "say the vault is from a newer version and change nothing. One "
+        "case is not caught: if an older copy of the list is put back, the "
+        "passphrase of that copy still opens the vault until you rotate the "
+        "key.",
         "- **Screen readers.** A message under a sheet or dialog is not "
         "read again when the sheet or dialog closes. Colour choices in "
         "Settings and the number pad keys can now be pressed with a screen "
         "reader.",
         "- **Backups.** Each listed backup says whether it is encrypted, not "
-        "encrypted, or could not be read. On phones, each backup has \"Save "
+        "encrypted, not a backup, or could not be read. On phones, each backup has \"Save "
         "a copy where I can find it\". The encrypted build does not copy "
         "out a backup that is not encrypted.",
     ], [
@@ -245,13 +248,15 @@ WHATS_NEW = {
         "\"Anahtar listesini yeniden kur ve aç\"ı seçebilirsin. Önceki bir "
         "sürümden kalan kasa, parolanla ilk açtığında bu denetimi kazanır; "
         "bu değişiklikten önceki uygulama sürümleri ondan sonra kasanın daha "
-        "yeni bir sürümden olduğunu söyler ve hiçbir şeyi değiştirmez.",
+        "yeni bir sürümden olduğunu söyler ve hiçbir şeyi değiştirmez. "
+        "Yakalanmayan bir durum var: listenin eski bir kopyası geri konursa, "
+        "anahtarı yenileyene kadar kasa o kopyanın parolasıyla da açılır.",
         "- **Ekran okuyucular.** Bir sayfa ya da pencerenin altında kalan "
         "mesaj, sayfa ya da pencere kapanınca yeniden okunmaz. Ayarlardaki "
         "renk seçimlerine ve sayı tuşlarına artık ekran okuyucuyla "
         "basılabilir.",
         "- **Yedekler.** Listedeki her yedek şifreli mi, şifreli değil mi, "
-        "yoksa okunamadı mı söyler. Telefonlarda her yedeğin \"Bulabileceğim "
+        "yedek değil mi, yoksa okunamadı mı söyler. Telefonlarda her yedeğin \"Bulabileceğim "
         "bir yere kopyasını kaydet\" düğmesi vardır. Şifreli sürüm şifreli "
         "olmayan bir yedeği dışarı kopyalamaz.",
     ]),

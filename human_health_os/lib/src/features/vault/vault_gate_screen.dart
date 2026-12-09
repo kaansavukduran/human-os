@@ -491,6 +491,7 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
     bool toggle = false,
     FocusNode? focusNode,
     VoidCallback? onSubmit,
+    String? helper,
   }) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: WholeLabelField(
@@ -520,6 +521,8 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         decoration: InputDecoration(
           labelText: labelText,
           border: const OutlineInputBorder(),
+          helperText: helper,
+          helperMaxLines: 20,
           suffixIcon: toggle
               ? IconButton(
                   key: ValueKey('$key-show'),
@@ -569,6 +572,9 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         key: 'gate-passphrase',
         newSecret: true,
         toggle: true,
+        // The rule sits under the field it is about and is read with it,
+        // as in Change passphrase (U062 review, D14).
+        helper: s.passphraseHint(minPassphraseLength),
       ),
       _field(
         _confirm,
@@ -576,13 +582,6 @@ class _VaultGateScreenState extends State<VaultGateScreen> {
         key: 'gate-passphrase-confirm',
         newSecret: true,
         onSubmit: next,
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-          s.passphraseHint(minPassphraseLength),
-          style: text.bodySmall,
-        ),
       ),
       _errorText(text),
       _primary(s.gateContinue, 'gate-continue', next),

@@ -691,17 +691,22 @@ class _ScaleControlState extends State<_ScaleControl> {
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
-        Slider(
-          key: const ValueKey('set-interface-slider'),
-          focusNode: _sliderFocus,
-          min: 80,
-          max: 200,
-          divisions: 24,
-          // The exact input may fall between the slider's five-point stops.
-          value: widget.percent.toDouble(),
-          label: s.interfacePercent(widget.percent),
-          semanticFormatterCallback: (v) => s.interfacePercent(v.round()),
-          onChanged: (v) => widget.onChange(v.round()),
+        // Material's slider is 44 high; a 48 box gives the whole height to
+        // its touch area, the track stays centred (U062 review, D13).
+        SizedBox(
+          height: 48,
+          child: Slider(
+            key: const ValueKey('set-interface-slider'),
+            focusNode: _sliderFocus,
+            min: 80,
+            max: 200,
+            divisions: 24,
+            // The exact input may fall between the slider's five-point stops.
+            value: widget.percent.toDouble(),
+            label: s.interfacePercent(widget.percent),
+            semanticFormatterCallback: (v) => s.interfacePercent(v.round()),
+            onChanged: (v) => widget.onChange(v.round()),
+          ),
         ),
         Wrap(
           spacing: 8,

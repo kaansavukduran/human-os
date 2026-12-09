@@ -3,10 +3,12 @@
 // the audit (reports/ui/U062_AUDIT.md).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:human_health_os/src/domain/ports/storage_status.dart';
 import 'package:human_health_os/src/domain/records/health_record.dart';
 import 'package:human_health_os/src/domain/settings/appearance.dart';
 import 'package:human_health_os/src/l10n/strings.dart';
 
+import 'f006_vault_gate_test.dart' as gate show Disk, launch;
 import 'f007_measurements_test.dart' show settle, tapKey;
 import 'u005_settings_test.dart' show launchWith;
 
@@ -145,5 +147,106 @@ void main() {
     expect(tr.toolsGroupApp, 'Muayene ve hesaplamalar için');
     // The hint names what the title names (Bitki kimyasalları).
     expect(tr.phytoTileHint, contains('bitki kimyasalları'));
+  });
+
+  // Review: Material 3 gives icon buttons and checkboxes a standard density
+  // whatever the theme says, so "Compact" does not shrink them below 48.
+  testWidgets(
+    'desktop, Compact spacing: icon buttons and checkboxes stay 48 × 48',
+    (tester) async {
+      await launchWith(
+        tester,
+        initial: const AppearanceSettings(density: Density.compact),
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('open-settings'))),
+        const Size(48, 48),
+      );
+      await tapKey(tester, 'open-settings');
+      final row = find.byKey(
+        ValueKey('set-tile-show-${RecordKind.bloodPressure.code}'),
+      );
+      await _scrollTo(tester, row);
+      expect(tester.getSize(row), const Size(48, 48));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  // Review, D13: the extended rail's items were 44 high, the interface
+  // scale slider 44 high.
+  testWidgets('wide window: rail items are 48 apart, the interface scale '
+      'slider is 48 high', (tester) async {
+    await launchWith(tester);
+    final rail = find.byKey(const ValueKey('nav-rail'));
+    double mid(String label) => tester
+        .getCenter(find.descendant(of: rail, matching: find.text(label)))
+        .dy;
+    expect(mid('Timeline') - mid('Today'), 48);
+    expect(mid('Labs') - mid('Timeline'), 48);
+    await tapKey(tester, 'open-settings');
+    final slider = find.byKey(const ValueKey('set-interface-slider'));
+    await _scrollTo(tester, slider);
+    expect(tester.getSize(slider).height, 48);
+  });
+
+  // Review, D14: the 12-character rule sat under the second field, apart
+  // from the field it is about.
+  testWidgets('vault gate: the passphrase rule is the first field\'s help '
+      'text, read with that field', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await gate.launch(tester, gate.Disk());
+    const en = S(AppLang.en);
+    final rule = en.passphraseHint(12);
+    final first = find.byKey(const ValueKey('gate-passphrase'));
+    final second = find.byKey(const ValueKey('gate-passphrase-confirm'));
+    expect(find.text(rule), findsOneWidget);
+    expect(
+      find.descendant(of: first, matching: find.text(rule)),
+      findsOneWidget,
+    );
+    final ruleY = tester.getTopLeft(find.text(rule)).dy;
+    expect(ruleY, greaterThan(tester.getTopLeft(first).dy));
+    expect(ruleY, lessThan(tester.getTopLeft(second).dy));
+    // A node inside the field's own node: read with the field.
+    expect(
+      tester.getSemantics(find.text(rule)).parent,
+      same(tester.getSemantics(first)),
+    );
+    semantics.dispose();
+  });
+
+  // Review: after "Not now: use it without saving anything", the notice
+  // and the About line use the same words, not "memory only".
+  test('the session without saving is named the same way everywhere', () {
+    for (final s in const [S(AppLang.en), S(AppLang.tr)]) {
+      for (final t in [
+        s.storageNotice(StorageReason.sessionOnly, profile: 'staging')!,
+        s.storageNotice(
+          StorageReason.sessionOnly,
+          detail: 'LOCKED_VAULT_KEPT',
+          profile: 'staging',
+        )!,
+        s.unreadableBody('VAULT_READ_FAILED'),
+      ]) {
+        expect(t, isNot(contains('memory')), reason: t);
+        expect(t, isNot(contains('bellek')), reason: t);
+      }
+    }
+    const en = S(AppLang.en);
+    const tr = S(AppLang.tr);
+    expect(
+      en.unreadableBody('VAULT_READ_FAILED'),
+      contains(
+        'use it without '
+        'saving anything',
+      ),
+    );
+    expect(
+      tr.unreadableBody('VAULT_READ_FAILED'),
+      contains(
+        'hiçbir şey '
+        'kaydetmeden kullan',
+      ),
+    );
   });
 }

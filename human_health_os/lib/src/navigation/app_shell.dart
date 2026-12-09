@@ -203,6 +203,10 @@ class _ScrollableRail extends StatelessWidget {
       destinations: [
         for (final d in primary)
           NavigationRailDestination(
+            // Material's extended item is 44 high (32 indicator + 12); 2 more
+            // above and below make it 48, like the planned items under it
+            // (U062 review, D13). The compact rail keeps Material's padding.
+            padding: extended ? const EdgeInsets.symmetric(vertical: 2) : null,
             icon: Icon(d.icon),
             selectedIcon: Icon(d.selectedIcon),
             // Compact: the label wraps between words in the rail's width

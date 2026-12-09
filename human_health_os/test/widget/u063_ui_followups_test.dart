@@ -1,8 +1,6 @@
 // U063@v0.32: UI follow-ups to U062 (reports/ui/U063_REPORT.md): plain
 // words for the restore check and the automatic "not saved" fallbacks
 // (D11 and the review's note), and Measurements as a card on Today (D12).
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:human_health_os/src/domain/ports/storage_status.dart';
@@ -164,7 +162,8 @@ void main() {
               ),
             )
             .getSemanticsData()
-            .hasFlag(ui.SemanticsFlag.isButton),
+            .flagsCollection
+            .isButton,
         isTrue,
       );
       semantics.dispose();

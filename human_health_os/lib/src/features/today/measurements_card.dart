@@ -278,8 +278,11 @@ class _MeasurementsCardState extends State<MeasurementsCard> {
               ),
             LayoutBuilder(
               builder: (context, box) {
+                // Columns are chosen on the card's whole width, as before it
+                // was a card (U063): the same count at every window and text
+                // size (U019), each tile only the card's padding narrower.
                 final columns = tileColumns(
-                  box.maxWidth,
+                  box.maxWidth + 2 * Space.card,
                   MediaQuery.textScalerOf(context).scale(14) / 14,
                 );
                 const gap = Space.item;
